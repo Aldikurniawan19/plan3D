@@ -7,7 +7,7 @@ import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
 import { PlantCanvas } from './components/scene/PlantCanvas';
-import { INITIAL_MACHINES } from './constants/plantConfig';
+import { CAM_PRESET_LIST, INITIAL_MACHINES } from './constants/plantConfig';
 import { simRuntime, usePlantStore } from './store/usePlantStore';
 
 const MACHINE_META = new Map(INITIAL_MACHINES.map((m) => [m.id, m]));
@@ -27,6 +27,13 @@ export function App() {
         usePlantStore.getState().toggleCleanMode();
       } else if (e.key === 'l' || e.key === 'L') {
         usePlantStore.getState().toggleLights();
+      } else if (e.key === '[') {
+        usePlantStore.getState().stepCamPreset(-1);
+      } else if (e.key === ']') {
+        usePlantStore.getState().stepCamPreset(1);
+      } else if (e.key >= '1' && e.key <= '9') {
+        const preset = CAM_PRESET_LIST[Number(e.key) - 1];
+        if (preset) usePlantStore.getState().activateCamPreset(preset.key);
       } else if (e.key === '+' || e.key === '=') {
         simRuntime.cameraControlBridge.stepZoomPct?.(6);
       } else if (e.key === '-' || e.key === '_') {

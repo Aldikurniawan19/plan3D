@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import * as THREE from 'three';
-import { CAM_PRESETS, INITIAL_MACHINES } from '../constants/plantConfig';
+import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES } from '../constants/plantConfig';
 import type {
   CamPresetKey,
   CranePhase,
@@ -38,19 +38,25 @@ export const simRuntime = {
   crane: {
     x: 0.0,
     z: -21.0,
+    vx: 0.0,
+    vz: 0.0,
+    vy: 0.0,
     hookY: 5.5,
     travelHookY: 5.6,
     phase: 'IDLE' as CranePhase,
     targetMachineId: null as string | null,
     payloadType: null as 'heading' | null,
-    pickupPos: new THREE.Vector3(-13, 1.55, -22.8),
+    pickupPos: new THREE.Vector3(-13, 1.55, -22.5),
     deliverPos: new THREE.Vector3(0, 0, 0),
     queue: [] as string[],
-    speedXZ: 9.5,
-    speedY: 4.5,
+    speedXZ: 2.45,
+    speedY: 1.45,
+    dwellTimer: 0,
     statusText: 'Siaga — Menunggu Antrean',
     swayX: 0,
     swayZ: 0,
+    swayVelX: 0,
+    swayVelZ: 0,
     prevX: 0,
     prevZ: -21.0,
   },
@@ -67,6 +73,7 @@ export const simRuntime = {
     applyZoomPct: null as ((pct: number) => void) | null,
     stepZoomPct: null as ((deltaPct: number) => void) | null,
     moveTo: null as ((pos: [number, number, number], target: [number, number, number], dur?: number) => void) | null,
+    focusPoint: null as ((pt: [number, number, number], dist?: number) => void) | null,
   },
   zoomHoldDir: 0 as -1 | 0 | 1,
   isSliderDragging: false,
@@ -122,6 +129,7 @@ interface PlantUIState {
   dispatchCrane: (id: string, priority?: boolean) => void;
 
   activateCamPreset: (preset: CamPresetKey) => void;
+  stepCamPreset: (dir: -1 | 1) => void;
   toggleFollowCrane: () => void;
   toggleTour: () => void;
   focusMachineSide: (id: string, close?: boolean) => void;
@@ -307,6 +315,13 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       activeCamPreset: preset,
     });
     simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target);
+  },
+
+  stepCamPreset: (dir) => {
+    const cur = get().activeCamPreset;
+    const idx = CAM_PRESET_LIST.findIndex((p) => p.key === cur);
+    const nextIdx = idx === -1 ? 0 : (idx + dir + CAM_PRESET_LIST.length) % CAM_PRESET_LIST.length;
+    get().activateCamPreset(CAM_PRESET_LIST[nextIdx].key);
   },
 
   toggleFollowCrane: () => {

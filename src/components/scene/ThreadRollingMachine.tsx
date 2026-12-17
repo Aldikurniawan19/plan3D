@@ -89,6 +89,7 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
   const status = usePlantStore((s) => s.machineSummary[id]?.status ?? config.initialStatus);
 
   const selectMachine = usePlantStore((s) => s.selectMachine);
+  const focusMachineSide = usePlantStore((s) => s.focusMachineSide);
   const setHoveredId = usePlantStore((s) => s.setHoveredId);
 
   const bowlRef = useRef<THREE.Mesh>(null);
@@ -129,6 +130,12 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     selectMachine(id, false);
+  };
+
+  const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    selectMachine(id, false);
+    focusMachineSide(id, true);
   };
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
@@ -210,6 +217,7 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
       <mesh
         position={[0, 1.35, 0]}
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >

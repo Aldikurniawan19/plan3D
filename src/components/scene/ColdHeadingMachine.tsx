@@ -75,6 +75,7 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   const status = usePlantStore((s) => s.machineSummary[id]?.status ?? config.initialStatus);
 
   const selectMachine = usePlantStore((s) => s.selectMachine);
+  const focusMachineSide = usePlantStore((s) => s.focusMachineSide);
   const setHoveredId = usePlantStore((s) => s.setHoveredId);
 
   const flywheelRef = useRef<THREE.Group>(null);
@@ -125,6 +126,12 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     selectMachine(id, false);
+  };
+
+  const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    selectMachine(id, false);
+    focusMachineSide(id, true);
   };
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
@@ -221,6 +228,7 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
       <mesh
         position={[-2.15, 1.25, -0.05]}
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >

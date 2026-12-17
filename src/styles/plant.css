@@ -894,6 +894,217 @@ input[type='range']::-moz-range-thumb {
   text-align: right;
 }
 
+.spot-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.spot-pill {
+  appearance: none;
+  border: 1px solid var(--border-solid);
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-radius: 6px;
+  height: 26px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.spot-pill:hover {
+  background-color: #e9eff7;
+  border-color: #94a3b8;
+}
+
+.spot-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* Quick-Jump Detail Navigator Popover */
+.detail-nav-popover {
+  width: min(740px, calc(100vw - 28px));
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-lg);
+  animation: detailPopIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes detailPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.detail-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.detail-nav-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-primary);
+}
+
+.detail-nav-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detail-nav-sub {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.detail-nav-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-nav-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-nav-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detail-nav-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 0 2px;
+}
+
+.detail-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.detail-nav-item {
+  appearance: none;
+  border: 1px solid var(--divider);
+  background-color: var(--bg-subtle);
+  border-radius: 7px;
+  padding: 6px 8px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.detail-nav-item:hover {
+  background-color: #e8f0fe;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.detail-nav-item.active {
+  background-color: var(--accent-green);
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.detail-nav-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.detail-nav-item-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.detail-nav-item.active .detail-nav-item-name {
+  color: #ffffff;
+}
+
+.detail-nav-item-sub {
+  font-size: 10px;
+  color: var(--ink-secondary);
+  line-height: 1.25;
+}
+
+.detail-nav-item.active .detail-nav-item-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.detail-kbd {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background-color: rgba(15, 23, 42, 0.08);
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.detail-nav-item.active .detail-kbd {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.detail-nav-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--divider);
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 760px) {
+  .detail-nav-groups {
+    grid-template-columns: 1fr;
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .zoom-slider-wrap {
+    width: 96px;
+  }
+}
+
 .cam-row {
   display: flex;
   align-items: center;

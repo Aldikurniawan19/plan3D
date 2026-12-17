@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PLANT } from '../../constants/plantConfig';
-import { usePlantStore } from '../../store/usePlantStore';
+import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { getFloorDecalTexture, getHazardStripeTexture } from '../../three/textures';
@@ -455,16 +455,40 @@ export const BuildingShell = memo(function BuildingShell() {
         <meshStandardMaterial color={0x1e293b} roughness={0.86} />
       </mesh>
 
-      {/* Production & Raw Floors */}
-      <mesh position={[0, -0.05, (PLANT.fenceZ + PLANT.maxZ) / 2]} material={MATS.floorProd} receiveShadow>
+      {/* Production & Raw Floors (Double-click anywhere to glide camera closely to that spot) */}
+      <mesh
+        position={[0, -0.05, (PLANT.fenceZ + PLANT.maxZ) / 2]}
+        material={MATS.floorProd}
+        receiveShadow
+        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          simRuntime.cameraControlBridge.focusPoint?.([e.point.x, 0, e.point.z]);
+        }}
+      >
         <boxGeometry args={[WIDTH, 0.1, PROD_LEN]} />
       </mesh>
-      <mesh position={[0, -0.05, (PLANT.minZ + PLANT.fenceZ) / 2]} material={MATS.floorRaw} receiveShadow>
+      <mesh
+        position={[0, -0.05, (PLANT.minZ + PLANT.fenceZ) / 2]}
+        material={MATS.floorRaw}
+        receiveShadow
+        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          simRuntime.cameraControlBridge.focusPoint?.([e.point.x, 0, e.point.z]);
+        }}
+      >
         <boxGeometry args={[WIDTH, 0.1, RAW_LEN]} />
       </mesh>
 
       {/* Production T-Junction Logistics Road & Yellow Side Edge Lines Only */}
-      <mesh geometry={merged.aisleRoad} material={MATS.aisleGrey} receiveShadow />
+      <mesh
+        geometry={merged.aisleRoad}
+        material={MATS.aisleGrey}
+        receiveShadow
+        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          simRuntime.cameraControlBridge.focusPoint?.([e.point.x, 0, e.point.z]);
+        }}
+      />
       <mesh geometry={merged.yellowLines} material={MATS.safetyYellow} />
 
       {/* Merged Concrete Curbs, Columns, Runway & Bollards */}

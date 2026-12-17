@@ -9,6 +9,10 @@ import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 const _tmpOffset = new THREE.Vector3();
 const _tmpHookWorld = new THREE.Vector3();
 const _tmpDesiredPos = new THREE.Vector3();
+const _tmpForward = new THREE.Vector3();
+const _tmpRight = new THREE.Vector3();
+const _tmpMove = new THREE.Vector3();
+const _worldUp = new THREE.Vector3(0, 1, 0);
 
 function distToZoomPct(dist: number): number {
   const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, dist));
@@ -28,6 +32,7 @@ function zoomPctToDist(pct: number): number {
 export function CameraRig() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const tourAngleRef = useRef(0);
+  const pressedKeysRef = useRef<Set<string>>(new Set());
   const { camera } = useThree();
 
   const syncZoomFromCamera = () => {
@@ -36,6 +41,50 @@ export function CameraRig() {
     const dist = camera.position.distanceTo(ctrl.target);
     usePlantStore.getState().setZoomPct(distToZoomPct(dist));
   };
+
+  // WASD / Arrow / Q-E free-roam keyboard glide listeners
+  useEffect(() => {
+    const NAV_KEYS = new Set([
+      'w',
+      'a',
+      's',
+      'd',
+      'q',
+      'e',
+      'shift',
+      'arrowup',
+      'arrowdown',
+      'arrowleft',
+      'arrowright',
+    ]);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      if (NAV_KEYS.has(k)) {
+        pressedKeysRef.current.add(k);
+        if (k.startsWith('arrow')) e.preventDefault();
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeysRef.current.delete(e.key.toLowerCase());
+    };
+
+    const onBlur = () => {
+      pressedKeysRef.current.clear();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     const applyZoomDistance = (targetDist: number) => {
@@ -78,6 +127,26 @@ export function CameraRig() {
       lerp.duration = duration;
     };
 
+    simRuntime.cameraControlBridge.focusPoint = (pt, dist = 6.2) => {
+      const ctrl = controlsRef.current;
+      if (!ctrl) return;
+      // Preserve current horizontal viewing azimuth while gliding smoothly to close-up height
+      _tmpOffset.subVectors(camera.position, ctrl.target);
+      _tmpOffset.y = 0;
+      if (_tmpOffset.lengthSq() < 0.05) {
+        _tmpOffset.set(0.35, 0, 1);
+      }
+      _tmpOffset.normalize().multiplyScalar(dist);
+      const targetY = Math.max(0.9, pt[1] + 0.9);
+      const camY = Math.min(8.5, Math.max(2.6, targetY + 2.3));
+      usePlantStore.setState({ followCrane: false, tourActive: false });
+      simRuntime.cameraControlBridge.moveTo?.(
+        [pt[0] + _tmpOffset.x, camY, pt[2] + _tmpOffset.z],
+        [pt[0], targetY, pt[2]],
+        0.65
+      );
+    };
+
     // Initial sync
     syncZoomFromCamera();
 
@@ -85,6 +154,7 @@ export function CameraRig() {
       simRuntime.cameraControlBridge.applyZoomPct = null;
       simRuntime.cameraControlBridge.stepZoomPct = null;
       simRuntime.cameraControlBridge.moveTo = null;
+      simRuntime.cameraControlBridge.focusPoint = null;
     };
   }, [camera]);
 
@@ -94,6 +164,50 @@ export function CameraRig() {
     if (!ctrl) return;
 
     const store = usePlantStore.getState();
+
+    // Smooth WASD / Arrow-Key / Q-E free-glide navigation across the plant
+    const keys = pressedKeysRef.current;
+    const fwdIn = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+    const strafeIn = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+    const elevIn = (keys.has('e') ? 1 : 0) - (keys.has('q') ? 1 : 0);
+
+    if (fwdIn !== 0 || strafeIn !== 0 || elevIn !== 0) {
+      simRuntime.camLerp.active = false;
+      if (store.followCrane || store.tourActive) {
+        usePlantStore.setState({ followCrane: false, tourActive: false });
+      }
+      camera.getWorldDirection(_tmpForward);
+      _tmpForward.y = 0;
+      if (_tmpForward.lengthSq() < 0.0001) _tmpForward.set(0, 0, -1);
+      _tmpForward.normalize();
+      _tmpRight.crossVectors(_tmpForward, _worldUp).normalize();
+
+      const camDist = camera.position.distanceTo(ctrl.target);
+      const boost = keys.has('shift') ? 1.75 : 1.0;
+      const moveSpeed = Math.max(7.5, Math.min(28, camDist * 0.72)) * boost * dt;
+
+      _tmpMove.set(0, 0, 0);
+      if (fwdIn !== 0) _tmpMove.addScaledVector(_tmpForward, fwdIn * moveSpeed);
+      if (strafeIn !== 0) _tmpMove.addScaledVector(_tmpRight, strafeIn * moveSpeed);
+
+      const nextTargetX = THREE.MathUtils.clamp(ctrl.target.x + _tmpMove.x, PLANT.minX - 3, PLANT.maxX + 3);
+      const nextTargetZ = THREE.MathUtils.clamp(ctrl.target.z + _tmpMove.z, PLANT.minZ - 3, PLANT.maxZ + 3);
+      const dx = nextTargetX - ctrl.target.x;
+      const dz = nextTargetZ - ctrl.target.z;
+
+      ctrl.target.x += dx;
+      ctrl.target.z += dz;
+      camera.position.x += dx;
+      camera.position.z += dz;
+
+      if (elevIn !== 0) {
+        const dy = elevIn * Math.max(5.5, camDist * 0.45) * boost * dt;
+        camera.position.y = THREE.MathUtils.clamp(camera.position.y + dy, 1.15, 60);
+      }
+
+      ctrl.update();
+      syncZoomFromCamera();
+    }
 
     // Hold zoom +/- continuous adjustment
     if (simRuntime.zoomHoldDir !== 0) {

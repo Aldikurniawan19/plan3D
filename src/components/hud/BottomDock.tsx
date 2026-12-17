@@ -1,5 +1,30 @@
-import { Box, ChevronDown, Crosshair, Eye, Layers, LayoutGrid, Minus, Play, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Box,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Crosshair,
+  Eye,
+  LayoutGrid,
+  Map as MapIcon,
+  Minus,
+  Play,
+  Plus,
+  Truck,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { CAM_PRESET_LIST } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
+import type { CamPresetKey } from '../../types/plant';
+
+const GROUP_META = [
+  { key: 'production', title: 'Detail Produksi & Mesin' },
+  { key: 'material', title: 'Ruang Bahan & Akses' },
+  { key: 'overview', title: 'Ringkasan Plan 2' },
+] as const;
 
 export function BottomDock() {
   const cleanMode = usePlantStore((s) => s.cleanMode);
@@ -8,11 +33,37 @@ export function BottomDock() {
   const activeCamPreset = usePlantStore((s) => s.activeCamPreset);
 
   const activateCamPreset = usePlantStore((s) => s.activateCamPreset);
+  const stepCamPreset = usePlantStore((s) => s.stepCamPreset);
   const toggleFollowCrane = usePlantStore((s) => s.toggleFollowCrane);
   const toggleTour = usePlantStore((s) => s.toggleTour);
   const setPanelHidden = usePlantStore((s) => s.setPanelHidden);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dockRef = useRef<HTMLElement>(null);
+
   const collapsed = cleanMode || bottomHidden;
+
+  useEffect(() => {
+    if (collapsed && menuOpen) setMenuOpen(false);
+  }, [collapsed, menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   const startHold = (dir: -1 | 1) => {
     simRuntime.cameraControlBridge.stepZoomPct?.(dir * 8);
@@ -22,10 +73,98 @@ export function BottomDock() {
     if (simRuntime.zoomHoldDir === dir) simRuntime.zoomHoldDir = 0;
   };
 
+  const handleSelectPreset = (key: CamPresetKey) => {
+    activateCamPreset(key);
+    setMenuOpen(false);
+  };
+
+  const activeInfo = CAM_PRESET_LIST.find((p) => p.key === activeCamPreset);
+  const currentLocationLabel =
+    activeCamPreset === 'crane'
+      ? 'Ikuti Crane'
+      : activeCamPreset === 'tour'
+        ? 'Tur Plan 2'
+        : activeInfo?.shortLabel ?? 'Kustom';
+
+  const activeIdx = CAM_PRESET_LIST.findIndex((p) => p.key === activeCamPreset);
+
   return (
-    <footer id="bottom-dock" className={collapsed ? 'collapsed' : ''}>
-      {/* Bar Zoom Manual */}
-      <div className="panel zoom-bar" aria-label="Kontrol Zoom Manual">
+    <footer ref={dockRef} id="bottom-dock" className={collapsed ? 'collapsed' : ''}>
+      {/* Popover Jelajah Detail Seluruh Bagian Plan */}
+      {menuOpen && (
+        <section className="panel detail-nav-popover" aria-label="Daftar Navigasi Detail Plan 2">
+          <div className="detail-nav-head">
+            <div className="detail-nav-title-wrap">
+              <Compass className="icon" />
+              <div>
+                <div className="detail-nav-title">Jelajah Detail Bagian Plan 2</div>
+                <div className="detail-nav-sub">Pilih area untuk langsung mendekat tanpa zoom manual</div>
+              </div>
+            </div>
+            <div className="detail-nav-head-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ height: 28, fontSize: 11 }}
+                onClick={() => {
+                  setPanelHidden('leftHidden', false);
+                  setMenuOpen(false);
+                }}
+              >
+                <MapIcon className="icon" />
+                <span>Buka Denah 2D</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
+                style={{ height: 28, width: 28 }}
+                title="Tutup Menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                <X className="icon" />
+              </button>
+            </div>
+          </div>
+
+          <div className="detail-nav-groups">
+            {GROUP_META.map((grp) => (
+              <div key={grp.key} className="detail-nav-col">
+                <div className="detail-nav-group-label">{grp.title}</div>
+                <div className="detail-nav-list">
+                  {CAM_PRESET_LIST.filter((item) => item.group === grp.key).map((item) => {
+                    const globalNum = CAM_PRESET_LIST.findIndex((p) => p.key === item.key) + 1;
+                    const isActive = activeCamPreset === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        className={`detail-nav-item ${isActive ? 'active' : ''}`}
+                        onClick={() => handleSelectPreset(item.key)}
+                      >
+                        <div className="detail-nav-item-top">
+                          <span className="detail-nav-item-name">{item.label}</span>
+                          {globalNum <= 9 && <span className="detail-kbd mono">{globalNum}</span>}
+                        </div>
+                        <span className="detail-nav-item-sub">{item.subtitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="detail-nav-footer">
+            <span>
+              <strong>Klik 2×</strong> lantai atau mesin mana saja untuk langsung mendekat
+            </span>
+            <span className="mono">WASD / Panah: Geser • Q/E: Tinggi • [ / ]: Pindah Spot</span>
+          </div>
+        </section>
+      )}
+
+      {/* Bar Zoom Manual + Stepper Perpindahan Cepat Antar Bagian */}
+      <div className="panel zoom-bar" aria-label="Kontrol Zoom dan Perpindahan Spot">
         <span className="zoom-label">Zoom</span>
         <button
           className="btn btn-icon btn-outline"
@@ -75,62 +214,146 @@ export function BottomDock() {
         </button>
 
         <span className="zoom-pct mono">{Math.round(zoomPct)}%</span>
+
+        <div className="v-sep" />
+
+        <div className="spot-stepper" aria-label="Pindah Cepat Antar Area">
+          <button
+            className="btn btn-icon btn-outline"
+            type="button"
+            title="Area Sebelumnya ([)"
+            style={{ height: 26, width: 26 }}
+            onClick={() => stepCamPreset(-1)}
+          >
+            <ChevronLeft className="icon" />
+          </button>
+          <button
+            className="spot-pill"
+            type="button"
+            title="Buka Daftar Semua Area Detail"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <span className="spot-name">{currentLocationLabel}</span>
+            {activeIdx >= 0 && (
+              <span className="spot-count mono">
+                {activeIdx + 1}/{CAM_PRESET_LIST.length}
+              </span>
+            )}
+          </button>
+          <button
+            className="btn btn-icon btn-outline"
+            type="button"
+            title="Area Berikutnya (])"
+            style={{ height: 26, width: 26 }}
+            onClick={() => stepCamPreset(1)}
+          >
+            <ChevronRight className="icon" />
+          </button>
+        </div>
       </div>
 
-      {/* Camera Presets */}
-      <nav className="panel cam-row" aria-label="Preset Kamera">
+      {/* Camera Presets Bar */}
+      <nav className="panel cam-row" aria-label="Preset Kamera Cepat">
+        <button
+          className={`btn ${menuOpen ? 'btn-active-blue' : 'btn-outline'}`}
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          title="Jelajah Semua Bagian & Detail Plan 2"
+        >
+          <Compass className="icon" />
+          <span>Jelajah Detail</span>
+        </button>
+
+        <div className="v-sep" />
+
         <button
           className={`btn ${activeCamPreset === 'aisle' ? 'btn-active-green' : ''}`}
           type="button"
-          onClick={() => activateCamPreset('aisle')}
+          onClick={() => handleSelectPreset('aisle')}
         >
           <Eye className="icon" />
-          <span>Sudut Lorong</span>
+          <span>Lorong</span>
         </button>
 
         <button
-          className={`btn ${activeCamPreset === 'raw' ? 'btn-active-green' : ''}`}
+          className={`btn ${activeCamPreset === 'hdDetail' || activeCamPreset === 'hdArea' ? 'btn-active-green' : ''}`}
           type="button"
-          onClick={() => activateCamPreset('raw')}
+          onClick={() => handleSelectPreset(activeCamPreset === 'hdDetail' ? 'hdArea' : 'hdDetail')}
+          title="Klik untuk Detail Heading / Area Heading"
+        >
+          <Wrench className="icon" />
+          <span>Heading</span>
+        </button>
+
+        <button
+          className={`btn ${activeCamPreset === 'rlDetail' || activeCamPreset === 'rlArea' ? 'btn-active-green' : ''}`}
+          type="button"
+          onClick={() => handleSelectPreset(activeCamPreset === 'rlDetail' ? 'rlArea' : 'rlDetail')}
+          title="Klik untuk Detail Rolling / Area Rolling"
+        >
+          <Wrench className="icon" />
+          <span>Rolling</span>
+        </button>
+
+        <button
+          className={`btn ${activeCamPreset === 'handlift' ? 'btn-active-green' : ''}`}
+          type="button"
+          onClick={() => handleSelectPreset('handlift')}
+          title="Lihat Operator & Handlift Logistik"
+        >
+          <Truck className="icon" />
+          <span>Handlift</span>
+        </button>
+
+        <button
+          className={`btn ${activeCamPreset === 'raw' || activeCamPreset === 'raw45k' || activeCamPreset === 'raw35k' ? 'btn-active-green' : ''}`}
+          type="button"
+          onClick={() =>
+            handleSelectPreset(
+              activeCamPreset === 'raw'
+                ? 'raw45k'
+                : activeCamPreset === 'raw45k'
+                  ? 'raw35k'
+                  : 'raw'
+            )
+          }
+          title="Klik bergantian: Ruang Bahan → Grade 45K → Grade 35K"
         >
           <Box className="icon" />
-          <span>Ruang Bahan</span>
-        </button>
-
-        <button
-          className={`btn ${activeCamPreset === 'iso' ? 'btn-active-green' : ''}`}
-          type="button"
-          onClick={() => activateCamPreset('iso')}
-        >
-          <Layers className="icon" />
-          <span>Isometrik</span>
+          <span>Bahan 45K/35K</span>
         </button>
 
         <button
           className={`btn ${activeCamPreset === 'top90' ? 'btn-active-green' : ''}`}
           type="button"
-          onClick={() => activateCamPreset('top90')}
+          onClick={() => handleSelectPreset('top90')}
         >
           <LayoutGrid className="icon" />
-          <span>Tampak Atas (90&deg;)</span>
+          <span>Atas 90&deg;</span>
         </button>
 
         <button
           className={`btn ${activeCamPreset === 'crane' ? 'btn-active-green' : ''}`}
           type="button"
-          onClick={toggleFollowCrane}
+          onClick={() => {
+            setMenuOpen(false);
+            toggleFollowCrane();
+          }}
         >
           <Crosshair className="icon" />
-          <span>Ikuti Crane</span>
+          <span>Crane</span>
         </button>
 
         <button
           className={`btn ${activeCamPreset === 'tour' ? 'btn-active-green' : ''}`}
           type="button"
-          onClick={toggleTour}
+          onClick={() => {
+            setMenuOpen(false);
+            toggleTour();
+          }}
         >
           <Play className="icon" />
-          <span>Tur Plan 2</span>
+          <span>Tur</span>
         </button>
 
         <div className="v-sep" />

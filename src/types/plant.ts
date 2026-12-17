@@ -2,7 +2,19 @@ export type MachineType = 'heading' | 'rolling';
 export type MachineStatus = 'running' | 'standby' | 'maint';
 export type WallMode = 'auto' | 'open' | 'closed';
 export type RoofMode = 'auto' | 'open' | 'closed';
-export type CamPresetKey = 'aisle' | 'raw' | 'iso' | 'top90';
+export type CamPresetKey =
+  | 'aisle'
+  | 'hdArea'
+  | 'hdDetail'
+  | 'rlArea'
+  | 'rlDetail'
+  | 'handlift'
+  | 'crossRoad'
+  | 'raw'
+  | 'raw45k'
+  | 'raw35k'
+  | 'iso'
+  | 'top90';
 export type FilterMode = 'all' | 'heading' | 'rolling';
 
 export type CranePhase =

@@ -9,19 +9,141 @@ export const PLANT = {
   wallH: 9.2,
   curbH: 0.28,
   craneY: 7.45,
-  zoomMinDist: 4.5,
+  zoomMinDist: 1.8,
   zoomMaxDist: 78.0,
 } as const;
+
+export interface CamPresetInfo {
+  key: CamPresetKey;
+  label: string;
+  shortLabel: string;
+  subtitle: string;
+  group: 'overview' | 'production' | 'material';
+  pos: [number, number, number];
+  target: [number, number, number];
+}
+
+export const CAM_PRESET_LIST: CamPresetInfo[] = [
+  {
+    key: 'aisle',
+    label: 'Sudut Lorong Utama',
+    shortLabel: 'Lorong',
+    subtitle: 'Pandangan utama jalur tengah produksi',
+    group: 'overview',
+    pos: [0.4, 5.2, 23.5],
+    target: [0.0, 1.5, -4.0],
+  },
+  {
+    key: 'hdArea',
+    label: 'Area Cold Heading (1×6)',
+    shortLabel: 'Area Heading',
+    subtitle: 'Seluruh 6 mesin Heading & stand material',
+    group: 'production',
+    pos: [-2.4, 6.2, 16.5],
+    target: [-12.0, 1.1, -1.5],
+  },
+  {
+    key: 'hdDetail',
+    label: 'Detail Mesin Heading & Operator',
+    shortLabel: 'Detail Heading',
+    subtitle: 'Close-up HD-3, box GOOD/NG & operator',
+    group: 'production',
+    pos: [-6.4, 3.2, 4.4],
+    target: [-12.2, 1.0, -1.0],
+  },
+  {
+    key: 'rlArea',
+    label: 'Area Thread Rolling (2×6)',
+    shortLabel: 'Area Rolling',
+    subtitle: 'Seluruh 12 mesin Thread Rolling Timur',
+    group: 'production',
+    pos: [2.4, 6.4, 16.5],
+    target: [11.8, 1.2, -1.5],
+  },
+  {
+    key: 'rlDetail',
+    label: 'Detail Mesin Thread Rolling',
+    shortLabel: 'Detail Rolling',
+    subtitle: 'Flywheel oranye, selang biru & hopper',
+    group: 'production',
+    pos: [4.2, 2.7, 3.2],
+    target: [7.2, 1.4, -1.0],
+  },
+  {
+    key: 'handlift',
+    label: 'Logistik Handlift & Operator',
+    shortLabel: 'Handlift',
+    subtitle: 'Pengantaran box GOOD ke mesin Rolling',
+    group: 'production',
+    pos: [-2.6, 2.6, 8.8],
+    target: [0.5, 0.9, 1.6],
+  },
+  {
+    key: 'crossRoad',
+    label: 'Pagar 140cm & Jalur Melintang',
+    shortLabel: 'Jalur & Pagar',
+    subtitle: 'Pertigaan T, pagar utuh & pintu Barat–Timur',
+    group: 'material',
+    pos: [0.0, 5.2, -7.2],
+    target: [0.0, 1.4, -15.4],
+  },
+  {
+    key: 'raw',
+    label: 'Ruang Bahan Baku (Penuh)',
+    shortLabel: 'Ruang Bahan',
+    subtitle: 'Seluruh penyimpanan Wire Rod 45K & 35K',
+    group: 'material',
+    pos: [0.0, 8.8, -11.5],
+    target: [0.0, 1.2, -23.5],
+  },
+  {
+    key: 'raw45k',
+    label: 'Detail Wire Rod Grade 45K (Kiri)',
+    shortLabel: 'Grade 45K',
+    subtitle: 'Tumpukan gulungan baja 45K & timbangan',
+    group: 'material',
+    pos: [-6.8, 3.8, -17.6],
+    target: [-13.2, 1.15, -24.5],
+  },
+  {
+    key: 'raw35k',
+    label: 'Detail Wire Rod Grade 35K (Kanan)',
+    shortLabel: 'Grade 35K',
+    subtitle: 'Tumpukan gulungan baja 35K & meja QC',
+    group: 'material',
+    pos: [6.8, 3.8, -17.6],
+    target: [13.2, 1.15, -24.5],
+  },
+  {
+    key: 'iso',
+    label: 'Isometrik Keseluruhan',
+    shortLabel: 'Isometrik',
+    subtitle: 'Sudut 3D menyeluruh gedung Plan 2',
+    group: 'overview',
+    pos: [-34.0, 28.0, 29.0],
+    target: [0.0, 1.0, -3.5],
+  },
+  {
+    key: 'top90',
+    label: 'Tampak Atas (90°)',
+    shortLabel: 'Tampak Atas',
+    subtitle: 'Denah penuh dari atas secara tegak lurus',
+    group: 'overview',
+    pos: [0.0, 56.0, -3.95],
+    target: [0.0, 0.0, -4.0],
+  },
+];
 
 export const CAM_PRESETS: Record<
   CamPresetKey,
   { pos: [number, number, number]; target: [number, number, number] }
-> = {
-  aisle: { pos: [0.4, 5.2, 23.5], target: [0.0, 1.5, -4.0] },
-  raw: { pos: [0.0, 8.8, -11.5], target: [0.0, 1.2, -23.5] },
-  iso: { pos: [-34.0, 28.0, 29.0], target: [0.0, 1.0, -3.5] },
-  top90: { pos: [0.0, 56.0, -3.95], target: [0.0, 0.0, -4.0] },
-};
+> = CAM_PRESET_LIST.reduce(
+  (acc, item) => {
+    acc[item.key] = { pos: item.pos, target: item.target };
+    return acc;
+  },
+  {} as Record<CamPresetKey, { pos: [number, number, number]; target: [number, number, number] }>
+);
 
 // 1x6 elongated Cold Heading stations (HD-1 .. HD-6) rotated 180 deg so Material/Rolling stand is next to the center aisle
 const HD_CENTER_X = -13.8;
