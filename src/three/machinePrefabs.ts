@@ -64,19 +64,23 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   const whiteBoxBody = getRoundedBox(0.76, 0.52, 0.76, 0.09, 3);
   const whiteBoxRim = getRoundedBox(0.8, 0.055, 0.8, 0.022, 2);
 
-  // Small Front-Left Green-in-Dark Pedestal Box (between HD body & Good boxes in CAD)
-  const smallPedBase = getRoundedBox(0.54, 0.56, 0.54, 0.07, 2);
-  const smallPedTop = getRoundedBox(0.38, 0.08, 0.38, 0.03, 2);
+  // Direct Machine GOOD Output Box + Stand right under front-North discharge chute
+  const directGoodStand = getRoundedBox(0.7, 0.12, 0.7, 0.04, 2);
+  const directGoodBody = getRoundedBox(0.58, 0.44, 0.58, 0.06, 3);
+  const directGoodRim = getRoundedBox(0.62, 0.055, 0.62, 0.022, 2);
+  const directGoodPile = getRoundedBox(0.48, 0.09, 0.48, 0.03, 2);
+  const directGoodHandle = getRoundedBox(0.04, 0.07, 0.22, 0.015, 2);
 
   // Wire Straightener Arm + Rollers (receiving wire from West rolling stand)
   const straightArm = getRoundedBox(1.18, 0.2, 0.32, 0.07, 2);
   const roller = new THREE.CapsuleGeometry(0.058, 0.08, 6, 10);
 
-  // Discharge Chutes (front to Good Blue Boxes, South side to NG Red Box)
-  const goodChute = getRoundedBox(0.68, 0.1, 0.44, 0.035, 2);
+  // Discharge Chutes (front-North into Direct Good Output Box, South side into NG Red Box)
+  const goodChute = getRoundedBox(0.62, 0.09, 0.38, 0.03, 2);
+  const goodChuteSide = getRoundedBox(0.62, 0.14, 0.04, 0.015, 2);
   const ngChute = getRoundedBox(0.42, 0.1, 0.52, 0.035, 2);
 
-  // --- GOOD Output Boxes (3 Blue Boxes in Yellow Frame, circled BLUE in CAD) ---
+  // --- Per-Machine Box Collection Area (3 Blue Boxes in Yellow Frame, circled BLUE in CAD) ---
   const goodBoxBody = getRoundedBox(0.56, 0.44, 0.76, 0.06, 3);
   const goodBoxRim = getRoundedBox(0.6, 0.055, 0.8, 0.022, 2);
   const goodBoltPile = getRoundedBox(0.46, 0.09, 0.66, 0.03, 2);
@@ -125,8 +129,10 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     { geo: bodyRear, pos: [1.95, 1.04, 0.26] },
     { geo: upperHood, pos: [1.15, 1.84, 0.18] },
     { geo: rightExtBody, pos: [2.85, 0.7, 1.52] },
-    { geo: smallPedTop, pos: [-1.85, 0.58, -0.78] },
-    { geo: goodChute, pos: [-1.72, 0.74, 0.08], rot: [0, 0, 0.34] },
+    // Direct GOOD discharge chute feeding straight into the front-North GOOD output box
+    { geo: goodChute, pos: [-1.62, 0.86, -0.78], rot: [0, 0, 0.42] },
+    { geo: goodChuteSide, pos: [-1.62, 0.91, -0.97], rot: [0, 0, 0.42] },
+    { geo: goodChuteSide, pos: [-1.62, 0.91, -0.59], rot: [0, 0, 0.42] },
   ];
 
   const rollGreenParts: GeometryPart[] = [
@@ -156,8 +162,11 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     { geo: louverFin, pos: [2.85, 0.56, 2.0] },
     { geo: louverFin, pos: [2.85, 0.74, 2.0] },
     { geo: louverFin, pos: [2.85, 0.92, 2.0] },
-    // Small pedestal box between body & Good boxes
-    { geo: smallPedBase, pos: [-1.85, 0.28, -0.78] },
+    // Stand tray & rim/handles for Direct GOOD Output Box at machine discharge mouth
+    { geo: directGoodStand, pos: [-1.88, 0.06, -0.78] },
+    { geo: directGoodRim, pos: [-1.88, 0.555, -0.78] },
+    { geo: directGoodHandle, pos: [-2.18, 0.42, -0.78] },
+    { geo: directGoodHandle, pos: [-1.58, 0.42, -0.78] },
     // White box top rim
     { geo: whiteBoxRim, pos: [-0.15, 0.54, -1.68] },
     // 6-spoke bars on Material/Rolling stand (3 diametral bars at 0, 60, 120 deg)
@@ -191,7 +200,24 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   const toteBlueParts: GeometryPart[] = [];
   const goodTagParts: GeometryPart[] = [];
 
-  // 3 GOOD Blue Output Boxes between Material Stand & HD Machine (circled BLUE in CAD)
+  // Direct GOOD Output Box right under the machine discharge chute (-1.88, -0.78)
+  const dgX = -1.88;
+  const dgZ = -0.78;
+  toteBlueParts.push({ geo: directGoodBody, pos: [dgX, 0.34, dgZ] });
+  silverParts.push({ geo: directGoodPile, pos: [dgX, 0.55, dgZ] });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.35, dgZ + 0.296] });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX - 0.296, 0.35, dgZ], rot: [0, -Math.PI / 2, 0] });
+  for (const [bx, bz] of [
+    [-0.12, -0.11],
+    [0.11, -0.09],
+    [-0.08, 0.11],
+    [0.12, 0.1],
+    [0.0, 0.0],
+  ]) {
+    chromeParts.push({ geo: hexBoltHead, pos: [dgX + bx, 0.605, dgZ + bz], rot: [0.2, bx * 6, 0.14] });
+  }
+
+  // Per-Machine Box Collection Area (3 Blue Boxes in Yellow Frame, circled BLUE in CAD)
   for (const gx of [-4.08, -3.45, -2.82]) {
     const gz = 0.08;
     toteBlueParts.push({ geo: goodBoxBody, pos: [gx, 0.24, gz] });

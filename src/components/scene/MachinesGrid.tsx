@@ -115,6 +115,43 @@ export function MachinesGrid() {
       if (refs?.stockMesh && m.type === 'heading') {
         refs.stockMesh.scale.z = 0.4 + 0.6 * (m.stock / 100);
       }
+
+      // Subtle Pixar idle & work animation for each Cold Heading operator
+      if (refs?.operator) {
+        const op = refs.operator;
+        const t = elapsed + m.phaseOffset;
+        const activeFactor = m.status === 'running' ? 1.0 : m.status === 'maint' ? 0.75 : 0.35;
+
+        if (op.torso) {
+          op.torso.position.y = 0.8 + Math.sin(t * 2.1) * 0.012;
+          op.torso.rotation.x =
+            op.pose === 'checkBox'
+              ? 0.18 + Math.sin(t * 1.4) * 0.04
+              : Math.sin(t * 1.1) * 0.025;
+        }
+        if (op.head) {
+          op.head.rotation.y = Math.sin(t * 0.95) * (0.22 * activeFactor + 0.08);
+          op.head.rotation.x =
+            op.pose === 'checkBox'
+              ? 0.24 + Math.sin(t * 1.7) * 0.05
+              : op.pose === 'hmi'
+                ? -0.04 + Math.sin(t * 1.3) * 0.05
+                : 0.08 + Math.sin(t * 1.5) * 0.06;
+        }
+        if (op.rightArm) {
+          if (op.pose === 'hmi') {
+            op.rightArm.rotation.x = -0.35 + Math.sin(t * 2.8) * 0.14 * activeFactor;
+            op.rightArm.rotation.y = Math.cos(t * 1.9) * 0.1 * activeFactor;
+          } else if (op.pose === 'checkBox') {
+            op.rightArm.rotation.x = 0.18 + Math.sin(t * 2.4) * 0.16 * activeFactor;
+            op.rightArm.rotation.y = Math.sin(t * 1.6) * 0.08;
+          } else {
+            // inspect / maint: checking notes on clipboard & gesturing toward machine
+            op.rightArm.rotation.x = -0.06 + Math.sin(t * 2.2) * 0.11 * activeFactor;
+            op.rightArm.rotation.y = 0.22 + Math.sin(t * 1.4) * 0.08 * activeFactor;
+          }
+        }
+      }
     });
 
     if (!paused) {

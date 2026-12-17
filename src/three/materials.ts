@@ -157,6 +157,43 @@ export const MATS = {
     roughness: 0.35,
     metalness: 0.04,
   }),
+  operatorShirt: new THREE.MeshPhysicalMaterial({
+    color: 0x2563eb,
+    roughness: 0.62,
+    metalness: 0.02,
+    clearcoat: 0.14,
+    clearcoatRoughness: 0.5,
+  }),
+  operatorCap: new THREE.MeshPhysicalMaterial({
+    color: 0x1d4ed8,
+    roughness: 0.58,
+    metalness: 0.02,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.45,
+  }),
+  operatorNavy: new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.72,
+    metalness: 0.02,
+  }),
+  operatorSkin: new THREE.MeshStandardMaterial({
+    color: 0xf0be96,
+    roughness: 0.64,
+    metalness: 0.0,
+  }),
+  operatorVest: new THREE.MeshPhysicalMaterial({
+    color: 0x84cc16,
+    emissive: 0x65a30d,
+    emissiveIntensity: 0.18,
+    roughness: 0.48,
+    metalness: 0.05,
+    clearcoat: 0.2,
+  }),
+  operatorClipboard: new THREE.MeshStandardMaterial({
+    color: 0xb47b47,
+    roughness: 0.74,
+    metalness: 0.0,
+  }),
   curbConcrete: new THREE.MeshStandardMaterial({
     color: 0x414b59,
     roughness: 0.76,

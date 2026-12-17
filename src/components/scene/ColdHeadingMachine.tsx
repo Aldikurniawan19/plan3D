@@ -6,6 +6,7 @@ import { usePlantStore } from '../../store/usePlantStore';
 import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { mergeTransformedGeometries } from '../../three/geometryUtils';
 import { getBadgeTexture, getHdStationPadTexture } from '../../three/textures';
+import { HeadingOperator, OperatorAnimRefs, OperatorPose } from './HeadingOperator';
 
 export interface MachineAnimRefs {
   type: 'heading' | 'rolling';
@@ -15,7 +16,20 @@ export interface MachineAnimRefs {
   doorPivot: THREE.Object3D | null;
   stockMesh: THREE.Object3D | null;
   ring: THREE.Object3D | null;
+  operator?: OperatorAnimRefs;
 }
+
+const OPERATOR_LAYOUT: Record<
+  string,
+  { pos: [number, number, number]; rotY: number; basePose: OperatorPose }
+> = {
+  'HD-1': { pos: [-1.82, 0, 1.42], rotY: 2.38, basePose: 'inspect' },
+  'HD-2': { pos: [1.42, 0, -1.62], rotY: 0.0, basePose: 'hmi' },
+  'HD-3': { pos: [-1.92, 0, -1.58], rotY: 0.14, basePose: 'checkBox' },
+  'HD-4': { pos: [-1.82, 0, 1.42], rotY: 2.45, basePose: 'inspect' },
+  'HD-5': { pos: [1.42, 0, -1.62], rotY: -0.05, basePose: 'hmi' },
+  'HD-6': { pos: [-1.52, 0, 1.48], rotY: 2.65, basePose: 'maint' },
+};
 
 interface Props {
   config: MachineConfig;
@@ -69,6 +83,12 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   const doorPivotRef = useRef<THREE.Group>(null);
   const stockMeshRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const opTorsoRef = useRef<THREE.Group>(null);
+  const opHeadRef = useRef<THREE.Group>(null);
+  const opRightArmRef = useRef<THREE.Group>(null);
+
+  const opCfg = OPERATOR_LAYOUT[id] ?? { pos: [-1.82, 0, 1.42] as [number, number, number], rotY: 2.38, basePose: 'inspect' as OperatorPose };
+  const opPose: OperatorPose = status === 'maint' ? 'maint' : opCfg.basePose;
 
   const badgeTex = useMemo(() => getBadgeTexture(id, '#34D399'), [id]);
   const stationPadTex = useMemo(() => getHdStationPadTexture(id), [id]);
@@ -92,9 +112,15 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
       doorPivot: doorPivotRef.current,
       stockMesh: stockMeshRef.current,
       ring: ringRef.current,
+      operator: {
+        pose: opPose,
+        torso: opTorsoRef.current,
+        head: opHeadRef.current,
+        rightArm: opRightArmRef.current,
+      },
     });
     return () => registerAnimRefs(id, null);
-  }, [id, registerAnimRefs]);
+  }, [id, opPose, registerAnimRefs]);
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -181,6 +207,16 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         <primitive object={GEOS.hdHoverFrame} attach="geometry" />
         <meshBasicMaterial color={0x38bdf8} transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
+
+      {/* Pixar-styled Machine Operator assigned to this Cold Heading unit */}
+      <HeadingOperator
+        position={opCfg.pos}
+        rotationY={opCfg.rotY}
+        pose={opPose}
+        torsoRef={opTorsoRef}
+        headRef={opHeadRef}
+        rightArmRef={opRightArmRef}
+      />
 
       {/* Full-Station Clickable Hitbox */}
       <mesh
