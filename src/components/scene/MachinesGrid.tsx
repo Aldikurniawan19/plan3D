@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { INITIAL_MACHINES } from '../../constants/plantConfig';
+import { simRuntime, usePlantStore } from '../../store/usePlantStore';
+import { MATS } from '../../three/materials';
+import { getColdHeadingPrefab, getThreadRollingPrefab } from '../../three/machinePrefabs';
+import { ColdHeadingMachine, MachineAnimRefs } from './ColdHeadingMachine';
+import { ThreadRollingMachine } from './ThreadRollingMachine';
+
+const HD_MACHINES = INITIAL_MACHINES.filter((m) => m.type === 'heading');
+const RL_MACHINES = INITIAL_MACHINES.filter((m) => m.type === 'rolling');
+
+function InstancedStaticGroup({
+  configs,
+  children,
+}: {
+  configs: typeof HD_MACHINES;
+  children: (setRef: (idx: number) => (el: THREE.InstancedMesh | null) => void) => React.ReactNode;
+}) {
+  const meshRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+
+  const setRef = useCallback(
+    (idx: number) => (el: THREE.InstancedMesh | null) => {
+      meshRefs.current[idx] = el;
+    },
+    []
+  );
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    for (const mesh of meshRefs.current) {
+      if (!mesh) continue;
+      configs.forEach((cfg, i) => {
+        dummy.position.set(cfg.x, 0, cfg.z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }, [configs]);
+
+  return <>{children(setRef)}</>;
+}
+
+export function MachinesGrid() {
+  const hudTimerRef = useRef(0);
+  const animRefsMap = useRef(new Map<string, MachineAnimRefs>());
+
+  const hdPrefab = useMemo(() => getColdHeadingPrefab(), []);
+  const rlPrefab = useMemo(() => getThreadRollingPrefab(), []);
+
+  const registerAnimRefs = useCallback((id: string, refs: MachineAnimRefs | null) => {
+    if (refs) animRefsMap.current.set(id, refs);
+    else animRefsMap.current.delete(id);
+  }, []);
+
+  // Single unified 60fps simulation & animation loop for all 36 machines
+  useFrame((state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const elapsed = state.clock.elapsedTime;
+    const store = usePlantStore.getState();
+    const paused = store.isPaused;
+    const selectedId = store.selectedId;
+
+    simRuntime.machines.forEach((m, id) => {
+      const refs = animRefsMap.current.get(id);
+
+      // Pulse selection ring smoothly
+      if (refs?.ring && selectedId === id) {
+        const s = 1 + Math.sin(elapsed * 4.5) * 0.025;
+        refs.ring.scale.set(s, s, 1);
+      }
+
+      if (paused) return;
+
+      // Animate service door / lid
+      if (refs?.doorPivot) {
+        const targetDoor = m.doorOpen ? (m.type === 'heading' ? -1.45 : -1.15) : 0;
+        m.doorAngle += (targetDoor - m.doorAngle) * Math.min(1, dt * 8);
+        if (m.type === 'heading') {
+          refs.doorPivot.rotation.y = m.doorAngle;
+        } else {
+          refs.doorPivot.rotation.x = m.doorAngle;
+        }
+      }
+
+      // Animate moving mechanical parts & consume stock when running
+      if (m.status === 'running') {
+        const omega = (m.rpm / 60) * 2.4;
+        if (refs) {
+          if (m.type === 'heading') {
+            if (refs.rotator) refs.rotator.rotation.z += omega * dt;
+            if (refs.innerGear) refs.innerGear.rotation.y -= omega * 1.4 * dt;
+            if (refs.slideBlock) {
+              refs.slideBlock.position.x = 0.55 + Math.sin(elapsed * omega * 2.5 + m.phaseOffset) * 0.14;
+            }
+          } else {
+            if (refs.rotator) refs.rotator.rotation.y = Math.sin(elapsed * 28 + m.phaseOffset) * 0.045;
+            if (refs.innerGear) refs.innerGear.rotation.x += omega * 2.2 * dt;
+          }
+        }
+
+        m.stock = Math.max(8, m.stock - (m.rpm / 120) * 0.42 * dt);
+        simRuntime.totalOutput += (m.rpm / 60) * dt * 0.65;
+      }
+
+      if (refs?.stockMesh) {
+        refs.stockMesh.scale.y = 0.35 + 0.65 * (m.stock / 100);
+      }
+    });
+
+    if (!paused) {
+      hudTimerRef.current += dt;
+      if (hudTimerRef.current >= 0.3) {
+        hudTimerRef.current = 0;
+        store.syncHudSnapshot();
+      }
+    }
+  });
+
+  return (
+    <group name="machines-grid">
+      {/* 18 Cold Heading Static Bodies (7 Instanced Draw Calls Total) */}
+      <InstancedStaticGroup configs={HD_MACHINES}>
+        {(setRef) => (
+          <>
+            <instancedMesh ref={setRef(0)} args={[hdPrefab.green, MATS.hdGreen, HD_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(1)} args={[hdPrefab.castIron, MATS.castIron, HD_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(2)} args={[hdPrefab.darkSteel, MATS.darkSteel, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(3)} args={[hdPrefab.chrome, MATS.chromeMetal, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(4)} args={[hdPrefab.red!, MATS.accentRed, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(5)} args={[hdPrefab.yellow!, MATS.safetyYellow, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[hdPrefab.hmiScreen, MATS.hmiGreen, HD_MACHINES.length]} />
+          </>
+        )}
+      </InstancedStaticGroup>
+
+      {/* 18 Thread Rolling Static Bodies (8 Instanced Draw Calls Total) */}
+      <InstancedStaticGroup configs={RL_MACHINES}>
+        {(setRef) => (
+          <>
+            <instancedMesh ref={setRef(0)} args={[rlPrefab.green, MATS.rlGreen, RL_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(1)} args={[rlPrefab.castIron, MATS.castIron, RL_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(2)} args={[rlPrefab.darkSteel, MATS.darkSteel, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(3)} args={[rlPrefab.chrome, MATS.chromeMetal, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(4)} args={[rlPrefab.white!, MATS.panelWhite, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(5)} args={[rlPrefab.red!, MATS.accentRed, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[rlPrefab.toteBlue!, MATS.toteBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(7)} args={[rlPrefab.hmiScreen, MATS.hmiBlue, RL_MACHINES.length]} />
+          </>
+        )}
+      </InstancedStaticGroup>
+
+      {/* Per-Machine Interactive, Animated & Labeled Parts */}
+      {HD_MACHINES.map((cfg) => (
+        <ColdHeadingMachine key={cfg.id} config={cfg} registerAnimRefs={registerAnimRefs} />
+      ))}
+      {RL_MACHINES.map((cfg) => (
+        <ThreadRollingMachine key={cfg.id} config={cfg} registerAnimRefs={registerAnimRefs} />
+      ))}
+    </group>
+  );
+}

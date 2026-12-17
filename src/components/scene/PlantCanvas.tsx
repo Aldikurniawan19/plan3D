@@ -1,0 +1,89 @@
+import { Component, ErrorInfo, ReactNode, Suspense, useEffect } from 'react';
+import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
+import { CAM_PRESETS } from '../../constants/plantConfig';
+import { usePlantStore } from '../../store/usePlantStore';
+import { BuildingShell } from './BuildingShell';
+import { CameraRig } from './CameraRig';
+import { LightingAndEffects } from './LightingAndEffects';
+import { MachinesGrid } from './MachinesGrid';
+import { OverheadCrane } from './OverheadCrane';
+import { RawMaterialRoom } from './RawMaterialRoom';
+import { YellowFence140cm } from './YellowFence140cm';
+
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class WebGLErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, message: error.message || 'Gagal memuat konteks WebGL 3D.' };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('3D Canvas Error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div id="fallback-box" className="visible">
+          <div className="fallback-card">
+            <h2>Pratinjau 3D Tidak Tersedia</h2>
+            <p>{this.state.message}</p>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function SceneReadyNotifier() {
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      usePlantStore.getState().setSceneReady();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return null;
+}
+
+export function PlantCanvas() {
+  return (
+    <div id="canvas-container">
+      <WebGLErrorBoundary>
+        <Canvas
+          shadows
+          dpr={[1, 1.5]}
+          camera={{
+            fov: 46,
+            near: 0.2,
+            far: 260,
+            position: CAM_PRESETS.aisle.pos,
+          }}
+          gl={{
+            antialias: false,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.04,
+          }}
+        >
+          <Suspense fallback={null}>
+            <LightingAndEffects />
+            <CameraRig />
+            <BuildingShell />
+            <YellowFence140cm />
+            <RawMaterialRoom />
+            <MachinesGrid />
+            <OverheadCrane />
+            <SceneReadyNotifier />
+          </Suspense>
+        </Canvas>
+      </WebGLErrorBoundary>
+    </div>
+  );
+}

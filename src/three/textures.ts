@@ -1,0 +1,363 @@
+import * as THREE from 'three';
+
+const textureCache = new Map<string, THREE.CanvasTexture>();
+
+function finalizeTexture(
+  canvas: HTMLCanvasElement,
+  repeatX = 1,
+  repeatY = 1,
+  isColor = true
+): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  if (isColor) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+export function getEpoxyFloorTexture(): THREE.CanvasTexture {
+  const key = 'epoxy-floor-pixar';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+
+  // Warm creamy satin industrial epoxy
+  ctx.fillStyle = '#EAE2CC';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Ultra-subtle soft sheen variation (no harsh gritty noise)
+  const rad = ctx.createRadialGradient(256, 256, 40, 256, 256, 360);
+  rad.addColorStop(0, 'rgba(255, 252, 245, 0.22)');
+  rad.addColorStop(1, 'rgba(180, 168, 140, 0.08)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Soft beveled expansion tile seams
+  ctx.strokeStyle = 'rgba(120, 112, 92, 0.16)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 508);
+  ctx.beginPath();
+  ctx.moveTo(256, 0);
+  ctx.lineTo(256, 512);
+  ctx.moveTo(0, 256);
+  ctx.lineTo(512, 256);
+  ctx.stroke();
+
+  const tex = finalizeTexture(c, 8, 7, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getConcreteFloorTexture(): THREE.CanvasTexture {
+  const key = 'concrete-floor-pixar';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#A6B2C0';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const rad = ctx.createRadialGradient(256, 256, 30, 256, 256, 350);
+  rad.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
+  rad.addColorStop(1, 'rgba(51, 65, 85, 0.08)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.20)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(256, 0);
+  ctx.lineTo(256, 512);
+  ctx.moveTo(0, 256);
+  ctx.lineTo(512, 256);
+  ctx.stroke();
+
+  const tex = finalizeTexture(c, 7, 3, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getCorrugatedBumpTexture(repeatX = 18, repeatY = 2): THREE.CanvasTexture {
+  const key = `corrugated-soft-${repeatX}-${repeatY}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  for (let i = 0; i < 6; i++) {
+    const base = i / 6;
+    grad.addColorStop(base, '#787878');
+    grad.addColorStop(base + 0.055, '#E8E8E8');
+    grad.addColorStop(base + 0.11, '#F5F5F5');
+    grad.addColorStop(Math.min(1, base + 0.155), '#787878');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 64);
+
+  const tex = finalizeTexture(c, repeatX, repeatY, false);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getHazardStripeTexture(repeatX = 6): THREE.CanvasTexture {
+  const key = `hazard-pixar-${repeatX}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#FBBF24';
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = '#252B36';
+  for (let i = -256; i < 512; i += 64) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 32, 0);
+    ctx.lineTo(i + 32 + 256, 256);
+    ctx.lineTo(i + 256, 256);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = finalizeTexture(c, repeatX, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getBadgeTexture(code: string, accentHex: string): THREE.CanvasTexture {
+  const key = `badge-pixar-${code}-${accentHex}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = 144;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 320, 144);
+  drawRoundedRect(ctx, 6, 6, 308, 132, 26);
+  ctx.fillStyle = '#1E242E';
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = accentHex;
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 68px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(code, 160, 74);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getBayPadTexture(code: string, accentHex: string): THREE.CanvasTexture {
+  const key = `baypad-pixar-${code}-${accentHex}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 320;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 512, 320);
+
+  drawRoundedRect(ctx, 18, 18, 476, 284, 34);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.08)';
+  ctx.fill();
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 8;
+  ctx.setLineDash([28, 14]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+  ctx.font = '700 32px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(code, 468, 282);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getFloorDecalTexture(
+  title: string,
+  subtitle: string,
+  bg: string,
+  fg: string
+): THREE.CanvasTexture {
+  const key = `decal-pixar-${title}-${subtitle}-${bg}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 220;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 1024, 220);
+  drawRoundedRect(ctx, 12, 12, 1000, 196, 36);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.font = '700 50px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, 512, subtitle ? 82 : 110);
+
+  if (subtitle) {
+    ctx.globalAlpha = 0.9;
+    ctx.font = '600 31px Inter, sans-serif';
+    ctx.fillText(subtitle, 512, 148);
+    ctx.globalAlpha = 1;
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getSignTexture(
+  line1: string,
+  line2: string,
+  bg: string,
+  fg: string
+): THREE.CanvasTexture {
+  const key = `sign-pixar-${line1}-${line2}-${bg}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 512, 192);
+  drawRoundedRect(ctx, 8, 8, 496, 176, 26);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.font = '700 40px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(line1, 256, line2 ? 70 : 96);
+
+  if (line2) {
+    ctx.font = '700 33px "JetBrains Mono", monospace';
+    ctx.fillText(line2, 256, 132);
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getLightPoolTexture(): THREE.CanvasTexture {
+  const key = 'light-pool';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255, 244, 214, 1)');
+  g.addColorStop(0.35, 'rgba(255, 236, 190, 0.55)');
+  g.addColorStop(0.7, 'rgba(255, 228, 170, 0.14)');
+  g.addColorStop(1, 'rgba(255, 228, 170, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getHmiScreenTexture(accentHex: string): THREE.CanvasTexture {
+  const key = `hmi-pixar-${accentHex}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 160;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#0F1B2D';
+  ctx.fillRect(0, 0, 256, 160);
+
+  drawRoundedRect(ctx, 12, 12, 232, 24, 10);
+  ctx.fillStyle = accentHex;
+  ctx.fill();
+
+  ctx.fillStyle = '#60A5FA';
+  for (let i = 0; i < 6; i++) {
+    const h = 28 + ((i * 23) % 58);
+    drawRoundedRect(ctx, 20 + i * 36, 132 - h, 24, h, 8);
+    ctx.fill();
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

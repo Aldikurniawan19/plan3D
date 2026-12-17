@@ -1,0 +1,68 @@
+import { useEffect } from 'react';
+import { BottomDock } from './components/hud/BottomDock';
+import { EdgeRestoreTabs } from './components/hud/EdgeRestoreTabs';
+import { LeftMapPanel } from './components/hud/LeftMapPanel';
+import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
+import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
+import { SplashCurtain } from './components/hud/SplashCurtain';
+import { TopBar } from './components/hud/TopBar';
+import { PlantCanvas } from './components/scene/PlantCanvas';
+import { INITIAL_MACHINES } from './constants/plantConfig';
+import { simRuntime, usePlantStore } from './store/usePlantStore';
+
+const MACHINE_META = new Map(INITIAL_MACHINES.map((m) => [m.id, m]));
+
+export function App() {
+  const hoveredId = usePlantStore((s) => s.hoveredId);
+  const selectedId = usePlantStore((s) => s.selectedId);
+  const cleanMode = usePlantStore((s) => s.cleanMode);
+  const hoveredMeta = hoveredId && hoveredId !== selectedId ? MACHINE_META.get(hoveredId) : null;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (e.key === 'h' || e.key === 'H') {
+        usePlantStore.getState().toggleCleanMode();
+      } else if (e.key === '+' || e.key === '=') {
+        simRuntime.cameraControlBridge.stepZoomPct?.(6);
+      } else if (e.key === '-' || e.key === '_') {
+        simRuntime.cameraControlBridge.stepZoomPct?.(-6);
+      } else if (e.key === 'Escape') {
+        usePlantStore.getState().selectMachine(null);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <>
+      <LiquidGlassFilter />
+      <PlantCanvas />
+      <EdgeRestoreTabs />
+      <TopBar />
+      <LeftMapPanel />
+      <RightInspectorDrawer />
+      <BottomDock />
+      <SplashCurtain />
+
+      <div className="copyright-badge" aria-label="Hak Cipta">
+        &copy; {new Date().getFullYear()} Aldi Kurniawan
+      </div>
+
+      {!cleanMode && hoveredMeta && (
+        <div className="panel hover-pill">
+          <span className="mono" style={{ fontWeight: 700 }}>
+            {hoveredMeta.id}
+          </span>
+          <span style={{ color: 'var(--ink-secondary)' }}>{hoveredMeta.typeLabel}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default App;

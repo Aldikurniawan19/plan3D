@@ -1,0 +1,3183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT Saga Hikari Tekindo Sejati — Plan 2 (3D Interaktif)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-hover: #F1F5F9;
+      --ink-primary: #181C20;
+      --ink-secondary: #525B66;
+      --ink-muted: #7B8694;
+      --border-solid: #D6DCE5;
+      --divider: #E2E8F0;
+      --accent-green: #1E7A4C;
+      --accent-green-dark: #165D39;
+      --accent-blue: #2563EB;
+      --accent-amber: #D97706;
+      --accent-red: #DC2626;
+      --status-green: #22C55E;
+      --status-amber: #F59E0B;
+      --status-red: #EF4444;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.11);
+      --transition-ui: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #DCE3EC;
+      color: var(--ink-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Fullscreen 3D Canvas */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Locked crisp vector icon sizing */
+    .icon {
+      width: 15px !important;
+      height: 15px !important;
+      min-width: 15px;
+      min-height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-solid);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* =====================================================================
+       TOP UNIFIED BAR (COLLAPSIBLE UPWARD)
+       ===================================================================== */
+    #top-bar-wrapper {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      transition: transform var(--transition-ui), opacity var(--transition-ui);
+    }
+
+    #top-bar-wrapper.collapsed {
+      transform: translateY(calc(-100% - 20px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      min-height: 46px;
+      max-width: 100%;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background-color: #103B2A;
+      border: 1px solid #0C2E20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .brand-logo svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-green);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .v-sep {
+      width: 1px;
+      height: 24px;
+      background-color: var(--divider);
+      flex-shrink: 0;
+    }
+
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+    }
+
+    .t-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-green { background-color: var(--status-green); }
+    .dot-amber { background-color: var(--status-amber); }
+    .dot-red   { background-color: var(--status-red); }
+
+    .wall-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: 5px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    /* Top-right controls */
+    .env-toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      min-height: 46px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .env-toolbar::-webkit-scrollbar { display: none; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background-color: transparent;
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .btn-outline {
+      border-color: var(--border-solid);
+      background-color: var(--bg-surface);
+    }
+    .btn-outline:hover {
+      background-color: var(--bg-subtle);
+      border-color: #B8C2D0;
+    }
+
+    .btn-active-green {
+      background-color: var(--accent-green) !important;
+      color: #FFFFFF !important;
+      border-color: var(--accent-green-dark) !important;
+    }
+
+    .btn-active-blue {
+      background-color: var(--accent-blue) !important;
+      color: #FFFFFF !important;
+      border-color: #1D4ED8 !important;
+    }
+
+    .btn-active-amber {
+      background-color: var(--accent-amber) !important;
+      color: #FFFFFF !important;
+      border-color: #B45309 !important;
+    }
+
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+    }
+
+    /* Edge Restore Tabs */
+    .edge-tab {
+      position: fixed;
+      z-index: 28;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-solid);
+      box-shadow: var(--shadow-sm);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform var(--transition-ui), opacity var(--transition-ui), background-color 140ms ease;
+    }
+
+    .edge-tab:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    #tab-top {
+      top: 0;
+      left: 50%;
+      transform: translate(-50%, -120%);
+      opacity: 0;
+      pointer-events: none;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 6px 14px;
+    }
+    #tab-top.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #tab-left {
+      top: 50%;
+      left: 0;
+      transform: translate(-120%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      border-left: none;
+      border-radius: 0 8px 8px 0;
+      padding: 10px 10px 10px 8px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+    #tab-left.visible {
+      transform: translate(0, -50%);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #tab-right {
+      top: 50%;
+      right: 0;
+      transform: translate(120%, -50%);
+      opacity: 0;
+      pointer-events: none;
+      border-right: none;
+      border-radius: 8px 0 0 8px;
+      padding: 10px 8px 10px 10px;
+    }
+    #tab-right.visible {
+      transform: translate(0, -50%);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #tab-bottom {
+      bottom: 0;
+      left: 50%;
+      transform: translate(-50%, 120%);
+      opacity: 0;
+      pointer-events: none;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 6px 14px;
+    }
+    #tab-bottom.visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #btn-restore-all {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 40;
+      display: none;
+      background-color: var(--ink-primary);
+      color: #FFFFFF;
+      border: 1px solid #0F172A;
+      border-radius: 8px;
+      height: 36px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+    }
+    #btn-restore-all.visible {
+      display: inline-flex;
+    }
+
+    /* =====================================================================
+       LEFT PANEL: DENAH PLAN 2 & CRANE (COLLAPSIBLE LEFTWARD)
+       ===================================================================== */
+    #left-panel {
+      position: fixed;
+      top: 70px;
+      left: 12px;
+      bottom: 108px;
+      width: 274px;
+      max-height: calc(100vh - 180px);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform var(--transition-ui), opacity var(--transition-ui);
+    }
+
+    #left-panel.collapsed {
+      transform: translateX(calc(-100% - 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--divider);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--ink-primary);
+    }
+
+    .panel-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      height: 26px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn.active {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .seg-btn.active-green { background-color: var(--accent-green); color: #FFFFFF; }
+    .seg-btn.active-amber { background-color: var(--accent-amber); color: #FFFFFF; }
+    .seg-btn.active-red   { background-color: var(--accent-red);   color: #FFFFFF; }
+
+    /* 2D Map Schematic Container */
+    .map-stage {
+      position: relative;
+      background-color: #EEF2F6;
+      border: 1px solid var(--border-solid);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .map-raw-zone {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background-color: #D8DFE8;
+      border: 1px solid #B7C2D0;
+      border-radius: 5px;
+      padding: 6px;
+    }
+
+    .raw-box {
+      background-color: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 5px 4px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .map-fence-line {
+      height: 16px;
+      background-color: #FACC15;
+      border: 1px solid #CA8A04;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #422006;
+      letter-spacing: 0.02em;
+    }
+
+    .map-grid-wrap {
+      display: grid;
+      grid-template-columns: 1fr 14px 1fr;
+      gap: 4px;
+    }
+
+    .map-side-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+    }
+
+    .map-aisle {
+      background-color: #CBD5E1;
+      border-left: 2px solid #EAB308;
+      border-right: 2px solid #EAB308;
+      border-radius: 2px;
+    }
+
+    .map-cell {
+      appearance: none;
+      border: 1px solid rgba(15, 23, 42, 0.16);
+      border-radius: 4px;
+      height: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 100ms ease, opacity 140ms ease;
+    }
+
+    .map-cell:hover {
+      transform: scale(1.06);
+      z-index: 3;
+    }
+
+    .map-cell.selected {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: 1px;
+      z-index: 4;
+    }
+
+    .map-cell.dimmed {
+      opacity: 0.22;
+    }
+
+    .map-cell.st-running { background-color: #1E7A4C; }
+    .map-cell.st-standby { background-color: #D97706; }
+    .map-cell.st-maint   { background-color: #DC2626; }
+
+    /* Live Crane Overlay on 2D Map */
+    #map-crane-bridge {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      height: 4px;
+      background-color: #F59E0B;
+      border: 1px solid #78350F;
+      border-radius: 2px;
+      pointer-events: none;
+      top: 12%;
+      z-index: 6;
+    }
+
+    #map-crane-trolley {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background-color: #181C20;
+      border: 2px solid #FACC15;
+      border-radius: 2px;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--ink-secondary);
+      padding-top: 2px;
+    }
+
+    .crane-status-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .crane-status-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    .crane-status-val {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    /* =====================================================================
+       RIGHT DRAWER: INSPEKTOR MESIN (COLLAPSIBLE RIGHTWARD)
+       ===================================================================== */
+    #right-drawer {
+      position: fixed;
+      top: 70px;
+      right: 12px;
+      width: 286px;
+      max-height: calc(100vh - 180px);
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform var(--transition-ui), opacity var(--transition-ui);
+    }
+
+    #right-drawer.closed,
+    #right-drawer.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .inspector-head-title {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .inspector-code {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .inspector-type {
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .stock-card {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stock-bar-track {
+      width: 100%;
+      height: 8px;
+      background-color: #E2E8F0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .stock-bar-fill {
+      height: 100%;
+      width: 100%;
+      background-color: var(--accent-green);
+      transition: width 180ms ease, background-color 180ms ease;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background-color: #DCE3EC;
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    .action-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* =====================================================================
+       BOTTOM DOCK: BAR ZOOM MANUAL + KAMERA (COLLAPSIBLE DOWNWARD)
+       ===================================================================== */
+    #bottom-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100vw - 24px);
+      transition: transform var(--transition-ui), opacity var(--transition-ui);
+    }
+
+    #bottom-dock.collapsed {
+      transform: translate(-50%, calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zoom-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      height: 36px;
+    }
+
+    .zoom-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .zoom-slider-wrap {
+      width: 150px;
+      display: flex;
+      align-items: center;
+    }
+
+    .zoom-pct {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      width: 38px;
+      text-align: right;
+    }
+
+    .cam-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+    .cam-row::-webkit-scrollbar { display: none; }
+
+    /* Error / Loading Overlay */
+    #fallback-box {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #F1F5F9;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #fallback-box.visible {
+      display: flex;
+    }
+    .fallback-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-solid);
+      border-radius: 12px;
+      padding: 24px 28px;
+      max-width: 440px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .fallback-card h2 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: var(--ink-primary);
+    }
+    .fallback-card p {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    @media (max-width: 960px) {
+      .telemetry-row, .wall-pill, .v-sep.hide-sm {
+        display: none;
+      }
+      #top-bar-wrapper {
+        flex-wrap: wrap;
+      }
+      .zoom-slider-wrap {
+        width: 110px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- FALLBACK IF WEBGL FAILS -->
+  <div id="fallback-box">
+    <div class="fallback-card">
+      <h2>Pratinjau 3D Tidak Tersedia</h2>
+      <p id="fallback-msg">Browser Anda tidak mendukung WebGL atau gagal memuat modul Three.js.</p>
+    </div>
+  </div>
+
+  <!-- RESTORE ALL BUTTON (CLEAN MODE) -->
+  <button id="btn-restore-all" type="button" title="Tampilkan Semua Menu (H)">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>Tampilkan Menu (H)</span>
+  </button>
+
+  <!-- EDGE RESTORE TABS -->
+  <button id="tab-top" class="edge-tab" type="button" title="Tampilkan Menu Atas">
+    <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    <span>Menu Atas</span>
+  </button>
+
+  <button id="tab-left" class="edge-tab visible" type="button" title="Buka Denah Plan 2 & Crane">
+    <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+    <span>Denah</span>
+  </button>
+
+  <button id="tab-right" class="edge-tab" type="button" title="Buka Inspektor Mesin">
+    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+    <span id="tab-right-label" class="mono">Unit</span>
+  </button>
+
+  <button id="tab-bottom" class="edge-tab" type="button" title="Tampilkan Navigasi Kamera & Zoom">
+    <svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+    <span>Kamera &amp; Zoom</span>
+  </button>
+
+  <!-- =====================================================================
+       TOP UNIFIED BAR
+       ===================================================================== -->
+  <header id="top-bar-wrapper">
+    <!-- Left Identity Card -->
+    <div class="panel brand-card">
+      <div class="brand-logo" aria-label="Logo PT Saga Hikari Tekindo Sejati">
+        <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" fill="none" stroke="#34D399" stroke-width="2.4" />
+          <polygon points="18,9 26,13.6 26,22.4 18,27 10,22.4 10,13.6" fill="#1E7A4C" />
+          <text x="18" y="21.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.4">SH</text>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">PT Saga Hikari Tekindo Sejati</div>
+        <div class="brand-sub">Plan 2</div>
+      </div>
+
+      <div class="v-sep hide-sm"></div>
+
+      <div class="telemetry-row">
+        <span class="t-item"><span class="dot dot-green"></span><span id="stat-active" class="mono">Aktif 30/36</span></span>
+        <span class="t-item"><span id="stat-output" class="mono">Output 0 pcs</span></span>
+        <span class="t-item"><span class="dot dot-amber"></span><span id="stat-crane" class="mono">Crane 0</span></span>
+      </div>
+
+      <span id="wall-cutaway-badge" class="wall-pill">Sisi Terbuka: -</span>
+    </div>
+
+    <!-- Right Environment Controls -->
+    <nav class="panel env-toolbar" aria-label="Kontrol Lingkungan">
+      <button id="btn-walls" class="btn" type="button" title="Mode Auto-Cutaway Tembok 4-Sisi">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <span id="lbl-walls">Tembok: Auto</span>
+      </button>
+      <button id="btn-roof" class="btn" type="button" title="Mode Atap Pabrik">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+        <span id="lbl-roof">Atap: Auto</span>
+      </button>
+      <button id="btn-labels" class="btn btn-active-green" type="button" title="Tampilkan Label Mesin & Zona Lantai">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
+        <span>Label &amp; Zona</span>
+      </button>
+
+      <div class="v-sep"></div>
+
+      <button id="btn-auto-crane" class="btn btn-active-amber" type="button" title="Aktifkan/Matikan Suplai Crane Otomatis">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 19V5h12v4"/><path d="M14 9v6"/><path d="M12 15h4"/></svg>
+        <span id="lbl-auto-crane">Auto-Suplai: ON</span>
+      </button>
+      <button id="btn-shift" class="btn" type="button" title="Ganti Pencahayaan Shift Pagi / Malam">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <span id="lbl-shift">Shift Pagi</span>
+      </button>
+      <button id="btn-pause" class="btn" type="button" title="Jeda / Jalankan Simulasi">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        <span id="lbl-pause">Jeda</span>
+      </button>
+
+      <div class="v-sep"></div>
+
+      <button id="btn-clean-mode" class="btn btn-icon" type="button" title="Mode Bersih — Sembunyikan Semua Menu (H)">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+      </button>
+      <button id="btn-hide-top" class="btn btn-icon" type="button" title="Sembunyikan Menu Atas">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <!-- =====================================================================
+       LEFT PANEL: DENAH PLAN 2 & CRANE (HIDDEN BY DEFAULT)
+       ===================================================================== -->
+  <aside id="left-panel" class="panel collapsed" aria-label="Denah Plan 2 dan Crane">
+    <div class="panel-header">
+      <span class="panel-title">Denah Plan 2 &amp; Crane</span>
+      <button id="btn-hide-left" class="btn btn-icon" type="button" title="Sembunyikan ke Kiri" style="height:28px;width:28px;">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="segmented" role="group" aria-label="Filter Mesin">
+        <button id="flt-all" class="seg-btn active" type="button">Semua (36)</button>
+        <button id="flt-heading" class="seg-btn" type="button">Heading</button>
+        <button id="flt-rolling" class="seg-btn" type="button">Rolling</button>
+      </div>
+
+      <div class="map-stage" id="map-stage">
+        <div id="map-crane-bridge"><div id="map-crane-trolley"></div></div>
+        <div class="map-raw-zone">
+          <div class="raw-box">WIRE ROD<br/>(Kawat Baja)</div>
+          <div class="raw-box">BLANK BAUT<br/>(Kontainer)</div>
+        </div>
+        <div class="map-fence-line">PAGAR JERUJI KUNING (140 CM)</div>
+        <div class="map-grid-wrap">
+          <div id="map-grid-hd" class="map-side-grid"></div>
+          <div class="map-aisle" title="Jalur Logistik Utama"></div>
+          <div id="map-grid-rl" class="map-side-grid"></div>
+        </div>
+      </div>
+
+      <div class="map-legend">
+        <span class="t-item"><span class="dot dot-green"></span>Aktif</span>
+        <span class="t-item"><span class="dot dot-amber"></span>Standby</span>
+        <span class="t-item"><span class="dot dot-red"></span>Rawat</span>
+      </div>
+
+      <div class="crane-status-box">
+        <div class="crane-status-label">Status Overhead Crane</div>
+        <div id="crane-state-text" class="crane-status-val">Siaga — Menunggu Antrean</div>
+        <div id="crane-queue-text" class="mono" style="font-size:10.5px;color:var(--ink-secondary);">Antrean: 0 unit</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       RIGHT DRAWER: INSPEKTOR MESIN
+       ===================================================================== -->
+  <aside id="right-drawer" class="panel closed" aria-label="Inspektor Mesin">
+    <div class="panel-header">
+      <div class="inspector-head-title">
+        <span id="insp-code" class="inspector-code mono">HD-11</span>
+        <span id="insp-type" class="inspector-type">Cold Heading — Tengfeng</span>
+      </div>
+      <div class="drawer-actions">
+        <button id="btn-hide-right" class="btn btn-icon" type="button" title="Sembunyikan ke Kanan" style="height:28px;width:28px;">
+          <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button id="btn-close-right" class="btn btn-icon" type="button" title="Tutup Inspektor" style="height:28px;width:28px;">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <div class="field-block">
+        <div class="field-label-row">
+          <span>Status Andon &amp; Operasi</span>
+        </div>
+        <div class="segmented">
+          <button id="st-btn-running" class="seg-btn" type="button">Aktif</button>
+          <button id="st-btn-standby" class="seg-btn" type="button">Standby</button>
+          <button id="st-btn-maint" class="seg-btn" type="button">Rawat</button>
+        </div>
+      </div>
+
+      <div class="stock-card">
+        <div class="field-label-row">
+          <span>Stok Bahan Baku</span>
+          <span id="insp-stock-pct" class="mono" style="color:var(--ink-primary);">100%</span>
+        </div>
+        <div class="stock-bar-track">
+          <div id="insp-stock-bar" class="stock-bar-fill"></div>
+        </div>
+        <button id="btn-dispatch-crane" class="btn btn-active-amber" type="button" style="width:100%;">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M6 19V5h12v4"/><path d="M14 9v6"/><path d="M12 15h4"/></svg>
+          <span>Kirim Bahan via Crane</span>
+        </button>
+      </div>
+
+      <div class="field-block">
+        <div class="field-label-row">
+          <span>Kecepatan RPM</span>
+          <span id="insp-rpm-val" class="mono" style="color:var(--accent-green);">120 RPM</span>
+        </div>
+        <input id="insp-rpm-slider" type="range" min="40" max="180" step="5" value="120" />
+      </div>
+
+      <div class="action-grid-2x2">
+        <button id="btn-unit-door" class="btn btn-outline" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></svg>
+          <span id="lbl-unit-door">Pintu Servis</span>
+        </button>
+        <button id="btn-unit-top" class="btn btn-outline" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><path d="M12 3v18"/></svg>
+          <span>Dari Atas</span>
+        </button>
+        <button id="btn-unit-focus" class="btn btn-active-blue" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/></svg>
+          <span>Fokus Dekat</span>
+        </button>
+        <button id="btn-unit-reset" class="btn btn-outline" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       BOTTOM DOCK: BAR ZOOM MANUAL + NAVIGASI KAMERA
+       ===================================================================== -->
+  <footer id="bottom-dock">
+    <!-- Bar Zoom Manual -->
+    <div class="panel zoom-bar" aria-label="Kontrol Zoom Manual">
+      <span class="zoom-label">Zoom</span>
+      <button id="btn-zoom-out" class="btn btn-icon btn-outline" type="button" title="Perkecil (-)" style="height:26px;width:26px;">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <div class="zoom-slider-wrap">
+        <input id="zoom-slider" type="range" min="0" max="100" step="0.5" value="42" aria-label="Slider Zoom Kamera" />
+      </div>
+      <button id="btn-zoom-in" class="btn btn-icon btn-outline" type="button" title="Perbesar (+)" style="height:26px;width:26px;">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <span id="zoom-pct-text" class="zoom-pct mono">42%</span>
+    </div>
+
+    <!-- Camera Presets (Pagar 140 cm dihapus) -->
+    <nav class="panel cam-row" aria-label="Preset Kamera">
+      <button id="cam-aisle" class="btn btn-active-green" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Sudut Lorong</span>
+      </button>
+      <button id="cam-raw" class="btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        <span>Ruang Bahan</span>
+      </button>
+      <button id="cam-iso" class="btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span>Isometrik</span>
+      </button>
+      <button id="cam-top90" class="btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><path d="M12 3v18"/></svg>
+        <span>Tampak Atas (90&deg;)</span>
+      </button>
+      <button id="cam-crane" class="btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+        <span>Ikuti Crane</span>
+      </button>
+      <button id="cam-tour" class="btn" type="button">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+        <span>Tur Plan 2</span>
+      </button>
+
+      <div class="v-sep"></div>
+
+      <button id="btn-hide-bottom" class="btn btn-icon" type="button" title="Sembunyikan Navigasi Bawah">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </nav>
+  </footer>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // SAFE DOM HELPERS (Zero Null-Reference Crashes)
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+    const bind = (id, eventName, handler) => {
+      const node = el(id);
+      if (node) node.addEventListener(eventName, handler);
+    };
+    const setText = (id, text) => {
+      const node = el(id);
+      if (node) node.textContent = text;
+    };
+
+    function showFallback(message) {
+      setText('fallback-msg', message);
+      const fb = el('fallback-box');
+      if (fb) fb.classList.add('visible');
+    }
+
+    // =========================================================================
+    // PLANT DIMENSIONS & CONSTANTS
+    // =========================================================================
+    const PLANT = {
+      minX: -22,
+      maxX: 22,
+      minZ: -30,    // North wall (Raw Material Room rear)
+      maxZ: 22,     // South wall (Production front)
+      fenceZ: -16.5,// Yellow 140cm fence separating Raw Material & Production
+      wallH: 9.2,
+      curbH: 0.28,
+      craneY: 7.45,
+      zoomMinDist: 4.5,
+      zoomMaxDist: 78.0
+    };
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      selectedId: null,
+      wallMode: 'auto',      // 'auto' | 'open' | 'closed'
+      roofMode: 'auto',      // 'auto' | 'open' | 'closed'
+      labelsVisible: true,
+      autoCrane: true,
+      isNightShift: false,
+      isPaused: false,
+      followCrane: false,
+      tourActive: false,
+      tourAngle: 0,
+      activeCamPreset: 'aisle',
+      filterMode: 'all',     // 'all' | 'heading' | 'rolling'
+      cleanMode: false,
+      panels: {
+        topHidden: false,
+        leftHidden: true,    // Hidden by default for clean viewport
+        rightHidden: false,
+        bottomHidden: false
+      },
+      totalOutput: 14280,
+      craneDeliveries: 0,
+      zoomHoldDir: 0,
+      isSliderDragging: false
+    };
+
+    // =========================================================================
+    // THREE.JS CORE REFERENCES
+    // =========================================================================
+    let scene, camera, renderer, controls, clock;
+    let ambientLight, hemiLight, sunLight, fillLight;
+    let highBayLights = [];
+    let roofGroup, labelsGroup, wallGroups = {};
+    let machines = [];
+    let machineClickTargets = [];
+    let raycaster = new THREE.Raycaster();
+    let pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    // Camera transition lerp state
+    let camLerp = {
+      active: false,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+      progress: 0,
+      duration: 0.75
+    };
+
+    // Crane object & state machine
+    const crane = {
+      bridge: null,
+      trolley: null,
+      cableLeft: null,
+      cableRight: null,
+      hookBlock: null,
+      payloadGroup: null,
+      beaconMat: null,
+      z: -21.0,
+      x: 0.0,
+      hookY: 5.5,
+      travelHookY: 5.6,
+      phase: 'IDLE',
+      targetMachine: null,
+      pickupPos: new THREE.Vector3(-12, 0, -23.5),
+      deliverPos: new THREE.Vector3(0, 0, 0),
+      queue: [],
+      timer: 0,
+      speedXZ: 9.5,
+      speedY: 4.5,
+      statusText: 'Siaga — Menunggu Antrean'
+    };
+
+    // =========================================================================
+    // TEXTURE GENERATORS (CANVAS)
+    // =========================================================================
+    function makeBadgeTexture(code, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#181C20';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 246, 118);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 66px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, 128, 66);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeFloorDecalTexture(title, subtitle, bg, fg) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 200;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 200);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 1008, 184);
+      ctx.fillStyle = fg;
+      ctx.font = '700 54px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 512, subtitle ? 76 : 100);
+      if (subtitle) {
+        ctx.font = '600 32px Inter, sans-serif';
+        ctx.fillText(subtitle, 512, 138);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeSignTexture(line1, line2, bg, fg) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 192);
+      ctx.strokeStyle = fg;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 496, 176);
+      ctx.fillStyle = fg;
+      ctx.font = '700 44px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(line1, 256, line2 ? 72 : 96);
+      if (line2) {
+        ctx.font = '700 34px "JetBrains Mono", monospace';
+        ctx.fillText(line2, 256, 132);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // =========================================================================
+    // BUILD SHARED MATERIALS
+    // =========================================================================
+    const MATS = {
+      floorProd: new THREE.MeshStandardMaterial({ color: 0xDDD6B8, roughness: 0.55, metalness: 0.04 }),
+      floorRaw: new THREE.MeshStandardMaterial({ color: 0x99A3AF, roughness: 0.72, metalness: 0.05 }),
+      aisleGrey: new THREE.MeshStandardMaterial({ color: 0x6F7A87, roughness: 0.62, metalness: 0.06 }),
+      safetyYellow: new THREE.MeshStandardMaterial({ color: 0xEAB308, roughness: 0.45, metalness: 0.08 }),
+      fenceYellow: new THREE.MeshStandardMaterial({ color: 0xF5B800, roughness: 0.36, metalness: 0.28 }),
+      darkSteel: new THREE.MeshStandardMaterial({ color: 0x1E2329, roughness: 0.52, metalness: 0.55 }),
+      steelBlue: new THREE.MeshStandardMaterial({ color: 0x264A7A, roughness: 0.48, metalness: 0.42 }),
+      silverMetal: new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.28, metalness: 0.78 }),
+      wireCoil: new THREE.MeshStandardMaterial({ color: 0x9CA7B5, roughness: 0.34, metalness: 0.76 }),
+      hdGreen: new THREE.MeshStandardMaterial({ color: 0x2F9656, roughness: 0.40, metalness: 0.16 }),
+      rlGreen: new THREE.MeshStandardMaterial({ color: 0x258A5D, roughness: 0.40, metalness: 0.16 }),
+      accentRed: new THREE.MeshStandardMaterial({ color: 0xD63031, roughness: 0.38, metalness: 0.2 }),
+      panelWhite: new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.35, metalness: 0.1 }),
+      glassPane: new THREE.MeshStandardMaterial({ color: 0x93C5FD, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.48 }),
+      craneYellow: new THREE.MeshStandardMaterial({ color: 0xF59E0B, roughness: 0.38, metalness: 0.35 }),
+      toteBlue: new THREE.MeshStandardMaterial({ color: 0x2563EB, roughness: 0.45, metalness: 0.15 }),
+      curbConcrete: new THREE.MeshStandardMaterial({ color: 0x3A414B, roughness: 0.82, metalness: 0.05 }),
+      roofPanel: new THREE.MeshStandardMaterial({ color: 0xCBD4E0, roughness: 0.65, metalness: 0.15, side: THREE.DoubleSide }),
+      skylight: new THREE.MeshStandardMaterial({ color: 0xE2F1FF, emissive: 0x7AB8E8, emissiveIntensity: 0.25, roughness: 0.25 }),
+      woodPallet: new THREE.MeshStandardMaterial({ color: 0xB0895A, roughness: 0.85, metalness: 0.0 })
+    };
+
+    // =========================================================================
+    // BUILD BUILDING FLOOR, RAW MATERIAL ROOM, AND 140CM YELLOW FENCE
+    // =========================================================================
+    function buildEnvironment() {
+      const width = PLANT.maxX - PLANT.minX; // 44
+      const prodLen = PLANT.maxZ - PLANT.fenceZ; // 38.5
+      const rawLen = PLANT.fenceZ - PLANT.minZ; // 13.5
+
+      // Ground outside pad
+      const outerGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(180, 180),
+        new THREE.MeshStandardMaterial({ color: 0xC6CFD9, roughness: 0.92 })
+      );
+      outerGround.rotation.x = -Math.PI / 2;
+      outerGround.position.y = -0.06;
+      outerGround.receiveShadow = true;
+      scene.add(outerGround);
+
+      // Production floor (cream industrial epoxy)
+      const prodFloor = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, prodLen), MATS.floorProd);
+      prodFloor.position.set(0, -0.05, (PLANT.fenceZ + PLANT.maxZ) / 2);
+      prodFloor.receiveShadow = true;
+      scene.add(prodFloor);
+
+      // Raw material room floor (grey concrete)
+      const rawFloor = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, rawLen), MATS.floorRaw);
+      rawFloor.position.set(0, -0.05, (PLANT.minZ + PLANT.fenceZ) / 2);
+      rawFloor.receiveShadow = true;
+      scene.add(rawFloor);
+
+      // Central logistics aisle running from raw room through production
+      const aisle = new THREE.Mesh(new THREE.PlaneGeometry(4.4, prodLen + rawLen - 1.5), MATS.aisleGrey);
+      aisle.rotation.x = -Math.PI / 2;
+      aisle.position.set(0, 0.008, (PLANT.minZ + PLANT.maxZ) / 2);
+      aisle.receiveShadow = true;
+      scene.add(aisle);
+
+      // Yellow safety boundary lines along aisle
+      [-2.25, 2.25].forEach((xPos) => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.18, prodLen + rawLen - 1.5), MATS.safetyYellow);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(xPos, 0.012, (PLANT.minZ + PLANT.maxZ) / 2);
+        scene.add(line);
+      });
+
+      // Zebra cross near front & gate
+      [-14.2, 18.5].forEach((zCross) => {
+        for (let i = -3; i <= 3; i++) {
+          const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 1.4), MATS.panelWhite);
+          stripe.rotation.x = -Math.PI / 2;
+          stripe.position.set(i * 0.62, 0.014, zCross);
+          scene.add(stripe);
+        }
+      });
+
+      // Permanent 28cm dark concrete foundation curb around perimeter
+      const curbGeoNS = new THREE.BoxGeometry(width + 0.4, PLANT.curbH, 0.34);
+      const curbGeoEW = new THREE.BoxGeometry(0.34, PLANT.curbH, prodLen + rawLen + 0.4);
+      const northCurb = new THREE.Mesh(curbGeoNS, MATS.curbConcrete);
+      northCurb.position.set(0, PLANT.curbH / 2, PLANT.minZ);
+      const southCurb = new THREE.Mesh(curbGeoNS, MATS.curbConcrete);
+      southCurb.position.set(0, PLANT.curbH / 2, PLANT.maxZ);
+      const westCurb = new THREE.Mesh(curbGeoEW, MATS.curbConcrete);
+      westCurb.position.set(PLANT.minX, PLANT.curbH / 2, (PLANT.minZ + PLANT.maxZ) / 2);
+      const eastCurb = new THREE.Mesh(curbGeoEW, MATS.curbConcrete);
+      eastCurb.position.set(PLANT.maxX, PLANT.curbH / 2, (PLANT.minZ + PLANT.maxZ) / 2);
+      scene.add(northCurb, southCurb, westCurb, eastCurb);
+
+      // Overhead crane runway beams (permanent steel blue rails on East & West)
+      [-21.2, 21.2].forEach((xBeam) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, prodLen + rawLen - 0.8), MATS.steelBlue);
+        rail.position.set(xBeam, PLANT.craneY - 0.45, (PLANT.minZ + PLANT.maxZ) / 2);
+        rail.castShadow = true;
+        scene.add(rail);
+      });
+
+      // Vertical perimeter steel columns (inside curb)
+      const colGeo = new THREE.BoxGeometry(0.42, PLANT.wallH, 0.42);
+      for (let z = PLANT.minZ + 1; z <= PLANT.maxZ - 1; z += 8.4) {
+        [-21.65, 21.65].forEach((xCol) => {
+          const col = new THREE.Mesh(colGeo, MATS.steelBlue);
+          col.position.set(xCol, PLANT.wallH / 2, z);
+          col.castShadow = true;
+          scene.add(col);
+        });
+      }
+
+      // Build Yellow 140cm Fence Divider (Z = -16.5)
+      buildYellowFence140cm();
+
+      // Build Raw Material Room props (Wire Rod & Blank Baut zones)
+      buildRawMaterialRoom();
+
+      // Build Floor Zone Guides & Labels Group
+      labelsGroup = new THREE.Group();
+      scene.add(labelsGroup);
+
+      const decals = [
+        { title: 'ZONA WIRE ROD (KAWAT BAJA)', sub: 'Suplai Cold Heading', x: -12.0, z: -19.0, w: 12, h: 2.3, bg: '#1E293B', fg: '#F8FAFC' },
+        { title: 'ZONA BLANK BAUT', sub: 'Suplai Thread Rolling', x: 12.0, z: -19.0, w: 12, h: 2.3, bg: '#1E3A8A', fg: '#F8FAFC' },
+        { title: 'AREA COLD HEADING (HD-11 s/d HD-36)', sub: '18 Unit Mesin Tengfeng', x: -12.0, z: 20.0, w: 14, h: 2.4, bg: '#166534', fg: '#FFFFFF' },
+        { title: 'AREA THREAD ROLLING (RL-41 s/d RL-66)', sub: '18 Unit Vibratory Bowl', x: 12.0, z: 20.0, w: 14, h: 2.4, bg: '#115E59', fg: '#FFFFFF' }
+      ];
+      decals.forEach((d) => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(d.w, d.h),
+          new THREE.MeshBasicMaterial({ map: makeFloorDecalTexture(d.title, d.sub, d.bg, d.fg), transparent: true, opacity: 0.92 })
+        );
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(d.x, 0.018, d.z);
+        labelsGroup.add(mesh);
+      });
+    }
+
+    // =========================================================================
+    // YELLOW BARRED FENCE — EXACT HEIGHT 140 CM (1.40 m) AT Z = -16.5
+    // =========================================================================
+    function buildYellowFence140cm() {
+      const fenceGroup = new THREE.Group();
+      const H = 1.40; // 140 cm
+      const Z = PLANT.fenceZ;
+      const gateHalfW = 2.45; // Leaves 4.9m logistics opening
+
+      // Segments: Left [-21.8 .. -2.45], Right [2.45 .. 21.8]
+      const segments = [
+        { x1: -21.8, x2: -gateHalfW },
+        { x1: gateHalfW, x2: 21.8 }
+      ];
+
+      const barPositions = [];
+
+      segments.forEach((seg) => {
+        const segLen = seg.x2 - seg.x1;
+        const midX = (seg.x1 + seg.x2) / 2;
+
+        // Horizontal rails (bottom 0.14, mid 0.72, top 1.37)
+        [0.14, 0.72, H - 0.03].forEach((yRail) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.06, 0.06), MATS.fenceYellow);
+          rail.position.set(midX, yRail, Z);
+          rail.castShadow = true;
+          fenceGroup.add(rail);
+        });
+
+        // Square vertical posts every ~2.4m
+        const postCount = Math.max(2, Math.round(segLen / 2.4) + 1);
+        for (let i = 0; i < postCount; i++) {
+          const px = seg.x1 + (segLen * i) / (postCount - 1);
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, H, 0.11), MATS.fenceYellow);
+          post.position.set(px, H / 2, Z);
+          post.castShadow = true;
+          fenceGroup.add(post);
+
+          const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.22), MATS.darkSteel);
+          basePlate.position.set(px, 0.02, Z);
+          fenceGroup.add(basePlate);
+        }
+
+        // Collect vertical bar X positions (spacing 0.18m)
+        for (let bx = seg.x1 + 0.16; bx <= seg.x2 - 0.16; bx += 0.18) {
+          barPositions.push(bx);
+        }
+      });
+
+      // InstancedMesh for all vertical bars (super fast)
+      const barGeo = new THREE.CylinderGeometry(0.016, 0.016, H - 0.18, 6);
+      const barsMesh = new THREE.InstancedMesh(barGeo, MATS.fenceYellow, barPositions.length);
+      const dummy = new THREE.Object3D();
+      barPositions.forEach((bx, idx) => {
+        dummy.position.set(bx, (H + 0.12) / 2, Z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        barsMesh.setMatrixAt(idx, dummy.matrix);
+      });
+      barsMesh.castShadow = true;
+      fenceGroup.add(barsMesh);
+
+      // Open Double-Leaf Swing Gates (swung inward into Raw Material side)
+      [-1, 1].forEach((side) => {
+        const gatePivot = new THREE.Group();
+        gatePivot.position.set(side * gateHalfW, 0, Z);
+        gatePivot.rotation.y = side * 1.38; // swung ~80 deg open
+
+        const leafW = 2.15;
+        const dir = -side;
+        const frameTop = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), MATS.fenceYellow);
+        frameTop.position.set(dir * leafW / 2, H - 0.03, 0);
+        const frameBot = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.06, 0.06), MATS.fenceYellow);
+        frameBot.position.set(dir * leafW / 2, 0.14, 0);
+        const frameEnd = new THREE.Mesh(new THREE.BoxGeometry(0.06, H - 0.14, 0.06), MATS.fenceYellow);
+        frameEnd.position.set(dir * leafW, (H + 0.1) / 2, 0);
+        gatePivot.add(frameTop, frameBot, frameEnd);
+
+        for (let i = 1; i <= 10; i++) {
+          const gBar = new THREE.Mesh(barGeo, MATS.fenceYellow);
+          gBar.position.set(dir * (i * (leafW / 11)), (H + 0.12) / 2, 0);
+          gatePivot.add(gBar);
+        }
+        fenceGroup.add(gatePivot);
+      });
+
+      // Sign boards mounted on gate posts
+      const signLeft = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.52, 0.05),
+        new THREE.MeshStandardMaterial({ map: makeSignTexture('AREA BAHAN BAKU', 'PLAN 2', '#181C20', '#FACC15'), roughness: 0.4 })
+      );
+      signLeft.position.set(-gateHalfW - 1.1, 1.05, Z + 0.08);
+      const signRight = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.52, 0.05),
+        new THREE.MeshStandardMaterial({ map: makeSignTexture('PEMBATAS AMAN', 'TINGGI 140 CM', '#181C20', '#FACC15'), roughness: 0.4 })
+      );
+      signRight.position.set(gateHalfW + 1.1, 1.05, Z + 0.08);
+      fenceGroup.add(signLeft, signRight);
+
+      // Floor hazard strip at gateway
+      const gateStrip = new THREE.Mesh(new THREE.PlaneGeometry(gateHalfW * 2, 0.45), MATS.safetyYellow);
+      gateStrip.rotation.x = -Math.PI / 2;
+      gateStrip.position.set(0, 0.016, Z);
+      fenceGroup.add(gateStrip);
+
+      scene.add(fenceGroup);
+    }
+
+    // =========================================================================
+    // RAW MATERIAL ROOM CONTENTS (Z: -30 to -16.5)
+    // =========================================================================
+    function buildRawMaterialRoom() {
+      const rawGroup = new THREE.Group();
+
+      // West Side: Stacked Heavy Steel Wire Rod Coils on Timber Pallets
+      const wirePositions = [
+        [-17.5, -26.5], [-13.0, -26.5], [-8.5, -26.5],
+        [-17.5, -22.8], [-13.0, -22.8], [-8.5, -22.8]
+      ];
+      const coilGeo = new THREE.TorusGeometry(0.88, 0.24, 12, 24);
+      const palletGeo = new THREE.BoxGeometry(2.3, 0.16, 2.3);
+
+      wirePositions.forEach(([x, z]) => {
+        const pal = new THREE.Mesh(palletGeo, MATS.woodPallet);
+        pal.position.set(x, 0.08, z);
+        pal.receiveShadow = true;
+        rawGroup.add(pal);
+
+        for (let layer = 0; layer < 3; layer++) {
+          const coil = new THREE.Mesh(coilGeo, MATS.wireCoil);
+          coil.rotation.x = Math.PI / 2;
+          coil.position.set(x, 0.36 + layer * 0.42, z);
+          coil.castShadow = true;
+          rawGroup.add(coil);
+        }
+      });
+
+      // East Side: Industrial Blank Baut Tote Containers on Racks/Pallets
+      const blankPositions = [
+        [8.5, -26.5], [13.0, -26.5], [17.5, -26.5],
+        [8.5, -22.8], [13.0, -22.8], [17.5, -22.8]
+      ];
+      const toteGeo = new THREE.BoxGeometry(1.5, 0.95, 1.3);
+      const boltsTopGeo = new THREE.BoxGeometry(1.36, 0.12, 1.16);
+
+      blankPositions.forEach(([x, z]) => {
+        const pal = new THREE.Mesh(palletGeo, MATS.woodPallet);
+        pal.position.set(x, 0.08, z);
+        rawGroup.add(pal);
+
+        const tote = new THREE.Mesh(toteGeo, MATS.toteBlue);
+        tote.position.set(x, 0.64, z);
+        tote.castShadow = true;
+        rawGroup.add(tote);
+
+        const fill = new THREE.Mesh(boltsTopGeo, MATS.silverMetal);
+        fill.position.set(x, 1.12, z);
+        rawGroup.add(fill);
+      });
+
+      // Floor Scale near central aisle in Raw Material Room
+      const scaleBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 2.2), MATS.darkSteel);
+      scaleBase.position.set(-4.2, 0.06, -24.5);
+      const scalePole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.35, 8), MATS.silverMetal);
+      scalePole.position.set(-5.1, 0.72, -25.4);
+      const scaleHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.16), MATS.darkSteel);
+      scaleHead.position.set(-5.1, 1.42, -25.35);
+      rawGroup.add(scaleBase, scalePole, scaleHead);
+
+      // QC Desk & Monitor on East side of aisle
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.95, 0.9), MATS.steelBlue);
+      desk.position.set(4.4, 0.475, -25.2);
+      const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.4, 0.06), MATS.darkSteel);
+      monitor.position.set(4.4, 1.25, -25.35);
+      rawGroup.add(desk, monitor);
+
+      // Yellow Pallet Jack parked near aisle
+      const pjFork1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 1.25), MATS.safetyYellow);
+      pjFork1.position.set(3.8, 0.08, -21.2);
+      const pjFork2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 1.25), MATS.safetyYellow);
+      pjFork2.position.set(4.4, 0.08, -21.2);
+      const pjHead = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.35), MATS.safetyYellow);
+      pjHead.position.set(4.1, 0.28, -20.5);
+      const pjHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), MATS.darkSteel);
+      pjHandle.position.set(4.1, 0.85, -20.38);
+      pjHandle.rotation.x = 0.22;
+      rawGroup.add(pjFork1, pjFork2, pjHead, pjHandle);
+
+      scene.add(rawGroup);
+    }
+
+    // =========================================================================
+    // 4-SIDED AUTO-CUTAWAY WALLS (WEST, EAST, NORTH, SOUTH)
+    // =========================================================================
+    function buildAutoCutawayWalls() {
+      const width = PLANT.maxX - PLANT.minX;
+      const depth = PLANT.maxZ - PLANT.minZ;
+      const midZ = (PLANT.minZ + PLANT.maxZ) / 2;
+      const wallH = PLANT.wallH - PLANT.curbH;
+      const wallY = PLANT.curbH + wallH / 2;
+
+      function createWallMat(colorHex) {
+        return new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.72,
+          metalness: 0.08,
+          transparent: true,
+          opacity: 1.0,
+          side: THREE.DoubleSide
+        });
+      }
+
+      // WEST WALL (x = -22)
+      const westMat = createWallMat(0xDCE4EE);
+      const westGroup = new THREE.Group();
+      const westPanel = new THREE.Mesh(new THREE.BoxGeometry(0.22, wallH, depth), westMat);
+      westPanel.position.set(PLANT.minX, wallY, midZ);
+      westGroup.add(westPanel);
+      scene.add(westGroup);
+
+      // EAST WALL (x = +22)
+      const eastMat = createWallMat(0xDCE4EE);
+      const eastGroup = new THREE.Group();
+      const eastPanel = new THREE.Mesh(new THREE.BoxGeometry(0.22, wallH, depth), eastMat);
+      eastPanel.position.set(PLANT.maxX, wallY, midZ);
+      eastGroup.add(eastPanel);
+      scene.add(eastGroup);
+
+      // NORTH WALL (z = -30, Raw Material Loading Dock)
+      const northMat = createWallMat(0xD3DCE7);
+      const northDoorMat = createWallMat(0x475569);
+      const northGroup = new THREE.Group();
+      const northPanel = new THREE.Mesh(new THREE.BoxGeometry(width, wallH, 0.22), northMat);
+      northPanel.position.set(0, wallY, PLANT.minZ);
+      const dockDoor = new THREE.Mesh(new THREE.BoxGeometry(6.2, 4.6, 0.34), northDoorMat);
+      dockDoor.position.set(0, 2.3 + PLANT.curbH, PLANT.minZ + 0.04);
+      northGroup.add(northPanel, dockDoor);
+      scene.add(northGroup);
+
+      // SOUTH WALL (z = +22, Production Front Entrance)
+      const southMat = createWallMat(0xD3DCE7);
+      const southDoorMat = createWallMat(0x334155);
+      const southGroup = new THREE.Group();
+      const southPanel = new THREE.Mesh(new THREE.BoxGeometry(width, wallH, 0.22), southMat);
+      southPanel.position.set(0, wallY, PLANT.maxZ);
+      const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.4, 0.34), southDoorMat);
+      frontDoor.position.set(0, 2.2 + PLANT.curbH, PLANT.maxZ - 0.04);
+      southGroup.add(southPanel, frontDoor);
+      scene.add(southGroup);
+
+      wallGroups = {
+        west:  { label: 'Barat',   group: westGroup,  mats: [westMat],                opacity: 1, normal: new THREE.Vector3(-1, 0, 0), planeVal: PLANT.minX },
+        east:  { label: 'Timur',   group: eastGroup,  mats: [eastMat],                opacity: 1, normal: new THREE.Vector3(1, 0, 0),  planeVal: PLANT.maxX },
+        north: { label: 'Utara',   group: northGroup, mats: [northMat, northDoorMat], opacity: 1, normal: new THREE.Vector3(0, 0, -1), planeVal: PLANT.minZ },
+        south: { label: 'Selatan', group: southGroup, mats: [southMat, southDoorMat], opacity: 1, normal: new THREE.Vector3(0, 0, 1),  planeVal: PLANT.maxZ }
+      };
+    }
+
+    // =========================================================================
+    // ROOF & BLUE STEEL GABLE TRUSSES (AUTO-HIDE FROM ABOVE)
+    // =========================================================================
+    function buildRoofAndTrusses() {
+      roofGroup = new THREE.Group();
+      const width = PLANT.maxX - PLANT.minX;
+      const depth = PLANT.maxZ - PLANT.minZ;
+      const midZ = (PLANT.minZ + PLANT.maxZ) / 2;
+      const eaveY = PLANT.wallH;
+      const ridgeY = PLANT.wallH + 3.4;
+
+      // Steel blue gable trusses spaced along Z
+      const halfSpan = width / 2;
+      const slopeLen = Math.hypot(halfSpan, ridgeY - eaveY);
+      const slopeAngle = Math.atan2(ridgeY - eaveY, halfSpan);
+
+      for (let z = PLANT.minZ + 1; z <= PLANT.maxZ - 1; z += 8.4) {
+        const tieBeam = new THREE.Mesh(new THREE.BoxGeometry(width, 0.28, 0.24), MATS.steelBlue);
+        tieBeam.position.set(0, eaveY, z);
+        roofGroup.add(tieBeam);
+
+        const leftRafter = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.28, 0.24), MATS.steelBlue);
+        leftRafter.position.set(-halfSpan / 2, (eaveY + ridgeY) / 2, z);
+        leftRafter.rotation.z = slopeAngle;
+        roofGroup.add(leftRafter);
+
+        const rightRafter = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.28, 0.24), MATS.steelBlue);
+        rightRafter.position.set(halfSpan / 2, (eaveY + ridgeY) / 2, z);
+        rightRafter.rotation.z = -slopeAngle;
+        roofGroup.add(rightRafter);
+
+        // High-bay LED fixtures hanging from trusses
+        [-12, 0, 12].forEach((lx) => {
+          const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 0.24, 12), MATS.darkSteel);
+          fixture.position.set(lx, eaveY - 0.38, z);
+          roofGroup.add(fixture);
+
+          const lampMat = new THREE.MeshBasicMaterial({ color: 0xFFFDF0 });
+          const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 12), lampMat);
+          bulb.position.set(lx, eaveY - 0.52, z);
+          roofGroup.add(bulb);
+          highBayLights.push(lampMat);
+        });
+      }
+
+      // Roof Deck Panels (Left & Right slopes)
+      const leftRoof = new THREE.Mesh(new THREE.PlaneGeometry(slopeLen + 0.8, depth + 0.8), MATS.roofPanel);
+      leftRoof.position.set(-halfSpan / 2, (eaveY + ridgeY) / 2 + 0.16, midZ);
+      leftRoof.rotation.x = Math.PI / 2;
+      leftRoof.rotation.y = slopeAngle;
+      roofGroup.add(leftRoof);
+
+      const rightRoof = new THREE.Mesh(new THREE.PlaneGeometry(slopeLen + 0.8, depth + 0.8), MATS.roofPanel);
+      rightRoof.position.set(halfSpan / 2, (eaveY + ridgeY) / 2 + 0.16, midZ);
+      rightRoof.rotation.x = Math.PI / 2;
+      rightRoof.rotation.y = -slopeAngle;
+      roofGroup.add(rightRoof);
+
+      // Skylight strips
+      [-8, 8].forEach((sx) => {
+        const sky = new THREE.Mesh(new THREE.PlaneGeometry(2.1, depth - 3), MATS.skylight);
+        sky.position.set(sx, eaveY + (1 - Math.abs(sx) / halfSpan) * (ridgeY - eaveY) + 0.2, midZ);
+        sky.rotation.x = Math.PI / 2;
+        sky.rotation.y = sx < 0 ? slopeAngle : -slopeAngle;
+        roofGroup.add(sky);
+      });
+
+      scene.add(roofGroup);
+    }
+
+    // =========================================================================
+    // 6x6 MACHINES: 18 COLD HEADING (TENGFENG) + 18 THREAD ROLLING (VIBRATORY BOWL)
+    // =========================================================================
+    function createColdHeadingMachine(code, x, z, initStatus, initStock) {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+
+      // Heavy Dark Charcoal Base
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.42, 1.55), MATS.darkSteel);
+      base.position.set(0, 0.21, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      root.add(base);
+
+      // Main Rounded/Chunky Green Tengfeng Body
+      const bodyMain = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.15, 1.44), MATS.hdGreen);
+      bodyMain.position.set(0, 0.99, 0);
+      bodyMain.castShadow = true;
+      bodyMain.receiveShadow = true;
+      root.add(bodyMain);
+
+      // Upper Head Housing
+      const upperHood = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.36, 1.16), MATS.hdGreen);
+      upperHood.position.set(-0.28, 1.72, 0);
+      upperHood.castShadow = true;
+      root.add(upperHood);
+
+      // Red Flywheel on rear-left
+      const flywheel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.16, 20), MATS.accentRed);
+      flywheel.rotation.x = Math.PI / 2;
+      flywheel.position.set(-0.55, 1.56, -0.78);
+      flywheel.castShadow = true;
+      root.add(flywheel);
+
+      // Red Wire Straightener Arm sticking out right (+X towards aisle/feeder)
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.18, 0.28), MATS.accentRed);
+      arm.position.set(1.58, 1.18, 0.15);
+      arm.castShadow = true;
+      root.add(arm);
+
+      // Straightener rollers on red arm
+      for (let r = 0; r < 4; r++) {
+        const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 10), MATS.silverMetal);
+        roller.position.set(1.28 + r * 0.22, 1.31, 0.15);
+        root.add(roller);
+      }
+
+      // Animated Reciprocating Slide / Punch Block
+      const slideBlock = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.44), MATS.silverMetal);
+      slideBlock.position.set(0.55, 1.38, 0.0);
+      root.add(slideBlock);
+
+      // Angled Dark Keypad Control Box
+      const keypad = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.42), MATS.darkSteel);
+      keypad.position.set(-0.88, 1.78, 0.46);
+      keypad.rotation.z = -0.35;
+      root.add(keypad);
+
+      // Openable Service Door (Front side +Z)
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-0.42, 0.92, 0.74);
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.72, 0.06), MATS.hdGreen);
+      doorMesh.position.set(0.38, 0, 0);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.18, 0.08), MATS.panelWhite);
+      handle.position.set(0.68, 0, 0.05);
+      doorPivot.add(doorMesh, handle);
+      root.add(doorPivot);
+
+      // Internal gear visible when door opens
+      const innerGear = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.12, 12), MATS.silverMetal);
+      innerGear.rotation.x = Math.PI / 2;
+      innerGear.position.set(-0.04, 0.92, 0.64);
+      root.add(innerGear);
+
+      // Red Discharge Chute & Green Bin
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.46), MATS.accentRed);
+      chute.position.set(1.22, 0.52, 0);
+      chute.rotation.z = -0.4;
+      root.add(chute);
+
+      const bin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.56), MATS.hdGreen);
+      bin.position.set(1.62, 0.18, 0);
+      root.add(bin);
+
+      // Dedicated Wire Coil Feeder Stand next to machine
+      const feederX = -1.85;
+      const feederZ = 0.0;
+      const standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 0.12, 12), MATS.darkSteel);
+      standBase.position.set(feederX, 0.06, feederZ);
+      const standPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.35, 10), MATS.darkSteel);
+      standPost.position.set(feederX, 0.72, feederZ);
+      const standPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 16), MATS.darkSteel);
+      standPlate.position.set(feederX, 0.68, feederZ);
+      const wireStockCoil = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.16, 10, 20), MATS.wireCoil);
+      wireStockCoil.rotation.x = Math.PI / 2;
+      wireStockCoil.position.set(feederX, 0.92, feederZ);
+      wireStockCoil.castShadow = true;
+      root.add(standBase, standPost, standPlate, wireStockCoil);
+
+      // Andon Light Tower
+      const andonPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 8), MATS.silverMetal);
+      andonPole.position.set(-1.05, 2.08, -0.52);
+      const andonMat = new THREE.MeshStandardMaterial({ color: 0x22C55E, emissive: 0x22C55E, emissiveIntensity: 0.9, roughness: 0.25 });
+      const andonLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 12), andonMat);
+      andonLamp.position.set(-1.05, 2.48, -0.52);
+      root.add(andonPole, andonLamp);
+
+      // Top-facing Code Badge (visible from top-down 90 deg!)
+      const badge = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.58),
+        new THREE.MeshBasicMaterial({ map: makeBadgeTexture(code, '#22C55E') })
+      );
+      badge.rotation.x = -Math.PI / 2;
+      badge.position.set(-0.28, 1.92, 0);
+      labelsGroup.add(badge);
+      // Sync badge world position
+      badge.position.set(x - 0.28, 1.92, z);
+
+      // Selection Highlight Ring on floor
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.95, 2.15, 32),
+        new THREE.MeshBasicMaterial({ color: 0x2563EB, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.025, 0);
+      ring.visible = false;
+      root.add(ring);
+
+      // Invisible clickable hitbox covering full unit
+      const hitbox = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 2.4, 2.0),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitbox.position.set(-0.2, 1.2, 0);
+      hitbox.userData.machineId = code;
+      root.add(hitbox);
+      machineClickTargets.push(hitbox);
+
+      scene.add(root);
+
+      return {
+        id: code,
+        type: 'heading',
+        typeLabel: 'Cold Heading — Tengfeng',
+        root,
+        x,
+        z,
+        feederWorldPos: new THREE.Vector3(x + feederX, 1.1, z + feederZ),
+        status: initStatus, // 'running' | 'standby' | 'maint'
+        rpm: 110 + Math.floor(Math.random() * 45),
+        stock: initStock,
+        doorOpen: false,
+        doorAngle: 0,
+        doorPivot,
+        rotator: flywheel,
+        innerGear,
+        slideBlock,
+        stockMesh: wireStockCoil,
+        andonMat,
+        ring,
+        phaseOffset: Math.random() * Math.PI * 2
+      };
+    }
+
+    function createThreadRollingMachine(code, x, z, initStatus, initStock) {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+
+      // Heavy Dark Charcoal Base
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.44, 1.55), MATS.darkSteel);
+      base.position.set(0, 0.22, 0);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      root.add(base);
+
+      // Main Industrial Green Thread Rolling Body
+      const bodyMain = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.08, 1.46), MATS.rlGreen);
+      bodyMain.position.set(0, 0.98, 0);
+      bodyMain.castShadow = true;
+      bodyMain.receiveShadow = true;
+      root.add(bodyMain);
+
+      // Openable Top Cover with 4-Pane Inspection Window (Left side of machine)
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-0.48, 1.52, -0.7);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 1.38), MATS.rlGreen);
+      lid.position.set(0, 0.05, 0.7);
+      const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.04, 0.72), MATS.glassPane);
+      winGlass.position.set(0, 0.11, 0.7);
+      const cross1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.05, 0.04), MATS.darkSteel);
+      cross1.position.set(0, 0.12, 0.7);
+      const cross2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.72), MATS.darkSteel);
+      cross2.position.set(0, 0.12, 0.7);
+      doorPivot.add(lid, winGlass, cross1, cross2);
+      root.add(doorPivot);
+
+      // Internal Rolling Die Cylinder (visible when top cover opens)
+      const innerGear = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.48, 14), MATS.silverMetal);
+      innerGear.rotation.z = Math.PI / 2;
+      innerGear.position.set(-0.48, 1.34, 0);
+      root.add(innerGear);
+
+      // Stainless-Steel Vibratory Bowl Feeder on top-right
+      const bowlBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.3, 16), MATS.toteBlue);
+      bowlBase.position.set(0.66, 1.66, -0.18);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.38, 0.42, 20), MATS.silverMetal);
+      bowl.position.set(0.66, 1.98, -0.18);
+      bowl.castShadow = true;
+      root.add(bowlBase, bowl);
+
+      // Inclined Feed Rail from Vibratory Bowl to Rolling Chamber
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.18), MATS.silverMetal);
+      rail.position.set(0.18, 1.72, -0.05);
+      rail.rotation.z = 0.28;
+      root.add(rail);
+
+      // White Overhead Control Box with Green Gooseneck Conduit
+      const conduit = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 8), MATS.rlGreen);
+      conduit.position.set(0.05, 1.95, -0.58);
+      const ctrlBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.44, 0.22), MATS.panelWhite);
+      ctrlBox.position.set(0.05, 2.26, -0.42);
+      ctrlBox.rotation.x = 0.18;
+      ctrlBox.castShadow = true;
+      root.add(conduit, ctrlBox);
+
+      // Andon Beacon mounted on top of control box
+      const andonMat = new THREE.MeshStandardMaterial({ color: 0x22C55E, emissive: 0x22C55E, emissiveIntensity: 0.9, roughness: 0.25 });
+      const andonLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.22, 12), andonMat);
+      andonLamp.position.set(0.28, 2.58, -0.42);
+      root.add(andonLamp);
+
+      // Discharge Chute on front-left (-X)
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.12, 0.42), MATS.rlGreen);
+      chute.position.set(-1.35, 0.86, 0.22);
+      chute.rotation.z = 0.32;
+      root.add(chute);
+
+      // Blank Baut Hopper/Tote Box on right (+X) where crane drops blanks
+      const feederX = 1.75;
+      const feederZ = 0.0;
+      const hopperStand = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.24, 0.96), MATS.darkSteel);
+      hopperStand.position.set(feederX, 0.12, feederZ);
+      const blankTote = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.68, 0.86), MATS.toteBlue);
+      blankTote.position.set(feederX, 0.58, feederZ);
+      blankTote.castShadow = true;
+      root.add(hopperStand, blankTote);
+
+      // Top-facing Code Badge
+      const badge = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.58),
+        new THREE.MeshBasicMaterial({ map: makeBadgeTexture(code, '#38BDF8') })
+      );
+      badge.rotation.x = -Math.PI / 2;
+      badge.position.set(x - 0.48, 1.72, z + 0.02);
+      labelsGroup.add(badge);
+
+      // Selection Ring
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.95, 2.15, 32),
+        new THREE.MeshBasicMaterial({ color: 0x2563EB, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(0, 0.025, 0);
+      ring.visible = false;
+      root.add(ring);
+
+      // Clickable hitbox
+      const hitbox = new THREE.Mesh(
+        new THREE.BoxGeometry(4.3, 2.6, 2.0),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitbox.position.set(0.2, 1.3, 0);
+      hitbox.userData.machineId = code;
+      root.add(hitbox);
+      machineClickTargets.push(hitbox);
+
+      scene.add(root);
+
+      return {
+        id: code,
+        type: 'rolling',
+        typeLabel: 'Thread Rolling — Vibratory Bowl',
+        root,
+        x,
+        z,
+        feederWorldPos: new THREE.Vector3(x + feederX, 1.0, z + feederZ),
+        status: initStatus,
+        rpm: 100 + Math.floor(Math.random() * 55),
+        stock: initStock,
+        doorOpen: false,
+        doorAngle: 0,
+        doorPivot,
+        rotator: bowl,
+        innerGear,
+        slideBlock: null,
+        stockMesh: blankTote,
+        andonMat,
+        ring,
+        phaseOffset: Math.random() * Math.PI * 2
+      };
+    }
+
+    function buildAll36Machines() {
+      // 6x6 Layout:
+      // Left 3 columns: Cold Heading (HD-11..HD-36) at X = -17.5, -11.5, -5.5
+      // Right 3 columns: Thread Rolling (RL-41..RL-66) at X = +5.5, +11.5, +17.5
+      // 6 rows along Z from -12.2 to +14.8 (step 5.4m)
+      const hdCols = [-17.5, -11.5, -5.5];
+      const rlCols = [5.5, 11.5, 17.5];
+      const zRows = [-12.2, -6.8, -1.4, 4.0, 9.4, 14.8];
+
+      // Sample realistic initial statuses & stock
+      const standbySet = new Set(['HD-13', 'HD-25', 'RL-44', 'RL-62']);
+      const maintSet   = new Set(['HD-32', 'RL-55']);
+
+      // Build 18 Cold Heading machines
+      for (let colIdx = 0; colIdx < 3; colIdx++) {
+        for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
+          const code = `HD-${colIdx + 1}${rowIdx + 1}`;
+          const st = maintSet.has(code) ? 'maint' : standbySet.has(code) ? 'standby' : 'running';
+          const initStock = code === 'HD-11' ? 28 : 45 + Math.floor(Math.random() * 52);
+          const m = createColdHeadingMachine(code, hdCols[colIdx], zRows[rowIdx], st, initStock);
+          applyAndonColor(m);
+          machines.push(m);
+        }
+      }
+
+      // Build 18 Thread Rolling machines
+      for (let colIdx = 0; colIdx < 3; colIdx++) {
+        for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
+          const code = `RL-${colIdx + 4}${rowIdx + 1}`;
+          const st = maintSet.has(code) ? 'maint' : standbySet.has(code) ? 'standby' : 'running';
+          const initStock = code === 'RL-41' ? 32 : 45 + Math.floor(Math.random() * 52);
+          const m = createThreadRollingMachine(code, rlCols[colIdx], zRows[rowIdx], st, initStock);
+          applyAndonColor(m);
+          machines.push(m);
+        }
+      }
+    }
+
+    function applyAndonColor(m) {
+      const hex = m.status === 'running' ? 0x22C55E : m.status === 'standby' ? 0xF59E0B : 0xEF4444;
+      m.andonMat.color.setHex(hex);
+      m.andonMat.emissive.setHex(hex);
+      m.andonMat.emissiveIntensity = m.status === 'running' ? 0.95 : 0.75;
+    }
+
+    // =========================================================================
+    // FUNCTIONAL 3-AXIS OVERHEAD GANTRY CRANE
+    // =========================================================================
+    function buildOverheadCrane() {
+      const span = 42.6;
+
+      // Double-girder Yellow Bridge (moves along Z)
+      const bridge = new THREE.Group();
+      bridge.position.set(0, PLANT.craneY, crane.z);
+
+      const girder1 = new THREE.Mesh(new THREE.BoxGeometry(span, 0.72, 0.42), MATS.craneYellow);
+      girder1.position.set(0, 0.22, -0.58);
+      girder1.castShadow = true;
+      const girder2 = new THREE.Mesh(new THREE.BoxGeometry(span, 0.72, 0.42), MATS.craneYellow);
+      girder2.position.set(0, 0.22, 0.58);
+      girder2.castShadow = true;
+
+      // End trucks riding on runway beams
+      [-span / 2 + 0.3, span / 2 - 0.3].forEach((ex) => {
+        const truck = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.65, 2.2), MATS.darkSteel);
+        truck.position.set(ex, 0.05, 0);
+        bridge.add(truck);
+      });
+
+      bridge.add(girder1, girder2);
+
+      // Trolley (moves along X inside bridge)
+      const trolley = new THREE.Group();
+      trolley.position.set(crane.x, 0.55, 0);
+
+      const trolleyFrame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 1.55), MATS.darkSteel);
+      const hoistDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.85, 14), MATS.silverMetal);
+      hoistDrum.rotation.z = Math.PI / 2;
+      hoistDrum.position.set(0, 0.28, 0);
+
+      const beaconMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xF59E0B, emissiveIntensity: 0.4 });
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 10), beaconMat);
+      beacon.position.set(0.68, 0.32, 0.55);
+
+      trolley.add(trolleyFrame, hoistDrum, beacon);
+      bridge.add(trolley);
+
+      // Steel wire cables (scaled dynamically based on hookY)
+      const cableGeo = new THREE.CylinderGeometry(0.025, 0.025, 1, 6);
+      const cableLeft = new THREE.Mesh(cableGeo, MATS.silverMetal);
+      const cableRight = new THREE.Mesh(cableGeo, MATS.silverMetal);
+      trolley.add(cableLeft, cableRight);
+
+      // Hook Block (moves vertically)
+      const hookBlock = new THREE.Group();
+      const pulley = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.28), MATS.craneYellow);
+      const hookBar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 14, Math.PI * 1.4), MATS.darkSteel);
+      hookBar.position.set(0, -0.32, 0);
+      hookBar.rotation.z = Math.PI * 0.8;
+      hookBlock.add(pulley, hookBar);
+
+      // Payload Holder (attached under hook when carrying wire coil or blank tote)
+      const payloadGroup = new THREE.Group();
+      payloadGroup.position.set(0, -0.82, 0);
+      hookBlock.add(payloadGroup);
+
+      trolley.add(hookBlock);
+      scene.add(bridge);
+
+      crane.bridge = bridge;
+      crane.trolley = trolley;
+      crane.cableLeft = cableLeft;
+      crane.cableRight = cableRight;
+      crane.hookBlock = hookBlock;
+      crane.payloadGroup = payloadGroup;
+      crane.beaconMat = beaconMat;
+
+      updateCraneVisuals();
+    }
+
+    function setCranePayload(type) {
+      while (crane.payloadGroup.children.length > 0) {
+        crane.payloadGroup.remove(crane.payloadGroup.children[0]);
+      }
+      if (type === 'heading') {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.19, 10, 20), MATS.wireCoil);
+        coil.rotation.x = Math.PI / 2;
+        coil.castShadow = true;
+        crane.payloadGroup.add(coil);
+      } else if (type === 'rolling') {
+        const tote = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.62, 0.86), MATS.toteBlue);
+        tote.castShadow = true;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.76), MATS.silverMetal);
+        cap.position.y = 0.31;
+        crane.payloadGroup.add(tote, cap);
+      }
+    }
+
+    function updateCraneVisuals() {
+      crane.bridge.position.z = crane.z;
+      crane.trolley.position.x = crane.x;
+      const relHookY = crane.hookY - (PLANT.craneY + 0.55);
+      crane.hookBlock.position.y = relHookY;
+
+      const cableLen = Math.max(0.2, -relHookY);
+      crane.cableLeft.scale.set(1, cableLen, 1);
+      crane.cableLeft.position.set(-0.22, -cableLen / 2, 0);
+      crane.cableRight.scale.set(1, cableLen, 1);
+      crane.cableRight.position.set(0.22, -cableLen / 2, 0);
+
+      // Update 2D map crane overlay
+      const mapBridge = el('map-crane-bridge');
+      const mapTrolley = el('map-crane-trolley');
+      if (mapBridge && mapTrolley) {
+        const zPct = ((crane.z - PLANT.minZ) / (PLANT.maxZ - PLANT.minZ)) * 92 + 3;
+        const xPct = ((crane.x - PLANT.minX) / (PLANT.maxX - PLANT.minX)) * 90 + 5;
+        mapBridge.style.top = `${Math.max(2, Math.min(95, zPct))}%`;
+        mapTrolley.style.left = `${Math.max(4, Math.min(96, xPct))}%`;
+      }
+    }
+
+    function enqueueCraneJob(machine, priority = false) {
+      if (!machine) return;
+      if (crane.targetMachine === machine) return;
+      const existingIdx = crane.queue.indexOf(machine);
+      if (existingIdx !== -1) {
+        if (priority) {
+          crane.queue.splice(existingIdx, 1);
+          crane.queue.unshift(machine);
+        }
+        return;
+      }
+      if (priority) crane.queue.unshift(machine);
+      else crane.queue.push(machine);
+      updateCraneUI();
+    }
+
+    function updateCraneUI() {
+      setText('crane-state-text', crane.statusText);
+      setText('crane-queue-text', `Antrean: ${crane.queue.length} unit`);
+      setText('stat-crane', `Crane ${state.craneDeliveries}`);
+    }
+
+    function moveTowards(current, target, maxDelta) {
+      const diff = target - current;
+      if (Math.abs(diff) <= maxDelta) return target;
+      return current + Math.sign(diff) * maxDelta;
+    }
+
+    function updateCraneLogic(dt, elapsed) {
+      // Flashing beacon while busy
+      if (crane.beaconMat) {
+        crane.beaconMat.emissiveIntensity = crane.phase === 'IDLE'
+          ? 0.25
+          : 0.4 + 0.9 * (0.5 + 0.5 * Math.sin(elapsed * 10));
+      }
+
+      if (crane.phase === 'IDLE') {
+        if (crane.queue.length === 0 && state.autoCrane) {
+          // Find running/standby machine with lowest stock under 40%
+          let lowest = null;
+          for (const m of machines) {
+            if (m.status !== 'maint' && m.stock < 40) {
+              if (!lowest || m.stock < lowest.stock) lowest = m;
+            }
+          }
+          if (lowest) crane.queue.push(lowest);
+        }
+
+        if (crane.queue.length > 0) {
+          crane.targetMachine = crane.queue.shift();
+          const isHD = crane.targetMachine.type === 'heading';
+          crane.pickupPos.set(isHD ? -13.0 : 13.0, 1.55, -22.8);
+          crane.deliverPos.copy(crane.targetMachine.feederWorldPos);
+          crane.phase = 'MOVE_TO_PICKUP';
+          crane.statusText = `Menuju Ruang Bahan (${isHD ? 'Wire Rod' : 'Blank Baut'})`;
+          updateCraneUI();
+        }
+        return;
+      }
+
+      const m = crane.targetMachine;
+      const stepXZ = crane.speedXZ * dt;
+      const stepY = crane.speedY * dt;
+
+      if (crane.phase === 'MOVE_TO_PICKUP') {
+        crane.x = moveTowards(crane.x, crane.pickupPos.x, stepXZ);
+        crane.z = moveTowards(crane.z, crane.pickupPos.z, stepXZ);
+        crane.hookY = moveTowards(crane.hookY, crane.travelHookY, stepY);
+        if (crane.x === crane.pickupPos.x && crane.z === crane.pickupPos.z && crane.hookY === crane.travelHookY) {
+          crane.phase = 'LOWER_PICKUP';
+          crane.statusText = `Mengambil ${m.type === 'heading' ? 'Wire Rod' : 'Blank Baut'}...`;
+          updateCraneUI();
+        }
+      } else if (crane.phase === 'LOWER_PICKUP') {
+        crane.hookY = moveTowards(crane.hookY, 2.0, stepY);
+        if (crane.hookY === 2.0) {
+          setCranePayload(m.type);
+          crane.phase = 'LIFT_PICKUP';
+        }
+      } else if (crane.phase === 'LIFT_PICKUP') {
+        crane.hookY = moveTowards(crane.hookY, crane.travelHookY, stepY);
+        if (crane.hookY === crane.travelHookY) {
+          crane.phase = 'MOVE_TO_MACHINE';
+          crane.statusText = `Mengantar ke ${m.id}`;
+          updateCraneUI();
+        }
+      } else if (crane.phase === 'MOVE_TO_MACHINE') {
+        crane.x = moveTowards(crane.x, crane.deliverPos.x, stepXZ);
+        crane.z = moveTowards(crane.z, crane.deliverPos.z, stepXZ);
+        if (crane.x === crane.deliverPos.x && crane.z === crane.deliverPos.z) {
+          crane.phase = 'LOWER_DELIVER';
+          crane.statusText = `Menurunkan bahan di ${m.id}`;
+          updateCraneUI();
+        }
+      } else if (crane.phase === 'LOWER_DELIVER') {
+        crane.hookY = moveTowards(crane.hookY, 2.05, stepY);
+        if (crane.hookY === 2.05) {
+          setCranePayload(null);
+          m.stock = 100;
+          state.craneDeliveries += 1;
+          
+          if (state.selectedId === m.id) syncInspectorUI();
+          crane.phase = 'LIFT_AFTER';
+          crane.statusText = `Selesai suplai ${m.id} (100%)`;
+          updateCraneUI();
+        }
+      } else if (crane.phase === 'LIFT_AFTER') {
+        crane.hookY = moveTowards(crane.hookY, crane.travelHookY, stepY);
+        if (crane.hookY === crane.travelHookY) {
+          crane.targetMachine = null;
+          crane.phase = 'IDLE';
+          crane.statusText = 'Siaga — Menunggu Antrean';
+          updateCraneUI();
+        }
+      }
+
+      updateCraneVisuals();
+    }
+
+    // =========================================================================
+    // AUTO-CUTAWAY 4-SIDED WALLS & SMART AUTO-HIDE ROOF
+    // =========================================================================
+    function updateWallsAndRoof(dt) {
+      const cx = camera.position.x;
+      const cz = camera.position.z;
+      const openNames = [];
+
+      Object.keys(wallGroups).forEach((key) => {
+        const w = wallGroups[key];
+        let shouldHide = false;
+
+        if (state.wallMode === 'open') {
+          shouldHide = true;
+        } else if (state.wallMode === 'closed') {
+          shouldHide = false;
+        } else {
+          // Auto-Cutaway: hide wall if camera is outside or close to blocking interior view
+          if (key === 'west'  && cx < PLANT.minX + 10.0) shouldHide = true;
+          if (key === 'east'  && cx > PLANT.maxX - 10.0) shouldHide = true;
+          if (key === 'north' && cz < PLANT.minZ + 10.0) shouldHide = true;
+          if (key === 'south' && cz > PLANT.maxZ - 10.0) shouldHide = true;
+          // Also hide if camera is elevated looking down from outside/perimeter
+          if (camera.position.y > 11.5) {
+            if (key === 'west' && cx < 0) shouldHide = true;
+            if (key === 'east' && cx > 0) shouldHide = true;
+            if (key === 'north' && cz < -4) shouldHide = true;
+            if (key === 'south' && cz > -4) shouldHide = true;
+          }
+          // Straight top-down: open all 4 walls slightly above curb
+          if (controls.getPolarAngle() < 0.35) shouldHide = true;
+        }
+
+        const targetOpacity = shouldHide ? 0.0 : 1.0;
+        w.opacity += (targetOpacity - w.opacity) * Math.min(1, dt * 10);
+        if (Math.abs(w.opacity - targetOpacity) < 0.02) w.opacity = targetOpacity;
+
+        w.group.visible = w.opacity > 0.03;
+        w.mats.forEach((mat) => {
+          mat.opacity = w.opacity;
+          mat.depthWrite = w.opacity > 0.85;
+        });
+
+        if (shouldHide) openNames.push(w.label);
+      });
+
+      const badgeText = state.wallMode === 'closed'
+        ? 'Sisi Terbuka: Tertutup'
+        : openNames.length === 4
+          ? 'Sisi Terbuka: Semua'
+          : openNames.length > 0
+            ? `Sisi Terbuka: ${openNames.join(', ')}`
+            : 'Sisi Terbuka: Dalam';
+      setText('wall-cutaway-badge', badgeText);
+
+      // Smart Auto-Hide Roof
+      if (roofGroup) {
+        if (state.roofMode === 'open') {
+          roofGroup.visible = false;
+        } else if (state.roofMode === 'closed') {
+          roofGroup.visible = true;
+        } else {
+          // Auto: hide roof if camera is high or looking steeply downward
+          const polar = controls.getPolarAngle();
+          roofGroup.visible = !(camera.position.y > 9.4 || polar < 0.92);
+        }
+      }
+    }
+
+    // =========================================================================
+    // LOGARITHMIC ZOOM BAR SYNC (TWO-WAY)
+    // =========================================================================
+    function distToZoomPct(dist) {
+      const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, dist));
+      const logMin = Math.log(PLANT.zoomMinDist);
+      const logMax = Math.log(PLANT.zoomMaxDist);
+      // 100% = closest (zoomed in), 0% = farthest (zoomed out)
+      const t = (logMax - Math.log(clamped)) / (logMax - logMin);
+      return Math.round(t * 100);
+    }
+
+    function zoomPctToDist(pct) {
+      const t = Math.max(0, Math.min(1, pct / 100));
+      const logMin = Math.log(PLANT.zoomMinDist);
+      const logMax = Math.log(PLANT.zoomMaxDist);
+      return Math.exp(logMax - t * (logMax - logMin));
+    }
+
+    function applyZoomDistance(targetDist) {
+      const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, targetDist));
+      const offset = new THREE.Vector3().subVectors(camera.position, controls.target);
+      if (offset.lengthSq() < 0.0001) offset.set(0, 1, 0.01);
+      offset.setLength(clamped);
+      camera.position.copy(controls.target).add(offset);
+      syncZoomBarFromCamera();
+    }
+
+    function syncZoomBarFromCamera() {
+      if (state.isSliderDragging) return;
+      const dist = camera.position.distanceTo(controls.target);
+      const pct = distToZoomPct(dist);
+      const slider = el('zoom-slider');
+      if (slider) slider.value = String(pct);
+      setText('zoom-pct-text', `${pct}%`);
+    }
+
+    // =========================================================================
+    // CAMERA PRESETS & SMOOTH TRANSITIONS
+    // =========================================================================
+    const CAM_PRESETS = {
+      aisle: { pos: new THREE.Vector3(0.4, 5.2, 23.5),  target: new THREE.Vector3(0.0, 1.5, -4.0) },
+      raw:   { pos: new THREE.Vector3(0.0, 8.8, -11.5), target: new THREE.Vector3(0.0, 1.2, -23.5) },
+      iso:   { pos: new THREE.Vector3(-34.0, 28.0, 29.0), target: new THREE.Vector3(0.0, 1.0, -3.5) },
+      top90: { pos: new THREE.Vector3(0.0, 56.0, -3.95), target: new THREE.Vector3(0.0, 0.0, -4.0) }
+    };
+
+    function moveCameraTo(endPos, endTarget, duration = 0.72) {
+      camLerp.active = true;
+      camLerp.startPos.copy(camera.position);
+      camLerp.endPos.copy(endPos);
+      camLerp.startTarget.copy(controls.target);
+      camLerp.endTarget.copy(endTarget);
+      camLerp.progress = 0;
+      camLerp.duration = duration;
+    }
+
+    function setActiveCamButton(id) {
+      ['cam-aisle', 'cam-raw', 'cam-iso', 'cam-top90', 'cam-crane', 'cam-tour'].forEach((btnId) => {
+        const b = el(btnId);
+        if (!b) return;
+        b.classList.remove('btn-active-green', 'btn-active-amber', 'btn-active-blue');
+      });
+      const activeBtn = el(id);
+      if (activeBtn) activeBtn.classList.add('btn-active-green');
+    }
+
+    // =========================================================================
+    // 2D MAP & INSPECTOR UI SYNC
+    // =========================================================================
+    function build2DMapCells() {
+      const hdGrid = el('map-grid-hd');
+      const rlGrid = el('map-grid-rl');
+      if (!hdGrid || !rlGrid) return;
+      hdGrid.innerHTML = '';
+      rlGrid.innerHTML = '';
+
+      // Render row-by-row (6 rows x 3 cols each side)
+      for (let r = 1; r <= 6; r++) {
+        for (let c = 1; c <= 3; c++) {
+          const code = `HD-${c}${r}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `cell-${code}`;
+          btn.className = 'map-cell st-running';
+          btn.textContent = code.replace('HD-', 'H');
+          btn.title = `${code} — Cold Heading`;
+          btn.addEventListener('click', () => selectMachine(code, true));
+          hdGrid.appendChild(btn);
+        }
+        for (let c = 4; c <= 6; c++) {
+          const code = `RL-${c}${r}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `cell-${code}`;
+          btn.className = 'map-cell st-running';
+          btn.textContent = code.replace('RL-', 'R');
+          btn.title = `${code} — Thread Rolling`;
+          btn.addEventListener('click', () => selectMachine(code, true));
+          rlGrid.appendChild(btn);
+        }
+      }
+      refresh2DMapStates();
+    }
+
+    function refresh2DMapStates() {
+      let runningCount = 0;
+      machines.forEach((m) => {
+        if (m.status === 'running') runningCount++;
+        const cell = el(`cell-${m.id}`);
+        if (!cell) return;
+        cell.classList.remove('st-running', 'st-standby', 'st-maint', 'selected', 'dimmed');
+        cell.classList.add(`st-${m.status}`);
+        if (state.selectedId === m.id) cell.classList.add('selected');
+        if (state.filterMode !== 'all' && m.type !== state.filterMode) {
+          cell.classList.add('dimmed');
+        }
+      });
+      setText('stat-active', `Aktif ${runningCount}/36`);
+    }
+
+    function getSelectedMachine() {
+      return machines.find((m) => m.id === state.selectedId) || null;
+    }
+
+    function selectMachine(code, focusCam = false) {
+      state.selectedId = code;
+      machines.forEach((m) => { m.ring.visible = (m.id === code); });
+
+      const m = getSelectedMachine();
+      if (!m) return;
+
+      const drawer = el('right-drawer');
+      if (drawer) {
+        drawer.classList.remove('closed', 'collapsed');
+      }
+      state.panels.rightHidden = false;
+      setText('tab-right-label', m.id);
+      const tabRight = el('tab-right');
+      if (tabRight) tabRight.classList.remove('visible');
+
+      syncInspectorUI();
+      refresh2DMapStates();
+
+      if (focusCam) {
+        state.followCrane = false;
+        state.tourActive = false;
+        const sideSign = m.x < 0 ? 1 : -1;
+        moveCameraTo(
+          new THREE.Vector3(m.x + sideSign * 4.8, 3.6, m.z + 5.2),
+          new THREE.Vector3(m.x, 1.1, m.z)
+        );
+      }
+    }
+
+    function syncInspectorUI() {
+      const m = getSelectedMachine();
+      if (!m) return;
+      setText('insp-code', m.id);
+      setText('insp-type', m.typeLabel);
+
+      ['running', 'standby', 'maint'].forEach((st) => {
+        const b = el(`st-btn-${st}`);
+        if (!b) return;
+        b.classList.remove('active-green', 'active-amber', 'active-red');
+        if (m.status === st) {
+          b.classList.add(st === 'running' ? 'active-green' : st === 'standby' ? 'active-amber' : 'active-red');
+        }
+      });
+
+      const pct = Math.round(m.stock);
+      setText('insp-stock-pct', `${pct}%`);
+      const bar = el('insp-stock-bar');
+      if (bar) {
+        bar.style.width = `${pct}%`;
+        bar.style.backgroundColor = pct > 40 ? '#1E7A4C' : pct > 20 ? '#D97706' : '#DC2626';
+      }
+
+      const rpmSlider = el('insp-rpm-slider');
+      if (rpmSlider) rpmSlider.value = String(m.rpm);
+      setText('insp-rpm-val', `${m.rpm} RPM`);
+      setText('lbl-unit-door', m.doorOpen ? 'Tutup Pintu' : 'Pintu Servis');
+    }
+
+    // =========================================================================
+    // COLLAPSIBLE PANEL SYSTEM (DIRECTIONAL EDGE HIDE + CLEAN MODE)
+    // =========================================================================
+    function syncPanelVisibility() {
+      const topBar = el('top-bar-wrapper');
+      const leftPanel = el('left-panel');
+      const rightDrawer = el('right-drawer');
+      const bottomDock = el('bottom-dock');
+      const tabTop = el('tab-top');
+      const tabLeft = el('tab-left');
+      const tabRight = el('tab-right');
+      const tabBottom = el('tab-bottom');
+      const restoreBtn = el('btn-restore-all');
+
+      if (state.cleanMode) {
+        if (topBar) topBar.classList.add('collapsed');
+        if (leftPanel) leftPanel.classList.add('collapsed');
+        if (rightDrawer && !rightDrawer.classList.contains('closed')) rightDrawer.classList.add('collapsed');
+        if (bottomDock) bottomDock.classList.add('collapsed');
+        if (tabTop) tabTop.classList.remove('visible');
+        if (tabLeft) tabLeft.classList.remove('visible');
+        if (tabRight) tabRight.classList.remove('visible');
+        if (tabBottom) tabBottom.classList.remove('visible');
+        if (restoreBtn) restoreBtn.classList.add('visible');
+        return;
+      }
+
+      if (restoreBtn) restoreBtn.classList.remove('visible');
+
+      if (topBar) topBar.classList.toggle('collapsed', state.panels.topHidden);
+      if (tabTop) tabTop.classList.toggle('visible', state.panels.topHidden);
+
+      if (leftPanel) leftPanel.classList.toggle('collapsed', state.panels.leftHidden);
+      if (tabLeft) tabLeft.classList.toggle('visible', state.panels.leftHidden);
+
+      if (rightDrawer && state.selectedId) {
+        rightDrawer.classList.toggle('collapsed', state.panels.rightHidden);
+        if (tabRight) tabRight.classList.toggle('visible', state.panels.rightHidden);
+      } else if (tabRight) {
+        tabRight.classList.remove('visible');
+      }
+
+      if (bottomDock) bottomDock.classList.toggle('collapsed', state.panels.bottomHidden);
+      if (tabBottom) tabBottom.classList.toggle('visible', state.panels.bottomHidden);
+    }
+
+    // =========================================================================
+    // LIGHTING & SHIFT TOGGLE
+    // =========================================================================
+    function buildLighting() {
+      ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.72);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight(0xF8FAFC, 0x94A3B8, 0.58);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xFFFDF5, 1.15);
+      sunLight.position.set(24, 38, 22);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 110;
+      const d = 38;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      fillLight = new THREE.DirectionalLight(0xDBEAFE, 0.38);
+      fillLight.position.set(-22, 18, -20);
+      scene.add(fillLight);
+    }
+
+    function applyShiftLighting() {
+      if (state.isNightShift) {
+        scene.background = new THREE.Color(0x0F172A);
+        ambientLight.intensity = 0.32;
+        hemiLight.intensity = 0.25;
+        sunLight.intensity = 0.65;
+        sunLight.color.setHex(0xB8D4FF);
+        fillLight.intensity = 0.55;
+        highBayLights.forEach((m) => m.color.setHex(0xFEF9C3));
+        setText('lbl-shift', 'Shift Malam');
+        const b = el('btn-shift');
+        if (b) b.classList.add('btn-active-blue');
+      } else {
+        scene.background = new THREE.Color(0xDCE3EC);
+        ambientLight.intensity = 0.72;
+        hemiLight.intensity = 0.58;
+        sunLight.intensity = 1.15;
+        sunLight.color.setHex(0xFFFDF5);
+        fillLight.intensity = 0.38;
+        highBayLights.forEach((m) => m.color.setHex(0xFFFDF0));
+        setText('lbl-shift', 'Shift Pagi');
+        const b = el('btn-shift');
+        if (b) b.classList.remove('btn-active-blue');
+      }
+    }
+
+    // =========================================================================
+    // WIRE ALL UI CONTROLS
+    // =========================================================================
+    function bindUIEvents() {
+      // Wall cutaway mode cycle
+      bind('btn-walls', 'click', () => {
+        const order = ['auto', 'open', 'closed'];
+        state.wallMode = order[(order.indexOf(state.wallMode) + 1) % order.length];
+        const mapLbl = { auto: 'Tembok: Auto', open: 'Tembok: Buka', closed: 'Tembok: Tutup' };
+        setText('lbl-walls', mapLbl[state.wallMode]);
+      });
+
+      // Roof mode cycle
+      bind('btn-roof', 'click', () => {
+        const order = ['auto', 'open', 'closed'];
+        state.roofMode = order[(order.indexOf(state.roofMode) + 1) % order.length];
+        const mapLbl = { auto: 'Atap: Auto', open: 'Atap: Buka', closed: 'Atap: Tutup' };
+        setText('lbl-roof', mapLbl[state.roofMode]);
+      });
+
+      // Toggle Labels & Floor Zones
+      bind('btn-labels', 'click', () => {
+        state.labelsVisible = !state.labelsVisible;
+        if (labelsGroup) labelsGroup.visible = state.labelsVisible;
+        const b = el('btn-labels');
+        if (b) b.classList.toggle('btn-active-green', state.labelsVisible);
+      });
+
+      // Toggle Auto Crane Supply
+      bind('btn-auto-crane', 'click', () => {
+        state.autoCrane = !state.autoCrane;
+        setText('lbl-auto-crane', state.autoCrane ? 'Auto-Suplai: ON' : 'Auto-Suplai: OFF');
+        const b = el('btn-auto-crane');
+        if (b) b.classList.toggle('btn-active-amber', state.autoCrane);
+      });
+
+      // Shift Pagi / Malam
+      bind('btn-shift', 'click', () => {
+        state.isNightShift = !state.isNightShift;
+        applyShiftLighting();
+      });
+
+      // Pause / Resume
+      bind('btn-pause', 'click', () => {
+        state.isPaused = !state.isPaused;
+        setText('lbl-pause', state.isPaused ? 'Lanjut' : 'Jeda');
+        const b = el('btn-pause');
+        if (b) b.classList.toggle('btn-active-amber', state.isPaused);
+      });
+
+      // Clean Mode & Directional Hide/Restore
+      bind('btn-clean-mode', 'click', () => { state.cleanMode = true; syncPanelVisibility(); });
+      bind('btn-restore-all', 'click', () => { state.cleanMode = false; syncPanelVisibility(); });
+      bind('btn-hide-top', 'click', () => { state.panels.topHidden = true; syncPanelVisibility(); });
+      bind('tab-top', 'click', () => { state.panels.topHidden = false; syncPanelVisibility(); });
+      bind('btn-hide-left', 'click', () => { state.panels.leftHidden = true; syncPanelVisibility(); });
+      bind('tab-left', 'click', () => { state.panels.leftHidden = false; syncPanelVisibility(); });
+      bind('btn-hide-right', 'click', () => { state.panels.rightHidden = true; syncPanelVisibility(); });
+      bind('tab-right', 'click', () => { state.panels.rightHidden = false; syncPanelVisibility(); });
+      bind('btn-close-right', 'click', () => {
+        state.selectedId = null;
+        machines.forEach((m) => { m.ring.visible = false; });
+        const d = el('right-drawer');
+        if (d) d.classList.add('closed');
+        refresh2DMapStates();
+        syncPanelVisibility();
+      });
+      bind('btn-hide-bottom', 'click', () => { state.panels.bottomHidden = true; syncPanelVisibility(); });
+      bind('tab-bottom', 'click', () => { state.panels.bottomHidden = false; syncPanelVisibility(); });
+
+      // 2D Map Filter buttons
+      const setFilter = (mode, activeId) => {
+        state.filterMode = mode;
+        ['flt-all', 'flt-heading', 'flt-rolling'].forEach((id) => {
+          const b = el(id);
+          if (b) b.classList.toggle('active', id === activeId);
+        });
+        refresh2DMapStates();
+      };
+      bind('flt-all', 'click', () => setFilter('all', 'flt-all'));
+      bind('flt-heading', 'click', () => setFilter('heading', 'flt-heading'));
+      bind('flt-rolling', 'click', () => setFilter('rolling', 'flt-rolling'));
+
+      // Inspector Controls
+      const setUnitStatus = (newSt) => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        m.status = newSt;
+        applyAndonColor(m);
+        syncInspectorUI();
+        refresh2DMapStates();
+      };
+      bind('st-btn-running', 'click', () => setUnitStatus('running'));
+      bind('st-btn-standby', 'click', () => setUnitStatus('standby'));
+      bind('st-btn-maint', 'click', () => setUnitStatus('maint'));
+
+      bind('btn-dispatch-crane', 'click', () => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        enqueueCraneJob(m, true);
+      });
+
+      bind('insp-rpm-slider', 'input', (e) => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        m.rpm = Number(e.target.value);
+        setText('insp-rpm-val', `${m.rpm} RPM`);
+      });
+
+      bind('btn-unit-door', 'click', () => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        m.doorOpen = !m.doorOpen;
+        syncInspectorUI();
+      });
+
+      bind('btn-unit-top', 'click', () => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        state.followCrane = false;
+        state.tourActive = false;
+        moveCameraTo(new THREE.Vector3(m.x, 12.5, m.z + 0.05), new THREE.Vector3(m.x, 0.8, m.z));
+      });
+
+      bind('btn-unit-focus', 'click', () => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        state.followCrane = false;
+        state.tourActive = false;
+        const sideSign = m.x < 0 ? 1 : -1;
+        moveCameraTo(
+          new THREE.Vector3(m.x + sideSign * 4.2, 3.2, m.z + 4.4),
+          new THREE.Vector3(m.x, 1.1, m.z)
+        );
+      });
+
+      bind('btn-unit-reset', 'click', () => {
+        const m = getSelectedMachine();
+        if (!m) return;
+        m.status = 'running';
+        m.rpm = 120;
+        m.stock = 100;
+        m.doorOpen = false;
+        applyAndonColor(m);
+        syncInspectorUI();
+        refresh2DMapStates();
+      });
+
+      // Camera Preset Buttons
+      bind('cam-aisle', 'click', () => {
+        state.followCrane = false; state.tourActive = false;
+        setActiveCamButton('cam-aisle');
+        moveCameraTo(CAM_PRESETS.aisle.pos, CAM_PRESETS.aisle.target);
+      });
+      bind('cam-raw', 'click', () => {
+        state.followCrane = false; state.tourActive = false;
+        setActiveCamButton('cam-raw');
+        moveCameraTo(CAM_PRESETS.raw.pos, CAM_PRESETS.raw.target);
+      });
+      bind('cam-iso', 'click', () => {
+        state.followCrane = false; state.tourActive = false;
+        setActiveCamButton('cam-iso');
+        moveCameraTo(CAM_PRESETS.iso.pos, CAM_PRESETS.iso.target);
+      });
+      bind('cam-top90', 'click', () => {
+        state.followCrane = false; state.tourActive = false;
+        setActiveCamButton('cam-top90');
+        moveCameraTo(CAM_PRESETS.top90.pos, CAM_PRESETS.top90.target);
+      });
+      bind('cam-crane', 'click', () => {
+        state.tourActive = false;
+        state.followCrane = !state.followCrane;
+        setActiveCamButton(state.followCrane ? 'cam-crane' : 'cam-aisle');
+      });
+      bind('cam-tour', 'click', () => {
+        state.followCrane = false;
+        state.tourActive = !state.tourActive;
+        setActiveCamButton(state.tourActive ? 'cam-tour' : 'cam-aisle');
+      });
+
+      // Manual Zoom Bar (slider + click/hold +/- buttons)
+      const zoomSlider = el('zoom-slider');
+      if (zoomSlider) {
+        zoomSlider.addEventListener('pointerdown', () => { state.isSliderDragging = true; camLerp.active = false; });
+        zoomSlider.addEventListener('pointerup', () => { state.isSliderDragging = false; });
+        zoomSlider.addEventListener('input', (e) => {
+          camLerp.active = false;
+          const pct = Number(e.target.value);
+          setText('zoom-pct-text', `${Math.round(pct)}%`);
+          applyZoomDistance(zoomPctToDist(pct));
+        });
+      }
+
+      const setupZoomButton = (btnId, dir) => {
+        const b = el(btnId);
+        if (!b) return;
+        const stepOnce = () => {
+          camLerp.active = false;
+          const curPct = distToZoomPct(camera.position.distanceTo(controls.target));
+          const nextPct = Math.max(0, Math.min(100, curPct + dir * 8));
+          applyZoomDistance(zoomPctToDist(nextPct));
+        };
+        b.addEventListener('pointerdown', () => { stepOnce(); state.zoomHoldDir = dir; });
+        const stopHold = () => { if (state.zoomHoldDir === dir) state.zoomHoldDir = 0; };
+        b.addEventListener('pointerup', stopHold);
+        b.addEventListener('pointerleave', stopHold);
+        b.addEventListener('pointercancel', stopHold);
+      };
+      setupZoomButton('btn-zoom-in', 1);
+      setupZoomButton('btn-zoom-out', -1);
+
+      // Keyboard Shortcuts: H (Clean Mode), +/- (Zoom)
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'h' || e.key === 'H') {
+          state.cleanMode = !state.cleanMode;
+          syncPanelVisibility();
+        } else if (e.key === '+' || e.key === '=') {
+          camLerp.active = false;
+          const curPct = distToZoomPct(camera.position.distanceTo(controls.target));
+          applyZoomDistance(zoomPctToDist(Math.min(100, curPct + 6)));
+        } else if (e.key === '-' || e.key === '_') {
+          camLerp.active = false;
+          const curPct = distToZoomPct(camera.position.distanceTo(controls.target));
+          applyZoomDistance(zoomPctToDist(Math.max(0, curPct - 6)));
+        }
+      });
+
+      // 3D Raycast click selection on canvas
+      const domElem = renderer.domElement;
+      domElem.addEventListener('pointerdown', (e) => {
+        pointerDownPos.x = e.clientX;
+        pointerDownPos.y = e.clientY;
+        camLerp.active = false;
+      });
+      domElem.addEventListener('pointerup', (e) => {
+        const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (moveDist > 6) return; // User dragged to orbit
+        const rect = domElem.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(machineClickTargets, false);
+        if (hits.length > 0) {
+          const code = hits[0].object.userData.machineId;
+          if (code) selectMachine(code, false);
+        }
+      });
+
+      controls.addEventListener('change', () => {
+        syncZoomBarFromCamera();
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // =========================================================================
+    // MAIN ANIMATION LOOP
+    // =========================================================================
+    let uiTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Hold zoom button continuous adjustment
+      if (state.zoomHoldDir !== 0) {
+        const curPct = distToZoomPct(camera.position.distanceTo(controls.target));
+        const nextPct = Math.max(0, Math.min(100, curPct + state.zoomHoldDir * 42 * dt));
+        applyZoomDistance(zoomPctToDist(nextPct));
+      }
+
+      // Smooth Camera Preset Lerp
+      if (camLerp.active) {
+        camLerp.progress += dt / camLerp.duration;
+        const t = Math.min(1, camLerp.progress);
+        const ease = 1 - Math.pow(1 - t, 3);
+        camera.position.lerpVectors(camLerp.startPos, camLerp.endPos, ease);
+        controls.target.lerpVectors(camLerp.startTarget, camLerp.endTarget, ease);
+        syncZoomBarFromCamera();
+        if (t >= 1) camLerp.active = false;
+      }
+
+      // Follow Crane Camera Mode
+      if (state.followCrane && !camLerp.active) {
+        const hookWorld = new THREE.Vector3(crane.x, Math.max(1.5, crane.hookY - 0.6), crane.z);
+        const desiredPos = new THREE.Vector3(crane.x + 11.5, 9.2, crane.z + 12.5);
+        controls.target.lerp(hookWorld, Math.min(1, dt * 4));
+        camera.position.lerp(desiredPos, Math.min(1, dt * 2.5));
+        syncZoomBarFromCamera();
+      }
+
+      // Automated Plant Tour
+      if (state.tourActive && !camLerp.active) {
+        state.tourAngle += dt * 0.22;
+        const radius = 34;
+        camera.position.set(
+          Math.cos(state.tourAngle) * radius,
+          16.5 + Math.sin(state.tourAngle * 2) * 3.5,
+          -4 + Math.sin(state.tourAngle) * radius
+        );
+        controls.target.set(0, 1.5, -4);
+        syncZoomBarFromCamera();
+      }
+
+      // Machine & Crane Simulation
+      if (!state.isPaused) {
+        updateCraneLogic(dt, elapsed);
+
+        machines.forEach((m) => {
+          // Animate service door/lid opening
+          const targetDoor = m.doorOpen ? (m.type === 'heading' ? -1.45 : -1.15) : 0;
+          m.doorAngle += (targetDoor - m.doorAngle) * Math.min(1, dt * 8);
+          if (m.type === 'heading') {
+            m.doorPivot.rotation.y = m.doorAngle;
+          } else {
+            m.doorPivot.rotation.x = m.doorAngle;
+          }
+
+          // Animate moving mechanical parts if running
+          if (m.status === 'running') {
+            const omega = (m.rpm / 60) * 2.4;
+            if (m.type === 'heading') {
+              m.rotator.rotation.y += omega * dt;
+              m.innerGear.rotation.y -= omega * 1.4 * dt;
+              if (m.slideBlock) {
+                m.slideBlock.position.x = 0.55 + Math.sin(elapsed * omega * 2.5 + m.phaseOffset) * 0.14;
+              }
+            } else {
+              // Vibratory bowl subtle oscillation + rolling die spin
+              m.rotator.rotation.y = Math.sin(elapsed * 28 + m.phaseOffset) * 0.04;
+              m.innerGear.rotation.x += omega * 2.2 * dt;
+            }
+
+            // Stock consumption & output counter
+            m.stock = Math.max(8, m.stock - (m.rpm / 120) * 0.42 * dt);
+            state.totalOutput += (m.rpm / 60) * dt * 0.65;
+          }
+
+          // Scale visual stock mesh softly based on stock %
+          if (m.stockMesh) {
+            const s = 0.35 + 0.65 * (m.stock / 100);
+            m.stockMesh.scale.y = s;
+          }
+        });
+
+        // Throttled HUD updates (every 0.3s)
+        uiTimer += dt;
+        if (uiTimer >= 0.3) {
+          uiTimer = 0;
+          setText('stat-output', `Output ${Math.floor(state.totalOutput).toLocaleString('id-ID')} pcs`);
+          if (state.selectedId) syncInspectorUI();
+        }
+      }
+
+      controls.update();
+      updateWallsAndRoof(dt);
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    function init() {
+      try {
+        const container = el('canvas-container');
+        if (!container) throw new Error('Container kanvas tidak ditemukan.');
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xDCE3EC);
+
+        camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.2, 260);
+        camera.position.copy(CAM_PRESETS.aisle.pos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.04;
+        container.appendChild(renderer.domElement);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.minDistance = PLANT.zoomMinDist;
+        controls.maxDistance = PLANT.zoomMaxDist;
+        controls.maxPolarAngle = Math.PI * 0.492;
+        controls.target.copy(CAM_PRESETS.aisle.target);
+        controls.update();
+
+        clock = new THREE.Clock();
+
+        buildLighting();
+        buildEnvironment();
+        buildAutoCutawayWalls();
+        buildRoofAndTrusses();
+        buildAll36Machines();
+        buildOverheadCrane();
+        build2DMapCells();
+        bindUIEvents();
+        applyShiftLighting();
+        syncZoomBarFromCamera();
+        syncPanelVisibility();
+
+        animate();
+      } catch (err) {
+        console.error(err);
+        showFallback(`Gagal memuat pratinjau 3D: ${err && err.message ? err.message : String(err)}`);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
