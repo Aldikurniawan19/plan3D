@@ -25,6 +25,8 @@ export function App() {
 
       if (e.key === 'h' || e.key === 'H') {
         usePlantStore.getState().toggleCleanMode();
+      } else if (e.key === 'l' || e.key === 'L') {
+        usePlantStore.getState().toggleLights();
       } else if (e.key === '+' || e.key === '=') {
         simRuntime.cameraControlBridge.stepZoomPct?.(6);
       } else if (e.key === '-' || e.key === '_') {

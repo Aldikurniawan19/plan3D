@@ -14,12 +14,15 @@ export interface MachineStaticPrefab {
   chrome: THREE.BufferGeometry;
   silver?: THREE.BufferGeometry;
   red?: THREE.BufferGeometry;
+  orange?: THREE.BufferGeometry;
+  coolantBlue?: THREE.BufferGeometry;
   yellow?: THREE.BufferGeometry;
   white?: THREE.BufferGeometry;
   toteBlue?: THREE.BufferGeometry;
   goodTag?: THREE.BufferGeometry;
   ngTag?: THREE.BufferGeometry;
   hmiScreen: THREE.BufferGeometry;
+  controlFace?: THREE.BufferGeometry;
 }
 
 let cachedHD: MachineStaticPrefab | null = null;
@@ -326,46 +329,244 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   return cachedHD;
 }
 
+function createRlFlywheelGuardGeo(): THREE.BufferGeometry {
+  // Curved green sheet-metal guard wrapping around the outer-West arc of the orange flywheel
+  const shape = new THREE.Shape();
+  const outerR = 0.56;
+  const innerR = 0.495;
+  const startA = 1.25; // ~72 deg (top)
+  const endA = 4.78; // ~274 deg (bottom)
+  shape.absarc(0, 0, outerR, startA, endA, false);
+  shape.absarc(0, 0, innerR, endA, startA, true);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.015,
+    bevelSegments: 2,
+    curveSegments: 22,
+  });
+  geo.translate(0, 0, -0.12);
+  return geo;
+}
+
+function createRlCoolantHoseParts(): { blueGeo: THREE.BufferGeometry; nozzleGeo: THREE.BufferGeometry } {
+  // Iconic arched royal-blue articulated Loc-Line coolant hose + bright orange tip nozzle
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.42, 1.5, -0.18),
+    new THREE.Vector3(-0.34, 1.84, -0.14),
+    new THREE.Vector3(-0.12, 2.02, -0.04),
+    new THREE.Vector3(0.14, 1.94, 0.02),
+    new THREE.Vector3(0.28, 1.66, 0.03),
+  ]);
+
+  const bead = new THREE.SphereGeometry(0.036, 8, 7);
+  const blueParts: GeometryPart[] = [];
+  const steps = 16;
+  const up = new THREE.Vector3(0, 1, 0);
+  const quat = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pt = curve.getPoint(t);
+    const tan = curve.getTangent(t).normalize();
+    quat.setFromUnitVectors(up, tan);
+    euler.setFromQuaternion(quat);
+    blueParts.push({
+      geo: bead,
+      pos: [pt.x, pt.y, pt.z],
+      rot: [euler.x, euler.y, euler.z],
+      scale: [0.92, 1.28, 0.92],
+    });
+  }
+
+  const endPt = curve.getPoint(1);
+  const endTan = curve.getTangent(1).normalize();
+  quat.setFromUnitVectors(up, endTan);
+  euler.setFromQuaternion(quat);
+  const nozzleCone = new THREE.CylinderGeometry(0.016, 0.032, 0.11, 10);
+  const nozzleGeo = mergeTransformedGeometries([
+    {
+      geo: nozzleCone,
+      pos: [endPt.x + endTan.x * 0.06, endPt.y + endTan.y * 0.06, endPt.z + endTan.z * 0.06],
+      rot: [euler.x, euler.y, euler.z],
+    },
+  ]);
+
+  const blueGeo = mergeTransformedGeometries(blueParts);
+  bead.dispose();
+  nozzleCone.dispose();
+  return { blueGeo, nozzleGeo };
+}
+
 export function getThreadRollingPrefab(): MachineStaticPrefab {
   if (cachedRL) return cachedRL;
 
-  const footGeo = new THREE.CylinderGeometry(0.12, 0.15, 0.08, 12);
-  const inspDoor = getRoundedBox(1.12, 0.72, 0.08, 0.035, 2);
-  const feedTrack = getRoundedBox(1.28, 0.13, 0.24, 0.05, 2);
-  const hmiPod = getRoundedBox(0.78, 0.5, 0.26, 0.1, 3);
-  const outChute = getRoundedBox(0.78, 0.14, 0.46, 0.05, 2);
-  const hopperStand = getRoundedBox(1.12, 0.28, 1.12, 0.08, 3);
-  const inFill = getRoundedBox(0.82, 0.11, 0.82, 0.04, 2);
+  // --- Main Heavy Green Pedestal, Mounting Ears & Stepped Splash Guards ---
+  const mainPedestal = getRoundedBox(2.38, 0.96, 1.56, 0.08, 3);
+  const baseSkirt = getRoundedBox(2.44, 0.1, 1.62, 0.04, 2);
+  const cornerLug = getRoundedBox(0.24, 0.14, 0.24, 0.035, 2);
+  const sidePumpBox = getRoundedBox(0.32, 0.56, 0.62, 0.05, 2);
+  const sideTermBox = getRoundedBox(0.2, 0.18, 0.22, 0.03, 2);
+
+  // Stepped oil/splash guard walls around upper rolling deck (matching reference photo silhouette)
+  const guardWallNW = getRoundedBox(0.62, 0.46, 0.56, 0.045, 2);
+  const guardWallSW = getRoundedBox(0.62, 0.42, 0.48, 0.045, 2);
+  const guardFrontLip = getRoundedBox(0.38, 0.34, 0.28, 0.04, 2);
+
+  // Central flat-die bed, stationary die block, gib rail & clamping bolts
+  const dieBedPlate = getRoundedBox(1.82, 0.14, 0.96, 0.035, 2);
+  const statDieHousing = getRoundedBox(0.92, 0.36, 0.34, 0.05, 2);
+  const gibRailWall = getRoundedBox(1.12, 0.34, 0.24, 0.045, 2);
+  const statDieSteel = getRoundedBox(0.74, 0.2, 0.1, 0.02, 2);
+  const clampBoltGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.24, 8);
+  const clampKnobGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.06, 6);
+
+  // Crank drive head + curved green flywheel guard + lower belt shroud + bearing boss
+  const crankHead = getRoundedBox(0.86, 0.68, 0.64, 0.08, 3);
+  const flywheelGuard = createRlFlywheelGuardGeo();
+  const guardBackDisk = new THREE.CylinderGeometry(0.54, 0.54, 0.045, 22);
+  const beltDropShroud = getRoundedBox(0.46, 0.68, 0.24, 0.06, 2);
+  const bearingCollar = new THREE.CylinderGeometry(0.12, 0.12, 0.36, 14);
+  const lubePost = new THREE.CylinderGeometry(0.046, 0.046, 0.58, 12);
+
+  // Cantilevered Vibratory Hopper Support Strut, Platform & Flared Green Catch Pan
+  const bowlStrut = getRoundedBox(0.86, 0.095, 0.11, 0.025, 2);
+  const bowlPlatform = getRoundedBox(0.76, 0.075, 0.72, 0.025, 2);
+  const bowlStud = new THREE.CylinderGeometry(0.022, 0.022, 0.24, 8);
+  const bowlBaseDrum = new THREE.CylinderGeometry(0.38, 0.4, 0.18, 20);
+
+  // Inclined Twin Chrome Feed-Rail Slide Track (from hopper bowl down into flat-die bed)
+  const railBed = getRoundedBox(1.06, 0.1, 0.24, 0.03, 2);
+  const chromeRailBar = getRoundedBox(1.14, 0.052, 0.044, 0.015, 2);
+  const railClamp = getRoundedBox(0.08, 0.11, 0.28, 0.02, 2);
+
+  // Tall Rear Control Panel Box (White 4x3 Push-Button Panel with Dark Bezel) + Conduit Mast
+  const panelMast = new THREE.CylinderGeometry(0.062, 0.072, 0.88, 12);
+  const panelBezel = getRoundedBox(0.98, 0.74, 0.15, 0.055, 3);
+  const panelFacePlane = new THREE.PlaneGeometry(0.9, 0.66);
+  const andonPole = new THREE.CylinderGeometry(0.032, 0.032, 0.52, 10);
+
+  // Front-West Output Discharge Chute + Output Finished Bolt Box (-2.65) + Input Blank Stand (+2.65)
+  const outChuteFloor = getRoundedBox(1.04, 0.085, 0.48, 0.03, 2);
+  const outChuteSide = getRoundedBox(1.04, 0.2, 0.048, 0.016, 2);
   const outBoxBody = getRoundedBox(0.96, 0.52, 0.96, 0.1, 3);
   const outBoxRim = getRoundedBox(1.02, 0.06, 1.02, 0.025, 2);
   const outFill = getRoundedBox(0.82, 0.1, 0.82, 0.04, 2);
-  const bowlDrive = new THREE.CylinderGeometry(0.4, 0.46, 0.32, 18);
-  const liftRamp = getRoundedBox(0.86, 0.14, 0.34, 0.04, 2);
+  const hopperStand = getRoundedBox(1.12, 0.28, 1.12, 0.08, 3);
+  const inFill = getRoundedBox(0.82, 0.11, 0.82, 0.04, 2);
+  const liftRamp = getRoundedBox(0.84, 0.12, 0.32, 0.035, 2);
   const hexBoltHead = new THREE.CylinderGeometry(0.035, 0.035, 0.042, 6);
+  const anchorBolt = new THREE.CylinderGeometry(0.028, 0.028, 0.06, 6);
+  const oilGauge = new THREE.CylinderGeometry(0.06, 0.06, 0.18, 12);
 
-  const hmiPlane = new THREE.PlaneGeometry(0.42, 0.26);
-  hmiPlane.translate(-0.08, 0.04, 0.135);
-  const hmiScreenMerged = mergeTransformedGeometries([
-    { geo: hmiPlane, pos: [0.22, 2.32, -0.34], rot: [0.18, 0, 0] },
+  // Blue articulated coolant hose + orange tip nozzle
+  const { blueGeo: coolantBlueGeo, nozzleGeo: coolantNozzleGeo } = createRlCoolantHoseParts();
+
+  // Tall rear control panel transform
+  const panelPos: [number, number, number] = [-0.36, 2.62, -0.78];
+  const panelRot: [number, number, number] = [0.08, -0.12, 0];
+
+  const faceGeoOffset = panelFacePlane.clone();
+  faceGeoOffset.translate(0, 0, 0.078);
+  const controlFaceMerged = mergeTransformedGeometries([
+    { geo: faceGeoOffset, pos: panelPos, rot: panelRot },
   ]);
-  hmiPlane.dispose();
+  faceGeoOffset.dispose();
+  panelFacePlane.dispose();
 
-  const andonCapGeo = GEOS.andonCap.clone();
-  andonCapGeo.translate(0.24, 0.26 + 0.43, -0.02);
-
-  const estopGeo = new THREE.SphereGeometry(0.052, 10, 8);
-  estopGeo.translate(0.23, -0.06, 0.13);
-
-  const yellowParts: GeometryPart[] = [];
   // Yellow safety frames around Input Blank Tote (+X) and Output Finished Bolt Box (-X)
+  const yellowParts: GeometryPart[] = [];
   pushYellowFloorFrame(yellowParts, 2.65, 0, 1.38, 1.38, 0.085);
   pushYellowFloorFrame(yellowParts, -2.65, 0, 1.32, 1.32, 0.085);
 
+  const greenParts: GeometryPart[] = [
+    { geo: mainPedestal, pos: [-0.22, 0.54, 0] },
+    // 4 flared floor mounting lugs
+    { geo: cornerLug, pos: [-1.42, 0.07, -0.76] },
+    { geo: cornerLug, pos: [-1.42, 0.07, 0.76] },
+    { geo: cornerLug, pos: [0.98, 0.07, -0.76] },
+    { geo: cornerLug, pos: [0.98, 0.07, 0.76] },
+    // Left auxiliary pump/coolant box
+    { geo: sidePumpBox, pos: [-1.52, 0.44, -0.34] },
+    // Stepped upper splash guard pockets around rolling zone
+    { geo: guardWallNW, pos: [-1.1, 1.18, -0.5] },
+    { geo: guardWallSW, pos: [-1.1, 1.16, 0.52] },
+    { geo: guardFrontLip, pos: [-1.22, 1.12, 0.02] },
+    // Stationary die housing & rear gib rail
+    { geo: statDieHousing, pos: [0.12, 1.28, 0.34] },
+    { geo: gibRailWall, pos: [-0.18, 1.28, -0.24] },
+    // Eccentric crank drive head + curved green belt guard shroud + bearing collar + lube post
+    { geo: crankHead, pos: [-0.46, 1.48, -0.44] },
+    { geo: flywheelGuard, pos: [-0.98, 1.66, -0.46] },
+    { geo: guardBackDisk, pos: [-0.98, 1.66, -0.59], rot: [Math.PI / 2, 0, 0] },
+    { geo: beltDropShroud, pos: [-1.12, 1.16, -0.46], rot: [0, 0, -0.24] },
+    { geo: bearingCollar, pos: [-0.98, 1.66, -0.62], rot: [Math.PI / 2, 0, 0] },
+    { geo: lubePost, pos: [-0.66, 1.64, -0.34] },
+    // Cantilevered vibratory hopper support arm, platform, wide saucer catch pan & drive drum
+    { geo: bowlStrut, pos: [1.14, 1.12, -0.06], rot: [0, 0, 0.62] },
+    { geo: bowlPlatform, pos: [1.44, 1.4, -0.06] },
+    { geo: GEOS.rlCatchPan, pos: [1.44, 1.54, -0.06] },
+    { geo: bowlBaseDrum, pos: [1.44, 1.6, -0.06] },
+    // Inclined feed rail support bed
+    { geo: railBed, pos: [0.76, 1.72, 0.0], rot: [0, 0, 0.56] },
+    // Tall rear control panel conduit mast
+    { geo: panelMast, pos: [-0.36, 1.98, -0.78] },
+    // Front-West output discharge chute + output finished-bolt box
+    { geo: outChuteFloor, pos: [-1.82, 0.88, 0], rot: [0, 0, 0.34] },
+    { geo: outChuteSide, pos: [-1.82, 0.96, -0.24], rot: [0, 0, 0.34] },
+    { geo: outChuteSide, pos: [-1.82, 0.96, 0.24], rot: [0, 0, 0.34] },
+    { geo: outBoxBody, pos: [-2.65, 0.27, 0] },
+  ];
+
+  const darkSteelParts: GeometryPart[] = [
+    { geo: baseSkirt, pos: [-0.22, 0.05, 0] },
+    { geo: sideTermBox, pos: [-1.54, 0.8, -0.42] },
+    { geo: dieBedPlate, pos: [-0.12, 1.07, 0.0] },
+    // Rear tall control panel outer dark bezel
+    { geo: panelBezel, pos: panelPos, rot: panelRot },
+    // Vibratory hopper platform clamping studs
+    { geo: bowlStud, pos: [1.18, 1.38, -0.3] },
+    { geo: bowlStud, pos: [1.7, 1.38, -0.3] },
+    { geo: bowlStud, pos: [1.18, 1.38, 0.18] },
+    { geo: bowlStud, pos: [1.7, 1.38, 0.18] },
+    // Rail clamp blocks along inclined feed track
+    { geo: railClamp, pos: [0.56, 1.62, 0.0], rot: [0, 0, 0.56] },
+    { geo: railClamp, pos: [0.96, 1.88, 0.0], rot: [0, 0, 0.56] },
+    // Input hopper stand, output rim & Andon cap
+    { geo: hopperStand, pos: [2.65, 0.14, 0] },
+    { geo: outBoxRim, pos: [-2.65, 0.53, 0] },
+    { geo: GEOS.andonCap, pos: [0.28, 3.06, -0.78] },
+  ];
+
+  // Row of 4 black horizontal die-clamping/adjusting bolts on South side of rolling bed
+  for (const bx of [-0.18, 0.02, 0.22, 0.42]) {
+    darkSteelParts.push({ geo: clampBoltGeo, pos: [bx, 1.3, 0.54], rot: [Math.PI / 2, 0, 0] });
+    darkSteelParts.push({ geo: clampKnobGeo, pos: [bx, 1.3, 0.66], rot: [Math.PI / 2, 0, 0] });
+  }
+
   const chromeParts: GeometryPart[] = [
-    { geo: feedTrack, pos: [0.32, 1.76, -0.06], rot: [0, 0, 0.24] },
+    // Stationary flat die plate
+    { geo: statDieSteel, pos: [0.12, 1.32, 0.13] },
+    // Twin parallel chrome slide-rail feed bars from vibratory bowl into die channel
+    { geo: chromeRailBar, pos: [0.76, 1.79, -0.065], rot: [0, 0, 0.56] },
+    { geo: chromeRailBar, pos: [0.76, 1.79, 0.065], rot: [0, 0, 0.56] },
+    // Auxiliary oil lubricator cup on front-left corner (matching photo)
+    { geo: oilGauge, pos: [-1.18, 1.46, -0.56] },
+    // Corner anchor bolt heads
+    { geo: anchorBolt, pos: [-1.42, 0.16, -0.76] },
+    { geo: anchorBolt, pos: [-1.42, 0.16, 0.76] },
+    { geo: anchorBolt, pos: [0.98, 0.16, -0.76] },
+    { geo: anchorBolt, pos: [0.98, 0.16, 0.76] },
+    // Andon pole right beside tall control panel
+    { geo: andonPole, pos: [0.28, 2.34, -0.78] },
+    // Input/Output bolt fills & lift ramp
     { geo: inFill, pos: [2.65, 0.96, 0] },
     { geo: outFill, pos: [-2.65, 0.53, 0] },
-    { geo: liftRamp, pos: [1.96, 1.36, -0.1], rot: [0, 0, -0.45] },
+    { geo: liftRamp, pos: [2.04, 1.34, -0.08], rot: [0, 0, -0.48] },
   ];
   for (const [bx, bz] of [
     [-0.18, -0.14],
@@ -376,36 +577,35 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
     chromeParts.push({ geo: hexBoltHead, pos: [-2.65 + bx, 0.59, bz], rot: [0.2, bx * 5, 0.15] });
   }
 
+  // Empty placeholder for castIron/hmiScreen/white/red/toteBlue so MachinesGrid stays super clean
+  const dummyTiny = new THREE.BoxGeometry(0.001, 0.001, 0.001);
+
   cachedRL = {
-    green: mergeTransformedGeometries([
-      { geo: GEOS.rlBody, pos: [0, 1.0, 0] },
-      { geo: GEOS.rlConduit },
-      { geo: outChute, pos: [-1.92, 0.84, 0.06], rot: [0, 0, 0.32] },
-      { geo: outBoxBody, pos: [-2.65, 0.27, 0] },
-    ]),
-    castIron: mergeTransformedGeometries([{ geo: GEOS.rlBase, pos: [0, 0.25, 0] }]),
-    darkSteel: mergeTransformedGeometries([
-      { geo: footGeo, pos: [-1.45, 0.04, -0.68] },
-      { geo: footGeo, pos: [1.45, 0.04, -0.68] },
-      { geo: footGeo, pos: [-1.45, 0.04, 0.68] },
-      { geo: footGeo, pos: [1.45, 0.04, 0.68] },
-      { geo: inspDoor, pos: [0.35, 0.96, 0.8] },
-      { geo: hopperStand, pos: [2.65, 0.14, 0] },
-      { geo: outBoxRim, pos: [-2.65, 0.53, 0] },
-      { geo: andonCapGeo, pos: [0.22, 2.32, -0.34], rot: [0.18, 0, 0] },
-    ]),
+    green: mergeTransformedGeometries(greenParts),
+    castIron: mergeTransformedGeometries([{ geo: dummyTiny, pos: [0, 0.05, 0] }]),
+    darkSteel: mergeTransformedGeometries(darkSteelParts),
     chrome: mergeTransformedGeometries(chromeParts),
-    white: mergeTransformedGeometries([{ geo: hmiPod, pos: [0.22, 2.32, -0.34], rot: [0.18, 0, 0] }]),
-    red: mergeTransformedGeometries([{ geo: estopGeo, pos: [0.22, 2.32, -0.34], rot: [0.18, 0, 0] }]),
+    orange: coolantNozzleGeo,
+    coolantBlue: coolantBlueGeo,
     yellow: mergeTransformedGeometries(yellowParts),
-    toteBlue: mergeTransformedGeometries([{ geo: bowlDrive, pos: [1.02, 1.7, -0.16] }]),
-    hmiScreen: hmiScreenMerged,
+    controlFace: controlFaceMerged,
+    hmiScreen: mergeTransformedGeometries([{ geo: dummyTiny, pos: [0, 0.05, 0] }]),
   };
-  footGeo.dispose();
-  bowlDrive.dispose();
-  andonCapGeo.dispose();
-  estopGeo.dispose();
+
+  clampBoltGeo.dispose();
+  clampKnobGeo.dispose();
+  flywheelGuard.dispose();
+  guardBackDisk.dispose();
+  bearingCollar.dispose();
+  lubePost.dispose();
+  bowlStud.dispose();
+  bowlBaseDrum.dispose();
+  panelMast.dispose();
+  andonPole.dispose();
   hexBoltHead.dispose();
+  anchorBolt.dispose();
+  oilGauge.dispose();
+  dummyTiny.dispose();
 
   return cachedRL;
 }

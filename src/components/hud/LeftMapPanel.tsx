@@ -70,19 +70,20 @@ export function LeftMapPanel() {
           </div>
 
           <div className="map-raw-zone">
-            <div className="raw-box">
-              WIRE ROD
+            <div className="raw-box raw-box-45k">
+              GRADE 45K
               <br />
-              (Kawat Baja)
+              (Wire Rod)
             </div>
-            <div className="raw-box">
-              BLANK BAUT
+            <div className="raw-box raw-box-35k">
+              GRADE 35K
               <br />
-              (Kontainer)
+              (Wire Rod)
             </div>
           </div>
 
           <div className="map-fence-line">PAGAR JERUJI KUNING (140 CM)</div>
+          <div className="map-cross-aisle" title="Jalur Melintang Barat — Timur" />
 
           <div className="map-grid-wrap">
             {/* 1x6 elongated Cold Heading stations */}

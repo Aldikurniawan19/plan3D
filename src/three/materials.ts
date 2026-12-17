@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GeometryPart, mergeTransformedGeometries } from './geometryUtils';
 import {
   getBoxTagTexture,
   getConcreteFloorTexture,
@@ -7,6 +8,7 @@ import {
   getEpoxyFloorTexture,
   getHazardStripeTexture,
   getHmiScreenTexture,
+  getRlControlPanelTexture,
 } from './textures';
 
 /**
@@ -86,6 +88,42 @@ export const MATS = {
     roughness: 0.26,
     metalness: 0.76,
   }),
+  // Grade 45K (Left zone): deeper high-carbon drawn steel wire rod
+  wireCoil45k: new THREE.MeshStandardMaterial({
+    color: 0x8b99ab,
+    roughness: 0.28,
+    metalness: 0.82,
+  }),
+  // Grade 35K (Right zone): brighter medium-carbon drawn steel wire rod
+  wireCoil35k: new THREE.MeshStandardMaterial({
+    color: 0xc9d4e0,
+    roughness: 0.22,
+    metalness: 0.78,
+  }),
+  grade45kBand: new THREE.MeshPhysicalMaterial({
+    color: 0x2563eb,
+    roughness: 0.34,
+    metalness: 0.22,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.24,
+  }),
+  grade35kBand: new THREE.MeshPhysicalMaterial({
+    color: 0x10b981,
+    roughness: 0.34,
+    metalness: 0.22,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.24,
+  }),
+  grade45kTag: new THREE.MeshStandardMaterial({
+    map: getBoxTagTexture('45K', '#1D4ED8', '#FFFFFF'),
+    roughness: 0.34,
+    metalness: 0.04,
+  }),
+  grade35kTag: new THREE.MeshStandardMaterial({
+    map: getBoxTagTexture('35K', '#047857', '#FFFFFF'),
+    roughness: 0.34,
+    metalness: 0.04,
+  }),
   hdGreen: new THREE.MeshPhysicalMaterial({
     color: 0x26a662,
     roughness: 0.32,
@@ -101,11 +139,30 @@ export const MATS = {
     clearcoatRoughness: 0.24,
   }),
   rlGreen: new THREE.MeshPhysicalMaterial({
-    color: 0x1f9670,
-    roughness: 0.32,
-    metalness: 0.12,
-    clearcoat: 0.68,
+    color: 0x4b943e,
+    roughness: 0.34,
+    metalness: 0.14,
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.22,
+  }),
+  rlFlywheelOrange: new THREE.MeshPhysicalMaterial({
+    color: 0xf06d14,
+    roughness: 0.3,
+    metalness: 0.18,
+    clearcoat: 0.58,
     clearcoatRoughness: 0.2,
+  }),
+  coolantBlue: new THREE.MeshPhysicalMaterial({
+    color: 0x1d4ed8,
+    roughness: 0.28,
+    metalness: 0.08,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.18,
+  }),
+  rlControlFace: new THREE.MeshStandardMaterial({
+    map: getRlControlPanelTexture(),
+    roughness: 0.26,
+    metalness: 0.05,
   }),
   accentRed: new THREE.MeshPhysicalMaterial({
     color: 0xe84142,
@@ -300,19 +357,35 @@ export function getRoundedBox(
 }
 
 function createVibratoryBowlGeometry(): THREE.LatheGeometry {
+  // Cylindrical stainless-steel vibratory hopper bowl with thick stepped top rim (matching reference photo)
   const pts = [
     new THREE.Vector2(0.01, -0.22),
-    new THREE.Vector2(0.32, -0.22),
-    new THREE.Vector2(0.41, -0.15),
-    new THREE.Vector2(0.46, -0.02),
-    new THREE.Vector2(0.54, 0.12),
-    new THREE.Vector2(0.57, 0.21),
-    new THREE.Vector2(0.53, 0.24),
-    new THREE.Vector2(0.48, 0.20),
-    new THREE.Vector2(0.42, 0.04),
-    new THREE.Vector2(0.32, -0.10),
-    new THREE.Vector2(0.14, -0.11),
+    new THREE.Vector2(0.39, -0.22),
+    new THREE.Vector2(0.41, -0.18),
+    new THREE.Vector2(0.41, 0.12),
+    new THREE.Vector2(0.49, 0.14),
+    new THREE.Vector2(0.51, 0.21),
+    new THREE.Vector2(0.48, 0.25),
+    new THREE.Vector2(0.42, 0.25),
+    new THREE.Vector2(0.37, 0.14),
+    new THREE.Vector2(0.35, -0.08),
+    new THREE.Vector2(0.15, -0.1),
+    new THREE.Vector2(0.01, -0.04),
+  ];
+  return new THREE.LatheGeometry(pts, 28);
+}
+
+function createRlCatchPanGeometry(): THREE.LatheGeometry {
+  // Wide flared green saucer catch pan seated underneath the stainless vibratory hopper bowl
+  const pts = [
     new THREE.Vector2(0.01, -0.05),
+    new THREE.Vector2(0.45, -0.05),
+    new THREE.Vector2(0.65, 0.08),
+    new THREE.Vector2(0.69, 0.13),
+    new THREE.Vector2(0.65, 0.15),
+    new THREE.Vector2(0.6, 0.1),
+    new THREE.Vector2(0.42, 0.0),
+    new THREE.Vector2(0.01, 0.0),
   ];
   return new THREE.LatheGeometry(pts, 28);
 }
@@ -376,6 +449,83 @@ function createGooseneckConduitGeometry(): THREE.TubeGeometry {
   return new THREE.TubeGeometry(curve, 14, 0.052, 8, false);
 }
 
+/**
+ * Multi-strand stacked steel wire rod coil bundle (replaces smooth single donut):
+ * 3 concentric radial rings x stacked vertical circular turns with slight organic wind stagger
+ * so every circular steel rod loop catches crisp specular highlights and grooves.
+ * Oriented upright around the Y axis (rings flat in XZ plane).
+ */
+function createCoiledWireBundleGeometry(
+  innerR: number,
+  midR: number,
+  outerR: number,
+  wireR: number,
+  turnsPerRing: number,
+  verticalStep: number,
+  anchorBottom = false
+): THREE.BufferGeometry {
+  const parts: GeometryPart[] = [];
+  const tempGeos: THREE.BufferGeometry[] = [];
+  const radii = [innerR, midR, outerR];
+  const totalH = (turnsPerRing - 1) * verticalStep;
+  const baseY = anchorBottom ? wireR : -totalH / 2;
+
+  for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+    const r = radii[rIdx];
+    const loopGeo = new THREE.TorusGeometry(r, wireR, 6, 20);
+    tempGeos.push(loopGeo);
+
+    for (let t = 0; t < turnsPerRing; t++) {
+      // Slight radial stagger between odd/even layers so strands visually nest like wound steel wire
+      const staggerY = rIdx === 1 ? verticalStep * 0.32 : 0;
+      const y = baseY + t * verticalStep + staggerY;
+      const tiltX = ((t * 7 + rIdx * 3) % 5 - 2) * 0.011;
+      const tiltZ = ((t * 5 + rIdx * 11) % 5 - 2) * 0.011;
+      const offX = ((t + rIdx) % 2 === 0 ? 1 : -1) * 0.012;
+      const offZ = ((t * 2 + rIdx) % 3 - 1) * 0.012;
+      parts.push({
+        geo: loopGeo,
+        pos: [offX, y, offZ],
+        rot: [Math.PI / 2 + tiltX, 0, tiltZ],
+      });
+    }
+  }
+
+  // Two top accent winding turns slightly tilted so top surface reads clearly as continuous wound rod
+  const topR1 = new THREE.TorusGeometry((innerR + midR) * 0.5, wireR * 0.94, 6, 20);
+  const topR2 = new THREE.TorusGeometry((midR + outerR) * 0.5, wireR * 0.94, 6, 20);
+  tempGeos.push(topR1, topR2);
+  const topY = baseY + totalH + verticalStep * 0.55;
+  parts.push({ geo: topR1, pos: [0.015, topY, -0.01], rot: [Math.PI / 2 + 0.032, 0, -0.02] });
+  parts.push({ geo: topR2, pos: [-0.015, topY - 0.012, 0.015], rot: [Math.PI / 2 - 0.028, 0, 0.03] });
+
+  const merged = mergeTransformedGeometries(parts);
+  for (const g of tempGeos) g.dispose();
+  return merged;
+}
+
+/**
+ * 4 radial steel binding straps wrapping cleanly around the cross-section of a wire coil bundle.
+ */
+function createCoilStrapsGeometry(midR: number, bundleHalfWidth: number, bundleHalfHeight: number): THREE.BufferGeometry {
+  const strapLoop = new THREE.TorusGeometry(1, 0.095, 6, 14);
+  const parts: GeometryPart[] = [];
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2;
+    const cx = Math.cos(ang) * midR;
+    const cz = Math.sin(ang) * midR;
+    parts.push({
+      geo: strapLoop,
+      pos: [cx, 0.02, cz],
+      rot: [0, -ang, 0],
+      scale: [bundleHalfWidth, bundleHalfHeight, 0.24],
+    });
+  }
+  const merged = mergeTransformedGeometries(parts);
+  strapLoop.dispose();
+  return merged;
+}
+
 export const GEOS = {
   hdBase: getRoundedBox(2.62, 0.44, 1.66, 0.11, 3),
   hdBody: getRoundedBox(2.44, 1.2, 1.5, 0.18, 3),
@@ -386,6 +536,7 @@ export const GEOS = {
   rlBase: getRoundedBox(3.36, 0.46, 1.72, 0.11, 3),
   rlBody: getRoundedBox(3.2, 1.16, 1.58, 0.18, 3),
   rlBowl: createVibratoryBowlGeometry(),
+  rlCatchPan: createRlCatchPanGeometry(),
   rlConduit: createGooseneckConduitGeometry(),
 
   bellShade: createBellLampShadeGeometry(),
@@ -405,6 +556,10 @@ export const GEOS = {
   wireCoilTorus: new THREE.TorusGeometry(0.46, 0.19, 14, 24),
   hdWireCoilTorus: new THREE.TorusGeometry(0.84, 0.24, 14, 28),
   rawWireCoilTorus: new THREE.TorusGeometry(0.88, 0.27, 14, 26),
+  // Detailed multi-strand wound & stacked wire rod bundles (upright around Y)
+  rawWireCoilBundle: createCoiledWireBundleGeometry(0.64, 0.77, 0.9, 0.048, 4, 0.098, false),
+  rawWireCoilStraps: createCoilStrapsGeometry(0.77, 0.195, 0.235),
+  hdWireCoilBundle: createCoiledWireBundleGeometry(0.6, 0.74, 0.88, 0.046, 6, 0.095, true),
   andonSeg: new THREE.CapsuleGeometry(0.085, 0.06, 6, 12),
   andonCap: new THREE.SphereGeometry(0.095, 12, 10),
 };

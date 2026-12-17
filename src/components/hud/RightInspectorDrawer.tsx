@@ -96,7 +96,9 @@ export function RightInspectorDrawer() {
           {meta?.type === 'heading' ? (
             <div className="stock-card">
               <div className="field-label-row">
-                <span>Stok Bahan Baku (Wire Rod)</span>
+                <span>
+                  Stok Wire Rod ({Number(selectedId.slice(-1)) % 2 === 1 ? 'Grade 45K' : 'Grade 35K'})
+                </span>
                 <span className="mono" style={{ color: 'var(--ink-primary)' }}>
                   {pct}%
                 </span>
@@ -123,7 +125,7 @@ export function RightInspectorDrawer() {
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
-                Unit Thread Rolling tidak menerima pengantaran material melalui Overhead Crane.
+                Unit Thread Rolling menerima hasil output GOOD dari mesin Cold Heading melalui operator Handlift (Non-Crane).
               </div>
             </div>
           )}

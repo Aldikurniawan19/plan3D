@@ -3,6 +3,8 @@ import {
   EyeOff,
   Home,
   LayoutGrid,
+  Lightbulb,
+  LightbulbOff,
   Map as MapIcon,
   Pause,
   Play,
@@ -35,12 +37,14 @@ export function TopBar() {
   const wallMode = usePlantStore((s) => s.wallMode);
   const roofMode = usePlantStore((s) => s.roofMode);
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
+  const lightsOn = usePlantStore((s) => s.lightsOn);
   const autoCrane = usePlantStore((s) => s.autoCrane);
   const isPaused = usePlantStore((s) => s.isPaused);
 
   const cycleWallMode = usePlantStore((s) => s.cycleWallMode);
   const cycleRoofMode = usePlantStore((s) => s.cycleRoofMode);
   const toggleLabels = usePlantStore((s) => s.toggleLabels);
+  const toggleLights = usePlantStore((s) => s.toggleLights);
   const toggleAutoCrane = usePlantStore((s) => s.toggleAutoCrane);
   const togglePause = usePlantStore((s) => s.togglePause);
   const setCleanMode = usePlantStore((s) => s.setCleanMode);
@@ -105,6 +109,16 @@ export function TopBar() {
         </button>
 
         <div className="v-sep" />
+
+        <button
+          className={`btn ${lightsOn ? 'btn-active-amber' : ''}`}
+          type="button"
+          onClick={toggleLights}
+          title="Hidupkan / Matikan Lampu Pabrik (L)"
+        >
+          {lightsOn ? <Lightbulb className="icon" /> : <LightbulbOff className="icon" />}
+          <span className="btn-label">{lightsOn ? 'Lampu: ON' : 'Lampu: OFF'}</span>
+        </button>
 
         <button
           className={`btn ${autoCrane ? 'btn-active-amber' : ''}`}

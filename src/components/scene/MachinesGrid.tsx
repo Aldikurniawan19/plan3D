@@ -100,11 +100,14 @@ export function MachinesGrid() {
               refs.slideBlock.position.x = -0.78 + Math.sin(elapsed * omega * 2.5 + m.phaseOffset) * 0.16;
             }
             if (refs.stockMesh) {
-              refs.stockMesh.rotation.z += omega * 0.14 * dt;
+              refs.stockMesh.rotation.y += omega * 0.14 * dt;
             }
           } else {
             if (refs.rotator) refs.rotator.rotation.y = Math.sin(elapsed * 28 + m.phaseOffset) * 0.045;
-            if (refs.innerGear) refs.innerGear.rotation.x += omega * 2.2 * dt;
+            if (refs.innerGear) refs.innerGear.rotation.z -= omega * 2.2 * dt;
+            if (refs.slideBlock) {
+              refs.slideBlock.position.x = -0.14 + Math.sin(elapsed * omega * 2.6 + m.phaseOffset) * 0.14;
+            }
           }
         }
 
@@ -115,7 +118,7 @@ export function MachinesGrid() {
       }
 
       if (refs?.stockMesh && m.type === 'heading') {
-        refs.stockMesh.scale.z = 0.4 + 0.6 * (m.stock / 100);
+        refs.stockMesh.scale.y = 0.35 + 0.65 * (m.stock / 100);
       }
 
       // Subtle Pixar idle & work animation for each Cold Heading operator
@@ -188,19 +191,17 @@ export function MachinesGrid() {
         )}
       </InstancedStaticGroup>
 
-      {/* 12 Elongated Thread Rolling Stations (2x6 Layout — 9 Instanced Draw Calls Total) */}
+      {/* 12 Elongated Thread Rolling Stations (2x6 Layout — 7 Instanced Draw Calls Total) */}
       <InstancedStaticGroup configs={RL_MACHINES}>
         {(setRef) => (
           <>
             <instancedMesh ref={setRef(0)} args={[rlPrefab.green, MATS.rlGreen, RL_MACHINES.length]} castShadow receiveShadow />
-            <instancedMesh ref={setRef(1)} args={[rlPrefab.castIron, MATS.castIron, RL_MACHINES.length]} castShadow receiveShadow />
-            <instancedMesh ref={setRef(2)} args={[rlPrefab.darkSteel, MATS.darkSteel, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(3)} args={[rlPrefab.chrome, MATS.chromeMetal, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(4)} args={[rlPrefab.white!, MATS.panelWhite, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(5)} args={[rlPrefab.red!, MATS.accentRed, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(6)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(7)} args={[rlPrefab.toteBlue!, MATS.toteBlue, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(8)} args={[rlPrefab.hmiScreen, MATS.hmiBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(1)} args={[rlPrefab.darkSteel, MATS.darkSteel, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(2)} args={[rlPrefab.chrome, MATS.chromeMetal, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(3)} args={[rlPrefab.orange!, MATS.rlFlywheelOrange, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(4)} args={[rlPrefab.coolantBlue!, MATS.coolantBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(5)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[rlPrefab.controlFace!, MATS.rlControlFace, RL_MACHINES.length]} />
           </>
         )}
       </InstancedStaticGroup>

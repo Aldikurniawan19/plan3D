@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PLANT } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
-import { MATS, getRoundedBox } from '../../three/materials';
+import { GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { getHazardStripeTexture } from '../../three/textures';
 
 const SPAN = 42.6;
@@ -23,7 +23,9 @@ export function OverheadCrane() {
   const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
   const [payloadType, setPayloadType] = useState<'heading' | null>(null);
+  const [payloadGrade, setPayloadGrade] = useState<'45K' | '35K'>('45K');
   const prevPayloadRef = useRef<'heading' | null>(null);
+  const activeGradeRef = useRef<'45K' | '35K'>('45K');
 
   const hazardMat = useMemo(
     () =>
@@ -45,7 +47,6 @@ export function OverheadCrane() {
       bumper: getRoundedBox(0.68, 0.36, 0.14, 0.05, 3),
       trolleyFrame: getRoundedBox(1.86, 0.4, 1.64, 0.12, 4),
       hookBlock: getRoundedBox(0.62, 0.46, 0.34, 0.11, 4),
-      coilStrap: getRoundedBox(1.48, 0.08, 0.08, 0.03, 3),
     }),
     []
   );
@@ -79,11 +80,13 @@ export function OverheadCrane() {
           const nextId = crane.queue.shift()!;
           const targetMachine = simRuntime.machines.get(nextId);
           if (targetMachine && targetMachine.type === 'heading') {
+            const isGrade45k = Number(nextId.slice(-1)) % 2 === 1;
+            activeGradeRef.current = isGrade45k ? '45K' : '35K';
             crane.targetMachineId = nextId;
-            crane.pickupPos.set(-13.0, 1.55, -22.8);
+            crane.pickupPos.set(isGrade45k ? -13.0 : 13.0, 1.55, -22.5);
             crane.deliverPos.set(...targetMachine.feederWorldPos);
             crane.phase = 'MOVE_TO_PICKUP';
-            crane.statusText = 'Menuju Ruang Bahan (Wire Rod)';
+            crane.statusText = `Menuju Ruang Bahan (Grade ${activeGradeRef.current})`;
           }
         }
       } else {
@@ -106,7 +109,7 @@ export function OverheadCrane() {
               crane.hookY === crane.travelHookY
             ) {
               crane.phase = 'LOWER_PICKUP';
-              crane.statusText = 'Mengambil Wire Rod...';
+              crane.statusText = `Mengambil Wire Rod ${activeGradeRef.current}...`;
             }
           } else if (crane.phase === 'LOWER_PICKUP') {
             crane.hookY = moveTowards(crane.hookY, 2.0, stepY);
@@ -159,6 +162,7 @@ export function OverheadCrane() {
 
     if (prevPayloadRef.current !== crane.payloadType) {
       prevPayloadRef.current = crane.payloadType;
+      setPayloadGrade(activeGradeRef.current);
       setPayloadType(crane.payloadType);
     }
 
@@ -247,11 +251,16 @@ export function OverheadCrane() {
           </mesh>
 
           {payloadType === 'heading' && (
-            <group position={[0, -0.84, 0]}>
-              <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.wireCoil} castShadow>
-                <torusGeometry args={[0.55, 0.21, 16, 28]} />
-              </mesh>
-              <mesh geometry={geos.coilStrap} material={MATS.darkSteel} />
+            <group position={[0, -0.84, 0]} scale={[0.76, 0.78, 0.76]}>
+              <mesh
+                geometry={GEOS.rawWireCoilBundle}
+                material={payloadGrade === '45K' ? MATS.wireCoil45k : MATS.wireCoil35k}
+                castShadow
+              />
+              <mesh
+                geometry={GEOS.rawWireCoilStraps}
+                material={payloadGrade === '45K' ? MATS.grade45kBand : MATS.grade35kBand}
+              />
             </group>
           )}
         </group>

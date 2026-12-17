@@ -452,3 +452,81 @@ export function getRlStationPadTexture(code: string): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+export function getRlControlPanelTexture(): THREE.CanvasTexture {
+  const key = 'rl-control-panel-pixar';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 384;
+  const ctx = c.getContext('2d')!;
+
+  // Dark bezel border + clean white-silver industrial control faceplate (matching photo)
+  ctx.fillStyle = '#262E3A';
+  ctx.fillRect(0, 0, 512, 384);
+
+  drawRoundedRect(ctx, 16, 16, 480, 352, 24);
+  ctx.fillStyle = '#F3F6FA';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.stroke();
+
+  // Subtle top nameplate bar
+  drawRoundedRect(ctx, 136, 32, 240, 26, 8);
+  ctx.fillStyle = '#1E293B';
+  ctx.fill();
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('THREAD ROLLING CTRL', 256, 46);
+
+  // Iconic 4 x 3 colorful industrial push-button & indicator lamp grid
+  const buttonGrid: string[][] = [
+    ['#DC2626', '#16A34A', '#16A34A', '#0D9488'],
+    ['#0EA5E9', '#16A34A', '#2563EB', '#16A34A'],
+    ['#F59E0B', '#DC2626', '#EF4444', '#DC2626'],
+  ];
+
+  const colXs = [104, 205, 307, 408];
+  const rowYs = [118, 208, 298];
+
+  rowYs.forEach((cy, r) => {
+    colXs.forEach((cx, col) => {
+      // Dark metallic bezel ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, 27, 0, Math.PI * 2);
+      ctx.fillStyle = '#334155';
+      ctx.fill();
+
+      // Chrome collar
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fill();
+
+      // Colored button dome with soft specular highlight
+      const color = buttonGrid[r][col];
+      const grad = ctx.createRadialGradient(cx - 5, cy - 6, 2, cx, cy, 19);
+      grad.addColorStop(0, '#FFFFFF');
+      grad.addColorStop(0.28, color);
+      grad.addColorStop(1, color);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Tiny label strip underneath button
+      drawRoundedRect(ctx, cx - 22, cy + 31, 44, 10, 4);
+      ctx.fillStyle = '#94A3B8';
+      ctx.fill();
+    });
+  });
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

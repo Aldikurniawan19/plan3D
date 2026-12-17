@@ -524,6 +524,16 @@ body,
   color: var(--ink-secondary);
 }
 
+.raw-box-45k {
+  border-left: 3px solid #2563eb;
+  color: #1e3a8a;
+}
+
+.raw-box-35k {
+  border-left: 3px solid #10b981;
+  color: #065f46;
+}
+
 .map-fence-line {
   height: 16px;
   background-color: #facc15;
@@ -536,6 +546,14 @@ body,
   font-weight: 700;
   color: #422006;
   letter-spacing: 0.02em;
+}
+
+.map-cross-aisle {
+  height: 10px;
+  background-color: #cbd5e1;
+  border-top: 2px solid #eab308;
+  border-bottom: 2px solid #eab308;
+  border-radius: 2px;
 }
 
 .map-grid-wrap {

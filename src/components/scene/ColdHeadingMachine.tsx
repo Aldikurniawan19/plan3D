@@ -173,13 +173,12 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         <cylinderGeometry args={[0.24, 0.24, 0.14, 16]} />
       </mesh>
 
-      {/* Dynamic Wire Rod Coil seated on the Green Circular Material/Rolling Stand (local X = -6.6) */}
+      {/* Dynamic Multi-Strand Coiled Wire Rod seated on the Green Circular Material/Rolling Stand (local X = -6.6) */}
       <mesh
         ref={stockMeshRef}
-        position={[-6.6, 0.56, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        geometry={GEOS.hdWireCoilTorus}
-        material={MATS.wireCoil}
+        position={[-6.6, 0.21, 0]}
+        geometry={GEOS.hdWireCoilBundle}
+        material={Number(id.slice(-1)) % 2 === 1 ? MATS.wireCoil45k : MATS.wireCoil35k}
         castShadow
       />
 

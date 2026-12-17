@@ -1,10 +1,43 @@
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
+import * as THREE from 'three';
+import { usePlantStore } from '../../store/usePlantStore';
 
 const NIGHT_BG = '#0E172A';
+const AISLE_LIGHT_Z = [-22, -4, 11] as const;
 
 export function LightingAndEffects() {
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const keyDirRef = useRef<THREE.DirectionalLight>(null);
+  const fillDirRef = useRef<THREE.DirectionalLight>(null);
+  const aisleLightsRef = useRef<(THREE.PointLight | null)[]>([]);
+  const lightLevelRef = useRef(1);
+
+  useFrame((state, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const target = usePlantStore.getState().lightsOn ? 1 : 0;
+    const prev = lightLevelRef.current;
+    const next = prev + (target - prev) * Math.min(1, dt * 7);
+    const lvl = Math.abs(target - next) < 0.002 ? target : next;
+    lightLevelRef.current = lvl;
+
+    if (ambientRef.current) ambientRef.current.intensity = THREE.MathUtils.lerp(0.07, 0.3, lvl);
+    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(0.14, 0.42, lvl);
+    if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, 0.55, lvl);
+    if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, 0.48, lvl);
+
+    for (let i = 0; i < aisleLightsRef.current.length; i++) {
+      const pl = aisleLightsRef.current[i];
+      if (pl) pl.intensity = 55 * lvl;
+    }
+
+    state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, 1.0, lvl);
+  });
+
   return (
     <>
       <color attach="background" args={[NIGHT_BG]} />
@@ -56,11 +89,12 @@ export function LightingAndEffects() {
         </group>
       </Environment>
 
-      {/* Night-shift moonlight key, cool sky fill & warm aisle lighting */}
-      <ambientLight intensity={0.3} color="#FFFBF5" />
-      <hemisphereLight args={['#25446E', '#111827', 0.42]} position={[0, 30, 0]} />
+      {/* Night-shift moonlight key, cool sky fill & switchable warm high-bay aisle lighting */}
+      <ambientLight ref={ambientRef} intensity={0.3} color="#FFFBF5" />
+      <hemisphereLight ref={hemiRef} args={['#25446E', '#111827', 0.42]} position={[0, 30, 0]} />
 
       <directionalLight
+        ref={keyDirRef}
         position={[22, 36, 22]}
         intensity={0.55}
         color="#9BC2FF"
@@ -77,12 +111,15 @@ export function LightingAndEffects() {
         shadow-radius={3}
       />
 
-      <directionalLight position={[-24, 20, -20]} intensity={0.48} color="#CFE4FF" />
+      <directionalLight ref={fillDirRef} position={[-24, 20, -20]} intensity={0.48} color="#CFE4FF" />
 
-      {/* Warm high-bay aisle fill lights */}
-      {[-22, -4, 11].map((lz) => (
+      {/* Switchable warm high-bay aisle fill lights */}
+      {AISLE_LIGHT_Z.map((lz, idx) => (
         <pointLight
           key={`aisle-light-${lz}`}
+          ref={(el) => {
+            aisleLightsRef.current[idx] = el;
+          }}
           position={[0, 7.4, lz]}
           intensity={55}
           distance={32}

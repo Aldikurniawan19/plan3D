@@ -79,6 +79,7 @@ interface PlantUIState {
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
+  lightsOn: boolean;
   autoCrane: boolean;
   isPaused: boolean;
   followCrane: boolean;
@@ -106,6 +107,7 @@ interface PlantUIState {
   cycleWallMode: () => void;
   cycleRoofMode: () => void;
   toggleLabels: () => void;
+  toggleLights: () => void;
   toggleAutoCrane: () => void;
   togglePause: () => void;
   setCleanMode: (val: boolean) => void;
@@ -153,6 +155,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
+  lightsOn: true,
   autoCrane: true,
   isPaused: false,
   followCrane: false,
@@ -224,6 +227,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   },
 
   toggleLabels: () => set((s) => ({ labelsVisible: !s.labelsVisible })),
+  toggleLights: () => set((s) => ({ lightsOn: !s.lightsOn })),
   toggleAutoCrane: () => set((s) => ({ autoCrane: !s.autoCrane })),
   togglePause: () => set((s) => ({ isPaused: !s.isPaused })),
   setCleanMode: (val) => set({ cleanMode: val }),

@@ -14,6 +14,16 @@ const PROD_LEN = PLANT.maxZ - PLANT.fenceZ; // 38.5
 const RAW_LEN = PLANT.fenceZ - PLANT.minZ; // 13.5
 const MID_Z = (PLANT.minZ + PLANT.maxZ) / 2; // -4
 
+// East-West cross-road along the South side of the yellow fence (T-junction)
+const CROSS_Z = -15.15;
+const CROSS_W = 2.1;
+const MAIN_AISLE_W = 4.4;
+const AISLE_SOUTH_Z = PLANT.maxZ - 0.75; // 21.25
+const CROSS_NORTH_Z = CROSS_Z - CROSS_W / 2; // -16.20
+const CROSS_SOUTH_Z = CROSS_Z + CROSS_W / 2; // -14.10
+const SIDE_EDGE_X = PLANT.maxX - 0.2; // 21.80
+const LINE_THICK = 0.18;
+
 const TRUSS_Z_POSITIONS = (() => {
   const arr: number[] = [];
   for (let z = PLANT.minZ + 1; z <= PLANT.maxZ - 1; z += 8.4) {
@@ -27,6 +37,8 @@ const HIGHBAY_COORDS: [number, number][] = TRUSS_Z_POSITIONS.flatMap((z) =>
 );
 
 const _lookVec = new THREE.Vector3();
+const BULB_ON_COLOR = new THREE.Color(0xfff8e7);
+const BULB_OFF_COLOR = new THREE.Color(0x475569);
 
 interface WallEntry {
   key: 'west' | 'east' | 'north' | 'south';
@@ -48,6 +60,7 @@ export const BuildingShell = memo(function BuildingShell() {
 
   const bulbsInstRef = useRef<THREE.InstancedMesh>(null);
   const poolsInstRef = useRef<THREE.InstancedMesh>(null);
+  const lightLevelRef = useRef(1);
 
   const wallMats = useMemo(() => {
     const mk = (color: number, metalness = 0.12, roughness = 0.58, bump = true) =>
@@ -68,6 +81,8 @@ export const BuildingShell = memo(function BuildingShell() {
       south: mk(0xd8e0ec),
       northDoor: mk(0x475569, 0.32, 0.48, true),
       southDoor: mk(0x3b4859, 0.32, 0.48, true),
+      westDoor: mk(0x3b4859, 0.32, 0.48, true),
+      eastDoor: mk(0x3b4859, 0.32, 0.48, true),
       clerestory: new THREE.MeshStandardMaterial({
         color: 0xe0f2fe,
         emissive: 0x93c5fd,
@@ -81,8 +96,8 @@ export const BuildingShell = memo(function BuildingShell() {
   }, []);
 
   const wallStatesRef = useRef<WallEntry[]>([
-    { key: 'west', label: 'Barat', opacity: 1, groupRef: westGroupRef, mats: [wallMats.west] },
-    { key: 'east', label: 'Timur', opacity: 1, groupRef: eastGroupRef, mats: [wallMats.east] },
+    { key: 'west', label: 'Barat', opacity: 1, groupRef: westGroupRef, mats: [wallMats.west, wallMats.westDoor] },
+    { key: 'east', label: 'Timur', opacity: 1, groupRef: eastGroupRef, mats: [wallMats.east, wallMats.eastDoor] },
     { key: 'north', label: 'Utara', opacity: 1, groupRef: northGroupRef, mats: [wallMats.north, wallMats.northDoor] },
     { key: 'south', label: 'Selatan', opacity: 1, groupRef: southGroupRef, mats: [wallMats.south, wallMats.southDoor] },
   ]);
@@ -90,20 +105,20 @@ export const BuildingShell = memo(function BuildingShell() {
   const floorDecals = useMemo(
     () => [
       {
-        title: 'ZONA WIRE ROD (KAWAT BAJA)',
+        title: 'WIRE ROD GRADE 45K',
         x: -12.0,
         z: -19.0,
         w: 12,
         h: 2.3,
-        tex: getFloorDecalTexture('ZONA WIRE ROD (KAWAT BAJA)', 'Suplai Cold Heading', '#1E293B', '#F8FAFC'),
+        tex: getFloorDecalTexture('WIRE ROD — GRADE 45K', 'Bahan Baku Cold Heading (Kiri)', '#1E3A8A', '#F8FAFC'),
       },
       {
-        title: 'ZONA BLANK BAUT',
+        title: 'WIRE ROD GRADE 35K',
         x: 12.0,
         z: -19.0,
         w: 12,
         h: 2.3,
-        tex: getFloorDecalTexture('ZONA BLANK BAUT', 'Suplai Thread Rolling', '#1E3A8A', '#F8FAFC'),
+        tex: getFloorDecalTexture('WIRE ROD — GRADE 35K', 'Bahan Baku Cold Heading (Kanan)', '#0F766E', '#F8FAFC'),
       },
       {
         title: 'AREA COLD HEADING',
@@ -177,10 +192,27 @@ export const BuildingShell = memo(function BuildingShell() {
     const purlin = getRoundedBox(0.18, 0.18, DEPTH, 0.05, 2);
     const ridgeCap = getRoundedBox(0.92, 0.32, DEPTH + 0.8, 0.12, 3);
     const doorHeader = getRoundedBox(6.6, 0.28, 0.2, 0.06, 2);
+    const sideDoorHeader = getRoundedBox(0.22, 0.26, 2.72, 0.06, 2);
     const bollardGeo = new THREE.CapsuleGeometry(0.14, 0.85, 6, 12);
-    const dashGeo = new THREE.PlaneGeometry(0.12, 1.35);
-    const zebraGeo = new THREE.PlaneGeometry(0.36, 1.4);
-    const lineGeo = new THREE.PlaneGeometry(0.18, DEPTH - 1.5);
+    const sideBollardGeo = new THREE.CapsuleGeometry(0.1, 0.78, 6, 10);
+
+    // T-junction road geometries (Production zone only: main N-S aisle + E-W cross-road at fence)
+    const mainRoadLen = AISLE_SOUTH_Z - CROSS_NORTH_Z;
+    const mainRoadCenterZ = (AISLE_SOUTH_Z + CROSS_NORTH_Z) / 2;
+    const wingRoadLen = SIDE_EDGE_X - MAIN_AISLE_W / 2;
+    const wingRoadCenterX = (SIDE_EDGE_X + MAIN_AISLE_W / 2) / 2;
+
+    const mainRoadGeo = new THREE.PlaneGeometry(MAIN_AISLE_W, mainRoadLen);
+    const wingRoadGeo = new THREE.PlaneGeometry(wingRoadLen, CROSS_W);
+
+    // Seamless non-overlapping yellow side edge lines around T-junction
+    const northLineGeo = new THREE.PlaneGeometry(SIDE_EDGE_X * 2, LINE_THICK);
+    const wingSouthLineGeo = new THREE.PlaneGeometry(wingRoadLen, LINE_THICK);
+    const vertLineStartZ = CROSS_SOUTH_Z + LINE_THICK;
+    const vertLineLen = AISLE_SOUTH_Z - vertLineStartZ;
+    const vertLineCenterZ = (AISLE_SOUTH_Z + vertLineStartZ) / 2;
+    const vertLineGeo = new THREE.PlaneGeometry(LINE_THICK, vertLineLen);
+
     const roofSlopeGeo = new THREE.PlaneGeometry(slopeLen + 0.8, DEPTH + 0.8);
     const skylightGeo = new THREE.PlaneGeometry(2.2, DEPTH - 3);
 
@@ -230,22 +262,16 @@ export const BuildingShell = memo(function BuildingShell() {
     }
     roofSteelBlueParts.push({ geo: ridgeCap, pos: [0, ridgeY + 0.26, MID_Z] });
 
-    // Floor markings
-    const whiteMarkParts: GeometryPart[] = [];
-    for (let i = 0; i < 16; i++) {
-      whiteMarkParts.push({ geo: dashGeo, pos: [0, 0.013, PLANT.minZ + 2.4 + i * 3.1], rot: [-Math.PI / 2, 0, 0] });
-    }
-    for (const zCross of [-14.2, 18.5]) {
-      for (let i = -3; i <= 3; i++) {
-        whiteMarkParts.push({ geo: zebraGeo, pos: [i * 0.62, 0.014, zCross], rot: [-Math.PI / 2, 0, 0] });
-      }
-    }
-
     const hazardParts: GeometryPart[] = [
       { geo: bollardGeo, pos: [-3.45, 0.55, PLANT.minZ + 0.7] },
       { geo: bollardGeo, pos: [3.45, 0.55, PLANT.minZ + 0.7] },
       { geo: bollardGeo, pos: [-3.45, 0.55, PLANT.maxZ - 0.7] },
       { geo: bollardGeo, pos: [3.45, 0.55, PLANT.maxZ - 0.7] },
+      // Safety bollards flanking West & East cross-road doors
+      { geo: sideBollardGeo, pos: [PLANT.minX + 0.65, 0.49, CROSS_Z - 1.13] },
+      { geo: sideBollardGeo, pos: [PLANT.minX + 0.65, 0.49, CROSS_Z + 1.13] },
+      { geo: sideBollardGeo, pos: [PLANT.maxX - 0.65, 0.49, CROSS_Z - 1.13] },
+      { geo: sideBollardGeo, pos: [PLANT.maxX - 0.65, 0.49, CROSS_Z + 1.13] },
     ];
 
     const out = {
@@ -276,20 +302,34 @@ export const BuildingShell = memo(function BuildingShell() {
           rot: [Math.PI / 2, -slopeAngle, 0],
         },
       ]),
-      whiteMarks: mergeTransformedGeometries(whiteMarkParts),
+      aisleRoad: mergeTransformedGeometries([
+        { geo: mainRoadGeo, pos: [0, 0.008, mainRoadCenterZ], rot: [-Math.PI / 2, 0, 0] },
+        { geo: wingRoadGeo, pos: [-wingRoadCenterX, 0.008, CROSS_Z], rot: [-Math.PI / 2, 0, 0] },
+        { geo: wingRoadGeo, pos: [wingRoadCenterX, 0.008, CROSS_Z], rot: [-Math.PI / 2, 0, 0] },
+      ]),
       yellowLines: mergeTransformedGeometries([
-        { geo: lineGeo, pos: [-2.25, 0.012, MID_Z], rot: [-Math.PI / 2, 0, 0] },
-        { geo: lineGeo, pos: [2.25, 0.012, MID_Z], rot: [-Math.PI / 2, 0, 0] },
+        // Full North edge line along the yellow fence
+        { geo: northLineGeo, pos: [0, 0.012, CROSS_NORTH_Z - LINE_THICK / 2], rot: [-Math.PI / 2, 0, 0] },
+        // South edge lines of left & right cross-road wings
+        { geo: wingSouthLineGeo, pos: [-wingRoadCenterX, 0.012, CROSS_SOUTH_Z + LINE_THICK / 2], rot: [-Math.PI / 2, 0, 0] },
+        { geo: wingSouthLineGeo, pos: [wingRoadCenterX, 0.012, CROSS_SOUTH_Z + LINE_THICK / 2], rot: [-Math.PI / 2, 0, 0] },
+        // Left & right edge lines of main production aisle
+        { geo: vertLineGeo, pos: [-(MAIN_AISLE_W / 2 + LINE_THICK / 2), 0.012, vertLineCenterZ], rot: [-Math.PI / 2, 0, 0] },
+        { geo: vertLineGeo, pos: [MAIN_AISLE_W / 2 + LINE_THICK / 2, 0.012, vertLineCenterZ], rot: [-Math.PI / 2, 0, 0] },
       ]),
       bollards: mergeTransformedGeometries(hazardParts),
       doorHeader,
+      sideDoorHeader,
     };
 
     railGeo.dispose();
     bollardGeo.dispose();
-    dashGeo.dispose();
-    zebraGeo.dispose();
-    lineGeo.dispose();
+    sideBollardGeo.dispose();
+    mainRoadGeo.dispose();
+    wingRoadGeo.dispose();
+    northLineGeo.dispose();
+    wingSouthLineGeo.dispose();
+    vertLineGeo.dispose();
     roofSlopeGeo.dispose();
     skylightGeo.dispose();
 
@@ -387,6 +427,18 @@ export const BuildingShell = memo(function BuildingShell() {
         roofGroupRef.current.visible = !(cy > 9.4 || downwardness > 0.62);
       }
     }
+
+    // Smoothly switch all 21 ceiling high-bay bulbs & floor light pools on/off
+    const lightTarget = store.lightsOn ? 1 : 0;
+    const nextLvl = lightLevelRef.current + (lightTarget - lightLevelRef.current) * Math.min(1, dt * 7);
+    const lvl = Math.abs(lightTarget - nextLvl) < 0.002 ? lightTarget : nextLvl;
+    lightLevelRef.current = lvl;
+    highBayBulbMat.emissiveIntensity = 4.2 * lvl;
+    highBayBulbMat.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
+    lightPoolMat.opacity = 0.56 * lvl;
+    if (poolsInstRef.current) {
+      poolsInstRef.current.visible = lvl > 0.015;
+    }
   });
 
   return (
@@ -411,12 +463,9 @@ export const BuildingShell = memo(function BuildingShell() {
         <boxGeometry args={[WIDTH, 0.1, RAW_LEN]} />
       </mesh>
 
-      {/* Central Logistics Aisle & Merged Markings */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, MID_Z]} material={MATS.aisleGrey} receiveShadow>
-        <planeGeometry args={[4.4, DEPTH - 1.5]} />
-      </mesh>
+      {/* Production T-Junction Logistics Road & Yellow Side Edge Lines Only */}
+      <mesh geometry={merged.aisleRoad} material={MATS.aisleGrey} receiveShadow />
       <mesh geometry={merged.yellowLines} material={MATS.safetyYellow} />
-      <mesh geometry={merged.whiteMarks} material={MATS.panelWhite} />
 
       {/* Merged Concrete Curbs, Columns, Runway & Bollards */}
       <mesh geometry={merged.curbs} material={MATS.curbConcrete} receiveShadow />
@@ -433,6 +482,15 @@ export const BuildingShell = memo(function BuildingShell() {
         <mesh position={[PLANT.minX, PLANT.wallH - 0.6, MID_Z]} material={wallMats.clerestory}>
           <boxGeometry args={[0.14, 1.15, DEPTH - 1]} />
         </mesh>
+        {/* West End Cross-Road Industrial Door */}
+        <mesh position={[PLANT.minX + 0.06, 1.9 + PLANT.curbH, CROSS_Z]} material={wallMats.westDoor}>
+          <boxGeometry args={[0.32, 3.8, 2.45]} />
+        </mesh>
+        <mesh
+          position={[PLANT.minX + 0.18, 3.96 + PLANT.curbH, CROSS_Z]}
+          geometry={merged.sideDoorHeader}
+          material={hazardMat}
+        />
       </group>
 
       <group ref={eastGroupRef}>
@@ -442,6 +500,15 @@ export const BuildingShell = memo(function BuildingShell() {
         <mesh position={[PLANT.maxX, PLANT.wallH - 0.6, MID_Z]} material={wallMats.clerestory}>
           <boxGeometry args={[0.14, 1.15, DEPTH - 1]} />
         </mesh>
+        {/* East End Cross-Road Industrial Door */}
+        <mesh position={[PLANT.maxX - 0.06, 1.9 + PLANT.curbH, CROSS_Z]} material={wallMats.eastDoor}>
+          <boxGeometry args={[0.32, 3.8, 2.45]} />
+        </mesh>
+        <mesh
+          position={[PLANT.maxX - 0.18, 3.96 + PLANT.curbH, CROSS_Z]}
+          geometry={merged.sideDoorHeader}
+          material={hazardMat}
+        />
       </group>
 
       <group ref={northGroupRef}>
