@@ -493,6 +493,59 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
   pushYellowFloorFrame(yellowParts, 2.65, 0, 1.38, 1.38, 0.085);
   pushYellowFloorFrame(yellowParts, -2.65, 0, 1.32, 1.32, 0.085);
 
+  // --- Industrial Operator Loading Platform Stairs on North Side of Hopper (x: 1.14..2.50, z: -1.50..-0.82) ---
+  const stairDeck = getRoundedBox(0.72, 0.06, 0.68, 0.02, 2);
+  const stairDeckRimX = getRoundedBox(0.74, 0.066, 0.045, 0.014, 2);
+  const stairDeckRimZ = getRoundedBox(0.045, 0.066, 0.68, 0.014, 2);
+  const stairStep = getRoundedBox(0.28, 0.05, 0.64, 0.015, 2);
+  const stairStepNose = getRoundedBox(0.04, 0.054, 0.64, 0.012, 2);
+  const stairLegTall = getRoundedBox(0.062, 0.66, 0.062, 0.018, 2);
+  const stairLegShort = getRoundedBox(0.062, 0.22, 0.062, 0.018, 2);
+  const stairFootPad = getRoundedBox(0.11, 0.024, 0.11, 0.008, 1);
+  const stairStringer = getRoundedBox(0.86, 0.07, 0.042, 0.015, 2);
+  const railPostVert = new THREE.CylinderGeometry(0.022, 0.022, 0.9, 10);
+  const railPostLow = new THREE.CylinderGeometry(0.022, 0.022, 0.72, 10);
+  const railBarTopX = new THREE.CylinderGeometry(0.022, 0.022, 0.68, 10);
+  const railBarTopZ = new THREE.CylinderGeometry(0.022, 0.022, 0.68, 10);
+  const railSlopeBar = new THREE.CylinderGeometry(0.022, 0.022, 0.92, 10);
+  const railCornerBall = new THREE.SphereGeometry(0.028, 8, 6);
+
+  const stZ = -1.16;
+  const stZNorth = -1.48;
+  const stZSouth = -0.84;
+
+  // Yellow safety trim on top platform + step noses + tubular safety handrails
+  yellowParts.push(
+    { geo: stairDeckRimX, pos: [1.48, 0.66, stZNorth] },
+    { geo: stairDeckRimX, pos: [1.48, 0.66, stZSouth] },
+    { geo: stairDeckRimZ, pos: [1.14, 0.66, stZ] },
+    { geo: stairStepNose, pos: [2.15, 0.44, stZ] },
+    { geo: stairStepNose, pos: [2.41, 0.22, stZ] },
+    // Back (North) & West safety guardrail posts around top platform (y = 0.66 .. 1.56)
+    { geo: railPostVert, pos: [1.15, 1.11, stZNorth] },
+    { geo: railPostVert, pos: [1.81, 1.11, stZNorth] },
+    { geo: railPostVert, pos: [1.15, 1.11, stZSouth] },
+    { geo: railPostVert, pos: [1.81, 1.11, stZSouth] },
+    // Lower stair entry posts (at East bottom step)
+    { geo: railPostLow, pos: [2.44, 0.56, stZNorth] },
+    { geo: railPostLow, pos: [2.44, 0.56, stZSouth] },
+    // Top & mid horizontal guard rails (North back & West side; South side stays open toward hopper!)
+    { geo: railBarTopX, pos: [1.48, 1.56, stZNorth], rot: [0, 0, Math.PI / 2] },
+    { geo: railBarTopX, pos: [1.48, 1.14, stZNorth], rot: [0, 0, Math.PI / 2] },
+    { geo: railBarTopZ, pos: [1.15, 1.56, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: railBarTopZ, pos: [1.15, 1.14, stZ], rot: [Math.PI / 2, 0, 0] },
+    // Sloped stair handrails descending from top platform (1.81, 1.56) to bottom step (2.44, 0.92)
+    { geo: railSlopeBar, pos: [2.125, 1.24, stZNorth], rot: [0, 0, 0.78] },
+    { geo: railSlopeBar, pos: [2.125, 1.24, stZSouth], rot: [0, 0, 0.78] },
+    // Smooth rounded handrail corner joints
+    { geo: railCornerBall, pos: [1.15, 1.56, stZNorth] },
+    { geo: railCornerBall, pos: [1.81, 1.56, stZNorth] },
+    { geo: railCornerBall, pos: [1.15, 1.56, stZSouth] },
+    { geo: railCornerBall, pos: [1.81, 1.56, stZSouth] },
+    { geo: railCornerBall, pos: [2.44, 0.92, stZNorth] },
+    { geo: railCornerBall, pos: [2.44, 0.92, stZSouth] }
+  );
+
   const greenParts: GeometryPart[] = [
     { geo: mainPedestal, pos: [-0.22, 0.54, 0] },
     // 4 flared floor mounting lugs
@@ -550,6 +603,24 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
     { geo: hopperStand, pos: [2.65, 0.14, 0] },
     { geo: outBoxRim, pos: [-2.65, 0.53, 0] },
     { geo: GEOS.andonCap, pos: [0.28, 3.06, -0.78] },
+    // Operator Loading Platform Stairs structure (anti-slip deck, 2 ascending steps, stringers, legs & feet)
+    { geo: stairDeck, pos: [1.48, 0.66, stZ] },
+    { geo: stairStep, pos: [2.01, 0.44, stZ] },
+    { geo: stairStep, pos: [2.27, 0.22, stZ] },
+    { geo: stairStringer, pos: [2.12, 0.36, stZNorth], rot: [0, 0, -0.76] },
+    { geo: stairStringer, pos: [2.12, 0.36, stZSouth], rot: [0, 0, -0.76] },
+    { geo: stairLegTall, pos: [1.15, 0.33, stZNorth] },
+    { geo: stairLegTall, pos: [1.15, 0.33, stZSouth] },
+    { geo: stairLegTall, pos: [1.81, 0.33, stZNorth] },
+    { geo: stairLegTall, pos: [1.81, 0.33, stZSouth] },
+    { geo: stairLegShort, pos: [2.44, 0.11, stZNorth] },
+    { geo: stairLegShort, pos: [2.44, 0.11, stZSouth] },
+    { geo: stairFootPad, pos: [1.15, 0.012, stZNorth] },
+    { geo: stairFootPad, pos: [1.15, 0.012, stZSouth] },
+    { geo: stairFootPad, pos: [1.81, 0.012, stZNorth] },
+    { geo: stairFootPad, pos: [1.81, 0.012, stZSouth] },
+    { geo: stairFootPad, pos: [2.44, 0.012, stZNorth] },
+    { geo: stairFootPad, pos: [2.44, 0.012, stZSouth] },
   ];
 
   // Precision ribbed serrations on stationary flat-die face (facing -Z toward rolling channel)
@@ -638,6 +709,12 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
   andonPole.dispose();
   anchorBolt.dispose();
   oilGauge.dispose();
+  railPostVert.dispose();
+  railPostLow.dispose();
+  railBarTopX.dispose();
+  railBarTopZ.dispose();
+  railSlopeBar.dispose();
+  railCornerBall.dispose();
   dummyTiny.dispose();
 
   return cachedRL;

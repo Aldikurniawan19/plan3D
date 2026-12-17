@@ -232,6 +232,88 @@ export function MachinesGrid() {
         refs.rollingProcess.hotspotRing.scale.set(hs, hs, 1);
       }
 
+      // Animate Pixar Rolling Operator standing on loading platform pouring blank bolts into vibratory hopper
+      if (refs?.rollingOperator) {
+        const ro = refs.rollingOperator;
+        const t = elapsed + m.phaseOffset;
+
+        if (m.status === 'running') {
+          const u = (elapsed * 0.21 * slowMul + (m.phaseOffset * 0.37)) % 1;
+          let liftFrac = 0;
+          let pourFrac = 0;
+
+          if (u < 0.24) {
+            // Smoothly raise bolt bucket up above hopper rim
+            const k = u / 0.24;
+            liftFrac = k * k * (3 - 2 * k);
+          } else if (u < 0.62) {
+            // Hold elevated & smoothly tip bucket forward to pour blank bolts into hopper
+            liftFrac = 1;
+            const k = (u - 0.24) / 0.38;
+            pourFrac = Math.sin(k * Math.PI);
+          } else if (u < 0.84) {
+            // Smoothly lower bucket back down
+            const k = 1 - (u - 0.62) / 0.22;
+            liftFrac = k * k * (3 - 2 * k);
+          }
+
+          const pourShake = pourFrac > 0.25 ? Math.sin(elapsed * 20 * slowMul + m.phaseOffset) * 0.045 * pourFrac : 0;
+
+          if (ro.torso) {
+            ro.torso.position.y = 0.8 + Math.sin(t * 2.2) * 0.01;
+            ro.torso.rotation.x = 0.06 + liftFrac * 0.2;
+          }
+          if (ro.armsGroup) {
+            ro.armsGroup.rotation.x = -0.14 - liftFrac * 0.56 + pourShake;
+          }
+          if (ro.bucketPivot) {
+            ro.bucketPivot.rotation.x = 0.08 + pourFrac * 0.96 + pourShake * 1.4;
+          }
+          if (ro.head) {
+            ro.head.rotation.x = 0.22 + liftFrac * 0.14;
+            ro.head.rotation.y = liftFrac < 0.15 ? Math.sin(t * 1.1) * 0.28 : Math.sin(t * 1.6) * 0.06;
+          }
+
+          // Animate 4 tumbling blank bolts falling from tilted bucket lip into stainless vibratory hopper
+          const isPouring = pourFrac > 0.32;
+          for (let pb = 0; pb < ro.pourBolts.length; pb++) {
+            const bolt = ro.pourBolts[pb];
+            if (!bolt) continue;
+            bolt.visible = isPouring;
+            if (isPouring) {
+              const bt = (elapsed * 2.4 * slowMul + m.phaseOffset + pb * 0.25) % 1;
+              const sideSpread = (pb - 1.5) * 0.04;
+              bolt.position.set(
+                sideSpread * (0.6 + bt * 0.8),
+                1.53 + bt * 0.04 - bt * bt * 0.42,
+                0.66 + bt * 0.3
+              );
+              bolt.rotation.set(bt * 6.5 + pb, bt * 4.2, pb * 0.8);
+            }
+          }
+        } else {
+          // Standby / Maint: operator stands calmly on loading platform checking hopper
+          if (ro.torso) {
+            ro.torso.position.y = 0.8 + Math.sin(t * 1.7) * 0.008;
+            ro.torso.rotation.x = 0.08 + Math.sin(t * 0.9) * 0.025;
+          }
+          if (ro.armsGroup) {
+            ro.armsGroup.rotation.x = -0.12 + Math.sin(t * 1.2) * 0.03;
+          }
+          if (ro.bucketPivot) {
+            ro.bucketPivot.rotation.x = 0.05;
+          }
+          if (ro.head) {
+            ro.head.rotation.x = 0.24 + Math.sin(t * 1.2) * 0.05;
+            ro.head.rotation.y = Math.sin(t * 0.85) * 0.22;
+          }
+          for (let pb = 0; pb < ro.pourBolts.length; pb++) {
+            const bolt = ro.pourBolts[pb];
+            if (bolt) bolt.visible = false;
+          }
+        }
+      }
+
       if (refs?.stockMesh && m.type === 'heading') {
         refs.stockMesh.scale.y = 0.35 + 0.65 * (m.stock / 100);
       }

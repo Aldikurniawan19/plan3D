@@ -264,8 +264,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
     if (subFocus === 'hopper') {
       simRuntime.cameraControlBridge.moveTo?.(
-        [m.x + 1.05, 2.55, m.z + 2.15],
-        [m.x + 1.08, 1.82, m.z - 0.04],
+        [m.x + 2.95, 2.75, m.z + 1.95],
+        [m.x + 1.42, 1.82, m.z - 0.52],
         0.65
       );
     } else if (subFocus === 'chute') {

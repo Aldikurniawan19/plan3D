@@ -7,6 +7,7 @@ import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { getBadgeTexture, getRlStationPadTexture } from '../../three/textures';
 import type { MachineAnimRefs } from './ColdHeadingMachine';
+import { RollingOperator } from './RollingOperator';
 
 interface Props {
   config: MachineConfig;
@@ -196,6 +197,13 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
   const oilPoolRef = useRef<THREE.Mesh>(null);
   const hotspotRingRef = useRef<THREE.Mesh>(null);
 
+  // Rolling Hopper-Loading Operator Refs (standing on North loading stairs platform)
+  const rlOpTorsoRef = useRef<THREE.Group>(null);
+  const rlOpHeadRef = useRef<THREE.Group>(null);
+  const rlOpArmsRef = useRef<THREE.Group>(null);
+  const rlOpBucketRef = useRef<THREE.Group>(null);
+  const rlOpPourBoltsRef = useRef<(THREE.Object3D | null)[]>([null, null, null, null]);
+
   const badgeTex = useMemo(() => getBadgeTexture(id, '#60A5FA'), [id]);
   const stationPadTex = useMemo(() => getRlStationPadTexture(id), [id]);
 
@@ -220,6 +228,13 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
       doorPivot: doorPivotRef.current,
       stockMesh: stockMeshRef.current,
       ring: ringRef.current,
+      rollingOperator: {
+        torso: rlOpTorsoRef.current,
+        head: rlOpHeadRef.current,
+        armsGroup: rlOpArmsRef.current,
+        bucketPivot: rlOpBucketRef.current,
+        pourBolts: rlOpPourBoltsRef.current,
+      },
       rollingProcess: {
         feedBolts: feedBoltsRef.current,
         rollingBlank: rollingBlankRef.current,
@@ -401,6 +416,16 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
 
       {/* Input Blank Baut Blue Tote (+X side) */}
       <mesh ref={stockMeshRef} position={[2.65, 0.62, 0]} geometry={geos.blankTote} material={MATS.toteBlue} castShadow />
+
+      {/* Pixar Rolling Operator standing atop the North Loading Stairs pouring blank bolts into hopper */}
+      <RollingOperator
+        position={[1.48, 0.69, -1.16]}
+        torsoRef={rlOpTorsoRef}
+        headRef={rlOpHeadRef}
+        armsGroupRef={rlOpArmsRef}
+        bucketPivotRef={rlOpBucketRef}
+        pourBoltsRef={rlOpPourBoltsRef}
+      />
 
       {/* Top-Facing Rounded Code Badge (RL-11 .. RL-26) */}
       {labelsVisible && (

@@ -7,6 +7,7 @@ import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { mergeTransformedGeometries } from '../../three/geometryUtils';
 import { getBadgeTexture, getHdStationPadTexture } from '../../three/textures';
 import { HeadingOperator, OperatorAnimRefs, OperatorPose } from './HeadingOperator';
+import type { RollingOperatorAnimRefs } from './RollingOperator';
 
 export interface RollingProcessAnimRefs {
   feedBolts: (THREE.Object3D | null)[];
@@ -28,6 +29,7 @@ export interface MachineAnimRefs {
   stockMesh: THREE.Object3D | null;
   ring: THREE.Object3D | null;
   operator?: OperatorAnimRefs;
+  rollingOperator?: RollingOperatorAnimRefs;
   rollingProcess?: RollingProcessAnimRefs;
 }
 
