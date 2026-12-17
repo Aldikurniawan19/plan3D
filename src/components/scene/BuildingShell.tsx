@@ -111,7 +111,7 @@ export const BuildingShell = memo(function BuildingShell() {
         z: 20.0,
         w: 14,
         h: 2.4,
-        tex: getFloorDecalTexture('AREA COLD HEADING (HD-11 s/d HD-36)', '18 Unit Mesin Tengfeng', '#15803D', '#FFFFFF'),
+        tex: getFloorDecalTexture('AREA COLD HEADING (HD-1 s/d HD-6)', '6 Unit Memanjang (1×6)', '#15803D', '#FFFFFF'),
       },
       {
         title: 'AREA THREAD ROLLING',
@@ -119,7 +119,7 @@ export const BuildingShell = memo(function BuildingShell() {
         z: 20.0,
         w: 14,
         h: 2.4,
-        tex: getFloorDecalTexture('AREA THREAD ROLLING (RL-41 s/d RL-66)', '18 Unit Vibratory Bowl', '#0F766E', '#FFFFFF'),
+        tex: getFloorDecalTexture('AREA THREAD ROLLING (RL-11 s/d RL-26)', '12 Unit Memanjang (2×6)', '#0F766E', '#FFFFFF'),
       },
     ],
     []

@@ -9,6 +9,7 @@ import {
   Warehouse,
 } from 'lucide-react';
 import shtsLogo from '../../assets/shts-logo.webp';
+import { INITIAL_MACHINES } from '../../constants/plantConfig';
 import { usePlantStore } from '../../store/usePlantStore';
 
 const WALL_LABELS = {
@@ -65,7 +66,9 @@ export function TopBar() {
         <div className="telemetry-row">
           <span className="t-item">
             <span className="dot dot-green" />
-            <span className="mono">Aktif {activeCount}/36</span>
+            <span className="mono">
+              Aktif {activeCount}/{INITIAL_MACHINES.length}
+            </span>
           </span>
           <span className="t-item">
             <span className="mono">Output {totalOutput.toLocaleString('id-ID')} pcs</span>

@@ -36,7 +36,7 @@ export function RightInspectorDrawer() {
     >
       <div className="panel-header">
         <div className="inspector-head-title">
-          <span className="inspector-code mono">{selectedId ?? 'HD-11'}</span>
+          <span className="inspector-code mono">{selectedId ?? 'HD-1'}</span>
           <span className="inspector-type">{meta?.typeLabel ?? 'Cold Heading — Tengfeng'}</span>
         </div>
 
@@ -93,26 +93,40 @@ export function RightInspectorDrawer() {
             </div>
           </div>
 
-          <div className="stock-card">
-            <div className="field-label-row">
-              <span>Stok Bahan Baku</span>
-              <span className="mono" style={{ color: 'var(--ink-primary)' }}>
-                {pct}%
-              </span>
+          {meta?.type === 'heading' ? (
+            <div className="stock-card">
+              <div className="field-label-row">
+                <span>Stok Bahan Baku (Wire Rod)</span>
+                <span className="mono" style={{ color: 'var(--ink-primary)' }}>
+                  {pct}%
+                </span>
+              </div>
+              <div className="stock-bar-track">
+                <div className="stock-bar-fill" style={{ width: `${pct}%`, backgroundColor: barColor }} />
+              </div>
+              <button
+                className="btn btn-active-amber"
+                type="button"
+                style={{ width: '100%' }}
+                onClick={() => dispatchCrane(selectedId, true)}
+              >
+                <Warehouse className="icon" />
+                <span>Kirim Bahan via Crane</span>
+              </button>
             </div>
-            <div className="stock-bar-track">
-              <div className="stock-bar-fill" style={{ width: `${pct}%`, backgroundColor: barColor }} />
+          ) : (
+            <div className="stock-card">
+              <div className="field-label-row">
+                <span>Suplai Material</span>
+                <span className="mono" style={{ color: 'var(--ink-secondary)' }}>
+                  Non-Crane
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--ink-secondary)' }}>
+                Unit Thread Rolling tidak menerima pengantaran material melalui Overhead Crane.
+              </div>
             </div>
-            <button
-              className="btn btn-active-amber"
-              type="button"
-              style={{ width: '100%' }}
-              onClick={() => dispatchCrane(selectedId, true)}
-            >
-              <Warehouse className="icon" />
-              <span>Kirim Bahan via Crane</span>
-            </button>
-          </div>
+          )}
 
           <div className="field-block">
             <div className="field-label-row">

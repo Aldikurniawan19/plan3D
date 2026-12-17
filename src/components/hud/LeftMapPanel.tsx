@@ -1,11 +1,11 @@
 import { ChevronLeft } from 'lucide-react';
+import { INITIAL_MACHINES } from '../../constants/plantConfig';
 import { usePlantStore } from '../../store/usePlantStore';
 
-const HD_CODES: string[] = [];
+const HD_CODES: string[] = ['HD-1', 'HD-2', 'HD-3', 'HD-4', 'HD-5', 'HD-6'];
 const RL_CODES: string[] = [];
 for (let r = 1; r <= 6; r++) {
-  for (let c = 1; c <= 3; c++) HD_CODES.push(`HD-${c}${r}`);
-  for (let c = 4; c <= 6; c++) RL_CODES.push(`RL-${c}${r}`);
+  for (let c = 1; c <= 2; c++) RL_CODES.push(`RL-${c}${r}`);
 }
 
 export function LeftMapPanel() {
@@ -46,21 +46,21 @@ export function LeftMapPanel() {
             type="button"
             onClick={() => setFilterMode('all')}
           >
-            Semua (36)
+            Semua ({INITIAL_MACHINES.length})
           </button>
           <button
             className={`seg-btn ${filterMode === 'heading' ? 'active' : ''}`}
             type="button"
             onClick={() => setFilterMode('heading')}
           >
-            Heading
+            Heading (6)
           </button>
           <button
             className={`seg-btn ${filterMode === 'rolling' ? 'active' : ''}`}
             type="button"
             onClick={() => setFilterMode('rolling')}
           >
-            Rolling
+            Rolling (12)
           </button>
         </div>
 
@@ -85,7 +85,8 @@ export function LeftMapPanel() {
           <div className="map-fence-line">PAGAR JERUJI KUNING (140 CM)</div>
 
           <div className="map-grid-wrap">
-            <div className="map-side-grid">
+            {/* 1x6 elongated Cold Heading stations */}
+            <div className="map-side-grid-hd">
               {HD_CODES.map((code) => {
                 const st = machineSummary[code]?.status ?? 'running';
                 const isDimmed = filterMode !== 'all' && filterMode !== 'heading';
@@ -94,11 +95,16 @@ export function LeftMapPanel() {
                   <button
                     key={code}
                     type="button"
-                    className={`map-cell st-${st} ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}`}
-                    title={`${code} — Cold Heading`}
+                    className={`map-cell map-cell-hd st-${st} ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}`}
+                    title={`${code} — Cold Heading (Material • Good • NG)`}
                     onClick={() => selectMachine(code, true)}
                   >
-                    {code.replace('HD-', 'H')}
+                    <span className="hd-mini-dots" aria-hidden="true">
+                      <span className="hd-mini-dot hd-dot-mat" />
+                      <span className="hd-mini-dot hd-dot-good" />
+                    </span>
+                    <span>{code}</span>
+                    <span className="hd-mini-dot hd-dot-ng" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -106,6 +112,7 @@ export function LeftMapPanel() {
 
             <div className="map-aisle" title="Jalur Logistik Utama" />
 
+            {/* 2x6 elongated Thread Rolling stations */}
             <div className="map-side-grid">
               {RL_CODES.map((code) => {
                 const st = machineSummary[code]?.status ?? 'running';
@@ -119,7 +126,7 @@ export function LeftMapPanel() {
                     title={`${code} — Thread Rolling`}
                     onClick={() => selectMachine(code, true)}
                   >
-                    {code.replace('RL-', 'R')}
+                    {code}
                   </button>
                 );
               })}

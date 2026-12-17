@@ -54,18 +54,15 @@ export function getEpoxyFloorTexture(): THREE.CanvasTexture {
   c.height = 512;
   const ctx = c.getContext('2d')!;
 
-  // Warm creamy satin industrial epoxy
   ctx.fillStyle = '#EAE2CC';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Ultra-subtle soft sheen variation (no harsh gritty noise)
   const rad = ctx.createRadialGradient(256, 256, 40, 256, 256, 360);
   rad.addColorStop(0, 'rgba(255, 252, 245, 0.22)');
   rad.addColorStop(1, 'rgba(180, 168, 140, 0.08)');
   ctx.fillStyle = rad;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Soft beveled expansion tile seams
   ctx.strokeStyle = 'rgba(120, 112, 92, 0.16)';
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, 508, 508);
@@ -231,6 +228,67 @@ export function getBayPadTexture(code: string, accentHex: string): THREE.CanvasT
   return tex;
 }
 
+export function getHdStationPadTexture(code: string): THREE.CanvasTexture {
+  const key = `hd-station-pad-${code}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 280;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 1024, 280);
+
+  drawRoundedRect(ctx, 12, 12, 1000, 256, 26);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.07)';
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.52)';
+  ctx.lineWidth = 6;
+  ctx.setLineDash([24, 14]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.42)';
+  ctx.font = '700 32px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(code, 988, 250);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getBoxTagTexture(label: string, bgHex: string, fgHex = '#FFFFFF'): THREE.CanvasTexture {
+  const key = `box-tag-${label}-${bgHex}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 112;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(0, 0, 256, 112);
+
+  drawRoundedRect(ctx, 10, 10, 236, 92, 16);
+  ctx.fillStyle = bgHex;
+  ctx.fill();
+
+  ctx.fillStyle = fgHex;
+  ctx.font = '800 44px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 128, 58);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
 export function getFloorDecalTexture(
   title: string,
   subtitle: string,
@@ -356,6 +414,39 @@ export function getHmiScreenTexture(accentHex: string): THREE.CanvasTexture {
     drawRoundedRect(ctx, 20 + i * 36, 132 - h, 24, h, 8);
     ctx.fill();
   }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getRlStationPadTexture(code: string): THREE.CanvasTexture {
+  const key = `rl-station-pad-${code}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 320;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 768, 320);
+
+  drawRoundedRect(ctx, 14, 14, 740, 292, 28);
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.08)';
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(96, 165, 250, 0.58)';
+  ctx.lineWidth = 7;
+  ctx.setLineDash([26, 14]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
+  ctx.font = '700 34px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText(code, 728, 286);
 
   const tex = finalizeTexture(c, 1, 1, true);
   textureCache.set(key, tex);

@@ -5,7 +5,7 @@ import type { MachineConfig } from '../../types/plant';
 import { usePlantStore } from '../../store/usePlantStore';
 import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { mergeTransformedGeometries } from '../../three/geometryUtils';
-import { getBadgeTexture, getBayPadTexture } from '../../three/textures';
+import { getBadgeTexture, getHdStationPadTexture } from '../../three/textures';
 
 export interface MachineAnimRefs {
   type: 'heading' | 'rolling';
@@ -22,16 +22,17 @@ interface Props {
   registerAnimRefs: (id: string, refs: MachineAnimRefs | null) => void;
 }
 
-// Shared merged flywheel geometry for all 18 Cold Heading machines
+// Shared merged flywheel geometry for all 6 Cold Heading machines
 let sharedFlywheelRedGeo: THREE.BufferGeometry | null = null;
 function getFlywheelRedGeo(): THREE.BufferGeometry {
   if (sharedFlywheelRedGeo) return sharedFlywheelRedGeo;
-  const rim = new THREE.TorusGeometry(0.5, 0.11, 14, 24);
-  const spoke = getRoundedBox(0.92, 0.1, 0.09, 0.04, 2);
+  const rim = new THREE.TorusGeometry(0.54, 0.11, 14, 26);
+  const spoke = getRoundedBox(1.0, 0.095, 0.09, 0.04, 2);
   sharedFlywheelRedGeo = mergeTransformedGeometries([
     { geo: rim },
     { geo: spoke },
-    { geo: spoke, rot: [0, 0, Math.PI / 2] },
+    { geo: spoke, rot: [0, 0, Math.PI / 3] },
+    { geo: spoke, rot: [0, 0, (2 * Math.PI) / 3] },
   ]);
   rim.dispose();
   return sharedFlywheelRedGeo;
@@ -40,11 +41,11 @@ function getFlywheelRedGeo(): THREE.BufferGeometry {
 let sharedFlywheelHubGeo: THREE.BufferGeometry | null = null;
 function getFlywheelHubGeo(): THREE.BufferGeometry {
   if (sharedFlywheelHubGeo) return sharedFlywheelHubGeo;
-  const cyl = new THREE.CylinderGeometry(0.16, 0.16, 0.18, 16);
-  const cap = new THREE.SphereGeometry(0.14, 12, 10);
+  const cyl = new THREE.CylinderGeometry(0.17, 0.17, 0.2, 16);
+  const cap = new THREE.SphereGeometry(0.15, 12, 10);
   sharedFlywheelHubGeo = mergeTransformedGeometries([
     { geo: cyl, rot: [Math.PI / 2, 0, 0] },
-    { geo: cap, pos: [0, 0, -0.09] },
+    { geo: cap, pos: [0, 0, 0.1] },
   ]);
   cyl.dispose();
   cap.dispose();
@@ -70,14 +71,14 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   const ringRef = useRef<THREE.Mesh>(null);
 
   const badgeTex = useMemo(() => getBadgeTexture(id, '#34D399'), [id]);
-  const bayPadTex = useMemo(() => getBayPadTexture(id, 'rgba(52, 211, 153, 0.58)'), [id]);
+  const stationPadTex = useMemo(() => getHdStationPadTexture(id), [id]);
 
   const geos = useMemo(
     () => ({
       flywheelRed: getFlywheelRedGeo(),
       flywheelHub: getFlywheelHubGeo(),
-      slideBlock: getRoundedBox(0.48, 0.36, 0.46, 0.09, 3),
-      doorPanel: getRoundedBox(0.78, 0.74, 0.07, 0.03, 2),
+      slideBlock: getRoundedBox(0.56, 0.38, 0.52, 0.09, 3),
+      doorPanel: getRoundedBox(0.84, 0.74, 0.07, 0.03, 2),
     }),
     []
   );
@@ -113,80 +114,82 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
 
   return (
     <group position={[x, 0, z]}>
-      {/* Floor Safety Bay Outline */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.2, 0.014, 0]}>
-        <primitive object={GEOS.bayPadPlane} attach="geometry" />
-        <meshBasicMaterial map={bayPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
+      {/* Elongated Floor Station Pad covering Material Stand + Good Boxes + HD Body + NG Box */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.013, -0.05]}>
+        <primitive object={GEOS.hdBayPadPlane} attach="geometry" />
+        <meshBasicMaterial map={stationPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
       </mesh>
 
-      {/* Animated Spoked Red Flywheel */}
-      <group ref={flywheelRef} position={[-0.55, 1.56, -0.82]}>
-        <mesh geometry={geos.flywheelRed} material={MATS.accentRed} />
-        <mesh geometry={geos.flywheelHub} material={MATS.chromeMetal} />
+      {/* Animated Spoked Red Flywheel at Rear-East End of Machine (matching CAD wheel symbol) */}
+      <group position={[3.68, 1.38, 0.42]} rotation={[0, Math.PI / 2, 0]}>
+        <group ref={flywheelRef}>
+          <mesh geometry={geos.flywheelRed} material={MATS.accentRed} castShadow />
+          <mesh geometry={geos.flywheelHub} material={MATS.chromeMetal} />
+        </group>
       </group>
 
-      {/* Animated Punch Slide Block */}
-      <mesh ref={slideBlockRef} position={[0.55, 1.39, 0]} geometry={geos.slideBlock} material={MATS.chromeMetal} />
+      {/* Animated Reciprocating Punch Slide Block */}
+      <mesh ref={slideBlockRef} position={[-0.78, 1.54, 0.12]} geometry={geos.slideBlock} material={MATS.chromeMetal} />
 
-      {/* Openable Rounded Service Door */}
-      <group ref={doorPivotRef} position={[-0.42, 0.92, 0.76]}>
-        <mesh position={[0.38, 0, 0]} geometry={geos.doorPanel} material={MATS.hdGreen} />
-        <mesh position={[0.68, 0, 0.05]} material={MATS.chromeMetal}>
-          <capsuleGeometry args={[0.028, 0.14, 6, 10]} />
+      {/* Openable Rounded Service Door on South Side of Front Body */}
+      <group ref={doorPivotRef} position={[-0.86, 0.94, 1.06]}>
+        <mesh position={[0.42, 0, 0]} geometry={geos.doorPanel} material={MATS.hdGreen} />
+        <mesh position={[0.74, 0, 0.05]} material={MATS.chromeMetal}>
+          <capsuleGeometry args={[0.028, 0.15, 6, 10]} />
         </mesh>
-        <mesh position={[0.38, 0.18, 0.04]} material={MATS.safetyYellow}>
-          <planeGeometry args={[0.26, 0.12]} />
+        <mesh position={[0.42, 0.18, 0.04]} material={MATS.safetyYellow}>
+          <planeGeometry args={[0.28, 0.12]} />
         </mesh>
       </group>
 
       {/* Internal Gear Visible When Service Door Opens */}
-      <mesh ref={innerGearRef} position={[-0.04, 0.92, 0.65]} rotation={[Math.PI / 2, 0, 0]} material={MATS.chromeMetal}>
-        <cylinderGeometry args={[0.22, 0.22, 0.14, 16]} />
+      <mesh ref={innerGearRef} position={[-0.45, 0.94, 0.95]} rotation={[Math.PI / 2, 0, 0]} material={MATS.chromeMetal}>
+        <cylinderGeometry args={[0.24, 0.24, 0.14, 16]} />
       </mesh>
 
-      {/* Dynamic Wire Stock Coil */}
+      {/* Dynamic Wire Rod Coil seated on the Green Circular Material/Rolling Stand (local X = -6.6) */}
       <mesh
         ref={stockMeshRef}
-        position={[-1.85, 0.94, 0]}
+        position={[-6.6, 0.56, 0]}
         rotation={[Math.PI / 2, 0, 0]}
-        geometry={GEOS.wireCoilTorus}
+        geometry={GEOS.hdWireCoilTorus}
         material={MATS.wireCoil}
         castShadow
       />
 
-      {/* 3-Tier Capsule Andon Signal Tower (Shared Materials) */}
-      <group position={[-1.05, 1.76, -0.52]}>
-        <mesh position={[0, 0.93, 0]} geometry={GEOS.andonSeg} material={status === 'maint' ? ANDON_MATS.redOn : ANDON_MATS.off} />
-        <mesh position={[0, 0.77, 0]} geometry={GEOS.andonSeg} material={status === 'standby' ? ANDON_MATS.amberOn : ANDON_MATS.off} />
-        <mesh position={[0, 0.61, 0]} geometry={GEOS.andonSeg} material={status === 'running' ? ANDON_MATS.greenOn : ANDON_MATS.off} />
+      {/* 3-Tier Capsule Andon Signal Tower */}
+      <group position={[2.32, 2.0, -0.32]}>
+        <mesh position={[0, 0.97, 0]} geometry={GEOS.andonSeg} material={status === 'maint' ? ANDON_MATS.redOn : ANDON_MATS.off} />
+        <mesh position={[0, 0.81, 0]} geometry={GEOS.andonSeg} material={status === 'standby' ? ANDON_MATS.amberOn : ANDON_MATS.off} />
+        <mesh position={[0, 0.65, 0]} geometry={GEOS.andonSeg} material={status === 'running' ? ANDON_MATS.greenOn : ANDON_MATS.off} />
       </group>
 
-      {/* Top-Facing Rounded Code Badge */}
+      {/* Top-Facing Rounded Code Badge (HD-1 .. HD-6) */}
       {labelsVisible && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.26, 1.97, 0]}>
-          <primitive object={GEOS.badgePlane} attach="geometry" />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.15, 2.09, 0.18]}>
+          <primitive object={GEOS.hdBadgePlane} attach="geometry" />
           <meshBasicMaterial map={badgeTex} transparent opacity={isDimmed ? 0.3 : 1} />
         </mesh>
       )}
 
-      {/* Selection / Hover Floor Rings */}
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} visible={isSelected}>
-        <primitive object={GEOS.selectionRing} attach="geometry" />
+      {/* Selection / Hover Rectangular Floor Frames */}
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.026, -0.05]} visible={isSelected}>
+        <primitive object={GEOS.hdSelectionFrame} attach="geometry" />
         <meshBasicMaterial color={0x3b82f6} side={THREE.DoubleSide} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]} visible={isHovered}>
-        <primitive object={GEOS.hoverRing} attach="geometry" />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.025, -0.05]} visible={isHovered}>
+        <primitive object={GEOS.hdHoverFrame} attach="geometry" />
         <meshBasicMaterial color={0x38bdf8} transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Clickable Hitbox */}
+      {/* Full-Station Clickable Hitbox */}
       <mesh
-        position={[-0.2, 1.2, 0]}
+        position={[-2.15, 1.25, -0.05]}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <boxGeometry args={[4.4, 2.4, 2.0]} />
+        <boxGeometry args={[16.2, 2.5, 4.3]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>

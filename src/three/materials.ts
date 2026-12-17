@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
+  getBoxTagTexture,
   getConcreteFloorTexture,
   getCorrugatedBumpTexture,
   getEpoxyFloorTexture,
@@ -92,6 +93,13 @@ export const MATS = {
     clearcoat: 0.68,
     clearcoatRoughness: 0.2,
   }),
+  hdRollGreen: new THREE.MeshPhysicalMaterial({
+    color: 0x3bc97d,
+    roughness: 0.34,
+    metalness: 0.14,
+    clearcoat: 0.58,
+    clearcoatRoughness: 0.24,
+  }),
   rlGreen: new THREE.MeshPhysicalMaterial({
     color: 0x1f9670,
     roughness: 0.32,
@@ -138,6 +146,16 @@ export const MATS = {
     metalness: 0.1,
     clearcoat: 0.55,
     clearcoatRoughness: 0.24,
+  }),
+  goodTag: new THREE.MeshStandardMaterial({
+    map: getBoxTagTexture('GOOD', '#1D4ED8', '#FFFFFF'),
+    roughness: 0.35,
+    metalness: 0.04,
+  }),
+  ngTag: new THREE.MeshStandardMaterial({
+    map: getBoxTagTexture('NG', '#DC2626', '#FFFFFF'),
+    roughness: 0.35,
+    metalness: 0.04,
   }),
   curbConcrete: new THREE.MeshStandardMaterial({
     color: 0x414b59,
@@ -278,21 +296,45 @@ function createBellLampShadeGeometry(): THREE.LatheGeometry {
 }
 
 function createWireFeedArcGeometry(): THREE.TubeGeometry {
+  // Smooth steel wire feeding from the West rolling/coil stand (x = -6.6) past the Good boxes into the Cold Heading feeder (x = -1.45)
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.85, 1.28, 0.0),
-    new THREE.Vector3(-1.52, 1.92, 0.05),
-    new THREE.Vector3(-0.32, 2.04, 0.12),
-    new THREE.Vector3(1.12, 1.36, 0.15),
+    new THREE.Vector3(-6.6, 0.92, 0.64),
+    new THREE.Vector3(-5.2, 1.38, 0.62),
+    new THREE.Vector3(-3.3, 1.44, 0.6),
+    new THREE.Vector3(-1.42, 1.24, 0.58),
   ]);
-  return new THREE.TubeGeometry(curve, 20, 0.032, 8, false);
+  return new THREE.TubeGeometry(curve, 26, 0.032, 8, false);
+}
+
+function createSelectionRectFrameGeometry(w: number, d: number, border = 0.16): THREE.BufferGeometry {
+  const hw = w / 2;
+  const hd = d / 2;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hd);
+  shape.lineTo(hw, -hd);
+  shape.lineTo(hw, hd);
+  shape.lineTo(-hw, hd);
+  shape.closePath();
+
+  const hole = new THREE.Path();
+  const ihw = hw - border;
+  const ihd = hd - border;
+  hole.moveTo(-ihw, -ihd);
+  hole.lineTo(ihw, -ihd);
+  hole.lineTo(ihw, ihd);
+  hole.lineTo(-ihw, ihd);
+  hole.closePath();
+  shape.holes.push(hole);
+
+  return new THREE.ShapeGeometry(shape);
 }
 
 function createGooseneckConduitGeometry(): THREE.TubeGeometry {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.05, 1.48, -0.58),
-    new THREE.Vector3(0.05, 2.18, -0.58),
-    new THREE.Vector3(0.05, 2.38, -0.45),
-    new THREE.Vector3(0.05, 2.28, -0.32),
+    new THREE.Vector3(0.22, 1.5, -0.62),
+    new THREE.Vector3(0.22, 2.22, -0.62),
+    new THREE.Vector3(0.22, 2.42, -0.48),
+    new THREE.Vector3(0.22, 2.32, -0.34),
   ]);
   return new THREE.TubeGeometry(curve, 14, 0.052, 8, false);
 }
@@ -304,8 +346,8 @@ export const GEOS = {
   hdArm: getRoundedBox(1.12, 0.22, 0.34, 0.08, 2),
   hdWireArc: createWireFeedArcGeometry(),
 
-  rlBase: getRoundedBox(2.52, 0.46, 1.66, 0.11, 3),
-  rlBody: getRoundedBox(2.38, 1.14, 1.52, 0.18, 3),
+  rlBase: getRoundedBox(3.36, 0.46, 1.72, 0.11, 3),
+  rlBody: getRoundedBox(3.2, 1.16, 1.58, 0.18, 3),
   rlBowl: createVibratoryBowlGeometry(),
   rlConduit: createGooseneckConduitGeometry(),
 
@@ -313,9 +355,18 @@ export const GEOS = {
 
   selectionRing: new THREE.RingGeometry(1.98, 2.22, 40),
   hoverRing: new THREE.RingGeometry(1.9, 2.06, 40),
+  hdSelectionFrame: createSelectionRectFrameGeometry(16.6, 4.55, 0.18),
+  hdHoverFrame: createSelectionRectFrameGeometry(16.4, 4.35, 0.13),
+  rlSelectionFrame: createSelectionRectFrameGeometry(7.6, 3.35, 0.16),
+  rlHoverFrame: createSelectionRectFrameGeometry(7.4, 3.15, 0.12),
   bayPadPlane: new THREE.PlaneGeometry(4.65, 2.95),
+  hdBayPadPlane: new THREE.PlaneGeometry(16.4, 4.35),
+  rlBayPadPlane: new THREE.PlaneGeometry(7.4, 3.15),
   badgePlane: new THREE.PlaneGeometry(1.28, 0.58),
+  hdBadgePlane: new THREE.PlaneGeometry(1.68, 0.76),
+  rlBadgePlane: new THREE.PlaneGeometry(1.46, 0.64),
   wireCoilTorus: new THREE.TorusGeometry(0.46, 0.19, 14, 24),
+  hdWireCoilTorus: new THREE.TorusGeometry(0.84, 0.24, 14, 28),
   rawWireCoilTorus: new THREE.TorusGeometry(0.88, 0.27, 14, 26),
   andonSeg: new THREE.CapsuleGeometry(0.085, 0.06, 6, 12),
   andonCap: new THREE.SphereGeometry(0.095, 12, 10),

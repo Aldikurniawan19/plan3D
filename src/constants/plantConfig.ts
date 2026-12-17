@@ -23,12 +23,16 @@ export const CAM_PRESETS: Record<
   top90: { pos: [0.0, 56.0, -3.95], target: [0.0, 0.0, -4.0] },
 };
 
-const HD_COLS = [-17.5, -11.5, -5.5] as const;
-const RL_COLS = [5.5, 11.5, 17.5] as const;
-const Z_ROWS = [-12.2, -6.8, -1.4, 4.0, 9.4, 14.8] as const;
+// 1x6 elongated Cold Heading stations (HD-1 .. HD-6) on West side of main aisle
+const HD_CENTER_X = -10.8;
+const HD_Z_ROWS = [-11.8, -6.4, -1.0, 4.4, 9.8, 15.2] as const;
 
-const STANDBY_SET = new Set(['HD-13', 'HD-25', 'RL-44', 'RL-62']);
-const MAINT_SET = new Set(['HD-32', 'RL-55']);
+// 2x6 elongated Thread Rolling stations (RL-11 .. RL-26) on East side of main aisle
+const RL_COLS = [7.2, 16.4] as const;
+const RL_Z_ROWS = [-11.8, -6.4, -1.0, 4.4, 9.8, 15.2] as const;
+
+const STANDBY_SET = new Set(['HD-4', 'RL-14', 'RL-22']);
+const MAINT_SET = new Set(['HD-6', 'RL-25']);
 
 function deterministicPseudoRandom(seed: number): number {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
@@ -39,43 +43,40 @@ export function createInitialMachines(): MachineConfig[] {
   const list: MachineConfig[] = [];
   let idx = 1;
 
-  // 18 Cold Heading machines (HD-11 .. HD-36)
-  for (let colIdx = 0; colIdx < 3; colIdx++) {
-    for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
-      const code = `HD-${colIdx + 1}${rowIdx + 1}`;
-      const r1 = deterministicPseudoRandom(idx * 3 + 1);
-      const r2 = deterministicPseudoRandom(idx * 3 + 2);
-      const r3 = deterministicPseudoRandom(idx * 3 + 3);
-      const status: MachineStatus = MAINT_SET.has(code)
-        ? 'maint'
-        : STANDBY_SET.has(code)
-          ? 'standby'
-          : 'running';
-      const x = HD_COLS[colIdx];
-      const z = Z_ROWS[rowIdx];
+  // 6 Cold Heading machines (1x6 elongated layout: HD-1 .. HD-6)
+  for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
+    const code = `HD-${rowIdx + 1}`;
+    const r1 = deterministicPseudoRandom(idx * 3 + 1);
+    const r2 = deterministicPseudoRandom(idx * 3 + 2);
+    const r3 = deterministicPseudoRandom(idx * 3 + 3);
+    const status: MachineStatus = MAINT_SET.has(code)
+      ? 'maint'
+      : STANDBY_SET.has(code)
+        ? 'standby'
+        : 'running';
+    const x = HD_CENTER_X;
+    const z = HD_Z_ROWS[rowIdx];
 
-      list.push({
-        id: code,
-        type: 'heading',
-        typeLabel: 'Cold Heading — Tengfeng',
-        x,
-        z,
-        feederWorldPos: [x - 1.85, 1.1, z],
-        initialStatus: status,
-        initialRpm: 110 + Math.floor(r1 * 45),
-        initialStock: code === 'HD-11' ? 28 : 45 + Math.floor(r2 * 52),
-        phaseOffset: r3 * Math.PI * 2,
-      });
-      idx++;
-    }
+    list.push({
+      id: code,
+      type: 'heading',
+      typeLabel: 'Cold Heading — Tengfeng',
+      x,
+      z,
+      feederWorldPos: [x - 6.6, 1.1, z],
+      initialStatus: status,
+      initialRpm: 110 + Math.floor(r1 * 45),
+      initialStock: code === 'HD-1' ? 28 : 48 + Math.floor(r2 * 48),
+      phaseOffset: r3 * Math.PI * 2,
+    });
+    idx++;
   }
 
-  // 18 Thread Rolling machines (RL-41 .. RL-66)
-  for (let colIdx = 0; colIdx < 3; colIdx++) {
+  // 12 Thread Rolling machines (2x6 elongated layout: RL-11 .. RL-26)
+  for (let colIdx = 0; colIdx < 2; colIdx++) {
     for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
-      const code = `RL-${colIdx + 4}${rowIdx + 1}`;
+      const code = `RL-${colIdx + 1}${rowIdx + 1}`;
       const r1 = deterministicPseudoRandom(idx * 3 + 1);
-      const r2 = deterministicPseudoRandom(idx * 3 + 2);
       const r3 = deterministicPseudoRandom(idx * 3 + 3);
       const status: MachineStatus = MAINT_SET.has(code)
         ? 'maint'
@@ -83,7 +84,7 @@ export function createInitialMachines(): MachineConfig[] {
           ? 'standby'
           : 'running';
       const x = RL_COLS[colIdx];
-      const z = Z_ROWS[rowIdx];
+      const z = RL_Z_ROWS[rowIdx];
 
       list.push({
         id: code,
@@ -91,10 +92,10 @@ export function createInitialMachines(): MachineConfig[] {
         typeLabel: 'Thread Rolling — Vibratory Bowl',
         x,
         z,
-        feederWorldPos: [x + 1.75, 1.0, z],
+        feederWorldPos: [x + 2.65, 1.0, z],
         initialStatus: status,
         initialRpm: 100 + Math.floor(r1 * 55),
-        initialStock: code === 'RL-41' ? 32 : 45 + Math.floor(r2 * 52),
+        initialStock: 100,
         phaseOffset: r3 * Math.PI * 2,
       });
       idx++;

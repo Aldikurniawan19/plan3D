@@ -22,8 +22,8 @@ export function OverheadCrane() {
   const cableRightRef = useRef<THREE.Mesh>(null);
   const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  const [payloadType, setPayloadType] = useState<'heading' | 'rolling' | null>(null);
-  const prevPayloadRef = useRef<'heading' | 'rolling' | null>(null);
+  const [payloadType, setPayloadType] = useState<'heading' | null>(null);
+  const prevPayloadRef = useRef<'heading' | null>(null);
 
   const hazardMat = useMemo(
     () =>
@@ -45,8 +45,6 @@ export function OverheadCrane() {
       bumper: getRoundedBox(0.68, 0.36, 0.14, 0.05, 3),
       trolleyFrame: getRoundedBox(1.86, 0.4, 1.64, 0.12, 4),
       hookBlock: getRoundedBox(0.62, 0.46, 0.34, 0.11, 4),
-      payloadTote: getRoundedBox(0.92, 0.68, 0.92, 0.12, 4),
-      payloadFill: getRoundedBox(0.76, 0.1, 0.76, 0.04, 3),
       coilStrap: getRoundedBox(1.48, 0.08, 0.08, 0.03, 3),
     }),
     []
@@ -69,7 +67,7 @@ export function OverheadCrane() {
           let lowestId: string | null = null;
           let lowestStock = Infinity;
           simRuntime.machines.forEach((m) => {
-            if (m.status !== 'maint' && m.stock < 40 && m.stock < lowestStock) {
+            if (m.type === 'heading' && m.status !== 'maint' && m.stock < 40 && m.stock < lowestStock) {
               lowestStock = m.stock;
               lowestId = m.id;
             }
@@ -77,23 +75,23 @@ export function OverheadCrane() {
           if (lowestId) crane.queue.push(lowestId);
         }
 
-        if (crane.queue.length > 0) {
+        while (crane.queue.length > 0 && crane.phase === 'IDLE') {
           const nextId = crane.queue.shift()!;
           const targetMachine = simRuntime.machines.get(nextId);
-          if (targetMachine) {
+          if (targetMachine && targetMachine.type === 'heading') {
             crane.targetMachineId = nextId;
-            const isHD = targetMachine.type === 'heading';
-            crane.pickupPos.set(isHD ? -13.0 : 13.0, 1.55, -22.8);
+            crane.pickupPos.set(-13.0, 1.55, -22.8);
             crane.deliverPos.set(...targetMachine.feederWorldPos);
             crane.phase = 'MOVE_TO_PICKUP';
-            crane.statusText = `Menuju Ruang Bahan (${isHD ? 'Wire Rod' : 'Blank Baut'})`;
+            crane.statusText = 'Menuju Ruang Bahan (Wire Rod)';
           }
         }
       } else {
         const m = crane.targetMachineId ? simRuntime.machines.get(crane.targetMachineId) : null;
-        if (!m) {
+        if (!m || m.type !== 'heading') {
           crane.phase = 'IDLE';
           crane.targetMachineId = null;
+          crane.payloadType = null;
         } else {
           const stepXZ = crane.speedXZ * dt;
           const stepY = crane.speedY * dt;
@@ -108,12 +106,12 @@ export function OverheadCrane() {
               crane.hookY === crane.travelHookY
             ) {
               crane.phase = 'LOWER_PICKUP';
-              crane.statusText = `Mengambil ${m.type === 'heading' ? 'Wire Rod' : 'Blank Baut'}...`;
+              crane.statusText = 'Mengambil Wire Rod...';
             }
           } else if (crane.phase === 'LOWER_PICKUP') {
             crane.hookY = moveTowards(crane.hookY, 2.0, stepY);
             if (crane.hookY === 2.0) {
-              crane.payloadType = m.type;
+              crane.payloadType = 'heading';
               crane.phase = 'LIFT_PICKUP';
             }
           } else if (crane.phase === 'LIFT_PICKUP') {
@@ -248,21 +246,12 @@ export function OverheadCrane() {
             <torusGeometry args={[0.17, 0.055, 14, 22, Math.PI * 1.4]} />
           </mesh>
 
-          {payloadType && (
+          {payloadType === 'heading' && (
             <group position={[0, -0.84, 0]}>
-              {payloadType === 'heading' ? (
-                <group>
-                  <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.wireCoil} castShadow>
-                    <torusGeometry args={[0.55, 0.21, 16, 28]} />
-                  </mesh>
-                  <mesh geometry={geos.coilStrap} material={MATS.darkSteel} />
-                </group>
-              ) : (
-                <group>
-                  <mesh geometry={geos.payloadTote} material={MATS.toteBlue} castShadow />
-                  <mesh position={[0, 0.34, 0]} geometry={geos.payloadFill} material={MATS.silverMetal} />
-                </group>
-              )}
+              <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.wireCoil} castShadow>
+                <torusGeometry args={[0.55, 0.21, 16, 28]} />
+              </mesh>
+              <mesh geometry={geos.coilStrap} material={MATS.darkSteel} />
             </group>
           )}
         </group>

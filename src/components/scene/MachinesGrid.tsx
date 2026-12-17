@@ -68,9 +68,9 @@ export function MachinesGrid() {
     simRuntime.machines.forEach((m, id) => {
       const refs = animRefsMap.current.get(id);
 
-      // Pulse selection ring smoothly
+      // Pulse selection frame smoothly
       if (refs?.ring && selectedId === id) {
-        const s = 1 + Math.sin(elapsed * 4.5) * 0.025;
+        const s = 1 + Math.sin(elapsed * 4.5) * 0.014;
         refs.ring.scale.set(s, s, 1);
       }
 
@@ -95,7 +95,10 @@ export function MachinesGrid() {
             if (refs.rotator) refs.rotator.rotation.z += omega * dt;
             if (refs.innerGear) refs.innerGear.rotation.y -= omega * 1.4 * dt;
             if (refs.slideBlock) {
-              refs.slideBlock.position.x = 0.55 + Math.sin(elapsed * omega * 2.5 + m.phaseOffset) * 0.14;
+              refs.slideBlock.position.x = -0.78 + Math.sin(elapsed * omega * 2.5 + m.phaseOffset) * 0.16;
+            }
+            if (refs.stockMesh) {
+              refs.stockMesh.rotation.z += omega * 0.14 * dt;
             }
           } else {
             if (refs.rotator) refs.rotator.rotation.y = Math.sin(elapsed * 28 + m.phaseOffset) * 0.045;
@@ -103,12 +106,14 @@ export function MachinesGrid() {
           }
         }
 
-        m.stock = Math.max(8, m.stock - (m.rpm / 120) * 0.42 * dt);
+        if (m.type === 'heading') {
+          m.stock = Math.max(8, m.stock - (m.rpm / 120) * 0.42 * dt);
+        }
         simRuntime.totalOutput += (m.rpm / 60) * dt * 0.65;
       }
 
-      if (refs?.stockMesh) {
-        refs.stockMesh.scale.y = 0.35 + 0.65 * (m.stock / 100);
+      if (refs?.stockMesh && m.type === 'heading') {
+        refs.stockMesh.scale.z = 0.4 + 0.6 * (m.stock / 100);
       }
     });
 
@@ -123,22 +128,28 @@ export function MachinesGrid() {
 
   return (
     <group name="machines-grid">
-      {/* 18 Cold Heading Static Bodies (7 Instanced Draw Calls Total) */}
+      {/* 6 Elongated Cold Heading Stations (1x6 CAD Layout — 13 Instanced Draw Calls Total) */}
       <InstancedStaticGroup configs={HD_MACHINES}>
         {(setRef) => (
           <>
             <instancedMesh ref={setRef(0)} args={[hdPrefab.green, MATS.hdGreen, HD_MACHINES.length]} castShadow receiveShadow />
-            <instancedMesh ref={setRef(1)} args={[hdPrefab.castIron, MATS.castIron, HD_MACHINES.length]} castShadow receiveShadow />
-            <instancedMesh ref={setRef(2)} args={[hdPrefab.darkSteel, MATS.darkSteel, HD_MACHINES.length]} />
-            <instancedMesh ref={setRef(3)} args={[hdPrefab.chrome, MATS.chromeMetal, HD_MACHINES.length]} />
-            <instancedMesh ref={setRef(4)} args={[hdPrefab.red!, MATS.accentRed, HD_MACHINES.length]} />
-            <instancedMesh ref={setRef(5)} args={[hdPrefab.yellow!, MATS.safetyYellow, HD_MACHINES.length]} />
-            <instancedMesh ref={setRef(6)} args={[hdPrefab.hmiScreen, MATS.hmiGreen, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(1)} args={[hdPrefab.rollGreen!, MATS.hdRollGreen, HD_MACHINES.length]} receiveShadow />
+            <instancedMesh ref={setRef(2)} args={[hdPrefab.castIron, MATS.castIron, HD_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(3)} args={[hdPrefab.darkSteel, MATS.darkSteel, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(4)} args={[hdPrefab.chrome, MATS.chromeMetal, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(5)} args={[hdPrefab.silver!, MATS.silverMetal, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[hdPrefab.red!, MATS.accentRed, HD_MACHINES.length]} castShadow />
+            <instancedMesh ref={setRef(7)} args={[hdPrefab.yellow!, MATS.safetyYellow, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(8)} args={[hdPrefab.white!, MATS.panelWhite, HD_MACHINES.length]} castShadow />
+            <instancedMesh ref={setRef(9)} args={[hdPrefab.toteBlue!, MATS.toteBlue, HD_MACHINES.length]} castShadow />
+            <instancedMesh ref={setRef(10)} args={[hdPrefab.goodTag!, MATS.goodTag, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(11)} args={[hdPrefab.ngTag!, MATS.ngTag, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(12)} args={[hdPrefab.hmiScreen, MATS.hmiGreen, HD_MACHINES.length]} />
           </>
         )}
       </InstancedStaticGroup>
 
-      {/* 18 Thread Rolling Static Bodies (8 Instanced Draw Calls Total) */}
+      {/* 12 Elongated Thread Rolling Stations (2x6 Layout — 9 Instanced Draw Calls Total) */}
       <InstancedStaticGroup configs={RL_MACHINES}>
         {(setRef) => (
           <>
@@ -148,8 +159,9 @@ export function MachinesGrid() {
             <instancedMesh ref={setRef(3)} args={[rlPrefab.chrome, MATS.chromeMetal, RL_MACHINES.length]} />
             <instancedMesh ref={setRef(4)} args={[rlPrefab.white!, MATS.panelWhite, RL_MACHINES.length]} />
             <instancedMesh ref={setRef(5)} args={[rlPrefab.red!, MATS.accentRed, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(6)} args={[rlPrefab.toteBlue!, MATS.toteBlue, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(7)} args={[rlPrefab.hmiScreen, MATS.hmiBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(7)} args={[rlPrefab.toteBlue!, MATS.toteBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(8)} args={[rlPrefab.hmiScreen, MATS.hmiBlue, RL_MACHINES.length]} />
           </>
         )}
       </InstancedStaticGroup>

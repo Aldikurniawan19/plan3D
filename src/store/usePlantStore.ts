@@ -42,8 +42,8 @@ export const simRuntime = {
     travelHookY: 5.6,
     phase: 'IDLE' as CranePhase,
     targetMachineId: null as string | null,
-    payloadType: null as 'heading' | 'rolling' | null,
-    pickupPos: new THREE.Vector3(-12, 0, -23.5),
+    payloadType: null as 'heading' | null,
+    pickupPos: new THREE.Vector3(-13, 1.55, -22.8),
     deliverPos: new THREE.Vector3(0, 0, 0),
     queue: [] as string[],
     speedXZ: 9.5,
@@ -196,11 +196,12 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     }));
 
     if (focusCam) {
-      const sideSign = m.x < 0 ? 1 : -1;
-      simRuntime.cameraControlBridge.moveTo?.(
-        [m.x + sideSign * 4.8, 3.6, m.z + 5.2],
-        [m.x, 1.1, m.z]
-      );
+      if (m.type === 'heading') {
+        const cx = m.x - 2.0;
+        simRuntime.cameraControlBridge.moveTo?.([cx + 7.5, 6.4, m.z + 9.2], [cx, 0.9, m.z]);
+      } else {
+        simRuntime.cameraControlBridge.moveTo?.([m.x - 5.2, 4.4, m.z + 6.4], [m.x, 1.0, m.z]);
+      }
     }
   },
 
@@ -278,7 +279,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
   dispatchCrane: (id, priority = true) => {
     const m = simRuntime.machines.get(id);
-    if (!m) return;
+    if (!m || m.type !== 'heading') return;
     if (simRuntime.crane.targetMachineId === id) return;
     const q = simRuntime.crane.queue;
     const existingIdx = q.indexOf(id);
@@ -326,13 +327,20 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     const m = simRuntime.machines.get(id);
     if (!m) return;
     set({ followCrane: false, tourActive: false });
-    const sideSign = m.x < 0 ? 1 : -1;
-    const distX = close ? 4.2 : 4.8;
-    const distY = close ? 3.2 : 3.6;
-    const distZ = close ? 4.4 : 5.2;
+    if (m.type === 'heading') {
+      const cx = m.x - 2.0;
+      const dx = close ? 6.8 : 7.8;
+      const dy = close ? 5.6 : 6.4;
+      const dz = close ? 8.2 : 9.4;
+      simRuntime.cameraControlBridge.moveTo?.([cx + dx, dy, m.z + dz], [cx, 0.9, m.z]);
+      return;
+    }
+    const distX = close ? 4.8 : 5.4;
+    const distY = close ? 3.8 : 4.4;
+    const distZ = close ? 5.6 : 6.4;
     simRuntime.cameraControlBridge.moveTo?.(
-      [m.x + sideSign * distX, distY, m.z + distZ],
-      [m.x, 1.1, m.z]
+      [m.x - distX, distY, m.z + distZ],
+      [m.x, 1.0, m.z]
     );
   },
 
@@ -340,7 +348,12 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     const m = simRuntime.machines.get(id);
     if (!m) return;
     set({ followCrane: false, tourActive: false });
-    simRuntime.cameraControlBridge.moveTo?.([m.x, 12.5, m.z + 0.05], [m.x, 0.8, m.z]);
+    if (m.type === 'heading') {
+      const cx = m.x - 2.1;
+      simRuntime.cameraControlBridge.moveTo?.([cx, 19.5, m.z + 0.05], [cx, 0.6, m.z]);
+      return;
+    }
+    simRuntime.cameraControlBridge.moveTo?.([m.x, 14.5, m.z + 0.05], [m.x, 0.8, m.z]);
   },
 
   setZoomPct: (zoomPct) => {
