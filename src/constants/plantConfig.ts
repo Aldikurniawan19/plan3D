@@ -64,10 +64,10 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     key: 'rlDetail',
     label: 'Detail Mesin Thread Rolling',
     shortLabel: 'Detail Rolling',
-    subtitle: 'Flywheel oranye, selang biru & hopper',
+    subtitle: 'Flywheel oranye, oli pelumas, flat-die & hopper',
     group: 'production',
-    pos: [4.2, 2.7, 3.2],
-    target: [7.2, 1.4, -1.0],
+    pos: [5.4, 2.35, 1.85],
+    target: [7.25, 1.44, -0.98],
   },
   {
     key: 'handlift',

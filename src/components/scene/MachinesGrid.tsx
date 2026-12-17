@@ -90,8 +90,11 @@ export function MachinesGrid() {
       }
 
       // Animate moving mechanical parts & consume stock when running
+      const slowMul =
+        m.type === 'rolling' && store.processSlowMo && store.processViewId === id ? 0.28 : 1.0;
+
       if (m.status === 'running') {
-        const omega = (m.rpm / 60) * 2.4;
+        const omega = (m.rpm / 60) * 2.4 * slowMul;
         if (refs) {
           if (m.type === 'heading') {
             if (refs.rotator) refs.rotator.rotation.z += omega * dt;
@@ -103,10 +106,103 @@ export function MachinesGrid() {
               refs.stockMesh.rotation.y += omega * 0.14 * dt;
             }
           } else {
-            if (refs.rotator) refs.rotator.rotation.y = Math.sin(elapsed * 28 + m.phaseOffset) * 0.045;
+            if (refs.rotator) refs.rotator.rotation.y = Math.sin(elapsed * 26 * slowMul + m.phaseOffset) * 0.045;
             if (refs.innerGear) refs.innerGear.rotation.z -= omega * 2.2 * dt;
+
+            // Advance monotonic rolling cycle phase [0..1) for synchronized 4-stage bolt polishing
+            const prevP = simRuntime.rollingCyclePhase.get(id) ?? (m.phaseOffset % 1);
+            const cycleRate = (m.rpm / 120) * 0.62 * slowMul;
+            const p = (prevP + cycleRate * dt) % 1;
+            simRuntime.rollingCyclePhase.set(id, p);
+
+            // Moving flat-die slide carriage: forward rolling stroke [0..0.68], return stroke [0.68..1.0]
             if (refs.slideBlock) {
-              refs.slideBlock.position.x = -0.14 + Math.sin(elapsed * omega * 2.6 + m.phaseOffset) * 0.14;
+              if (p < 0.68) {
+                const s = p / 0.68;
+                refs.slideBlock.position.x = 0.22 - s * 0.48;
+              } else {
+                const s = (p - 0.68) / 0.32;
+                refs.slideBlock.position.x = -0.26 + s * 0.48;
+              }
+            }
+
+            // Live 4-stage bolt rolling, polishing & pouring golden lubricating oil
+            const rp = refs.rollingProcess;
+            if (rp) {
+              // Stage 1: 4 Blank Bolts gliding steadily down the twin chrome rails [1.16, 2.05] -> [0.36, 1.54]
+              for (let b = 0; b < rp.feedBolts.length; b++) {
+                const fb = rp.feedBolts[b];
+                if (!fb) continue;
+                const bt = (p + b * 0.25) % 1;
+                fb.position.set(1.16 - bt * 0.8, 2.05 - bt * 0.51, 0);
+                fb.rotation.set(0, bt * 2.4, 0.12);
+              }
+
+              // Stage 2 & 3: Active bolt drops into flat-die channel, rolls & spins while polished under oil jet
+              const inDie = p < 0.72;
+              const isPolished = p >= 0.34;
+              const dieProgress = Math.min(1, p / 0.72);
+              const boltX = 0.34 - dieProgress * 0.62;
+              const boltSpin = dieProgress * 32;
+
+              if (rp.rollingBlank) {
+                rp.rollingBlank.visible = inDie && !isPolished;
+                rp.rollingBlank.position.set(boltX, 1.39, 0.045);
+                rp.rollingBlank.rotation.set(0, boltSpin, 0);
+              }
+              if (rp.rollingPolished) {
+                rp.rollingPolished.visible = inDie && isPolished;
+                rp.rollingPolished.position.set(boltX, 1.39, 0.045);
+                rp.rollingPolished.rotation.set(0, boltSpin, 0);
+              }
+
+              // Stage 3 Oil: Active golden lubricating oil stream + splashing droplets + glistening pool (respects oilEnabled toggle)
+              const oilFlowing = m.oilEnabled;
+              if (rp.oilStream) {
+                rp.oilStream.visible = oilFlowing;
+                if (oilFlowing) {
+                  const pulse = 1 + Math.sin(elapsed * 22 * slowMul + m.phaseOffset) * 0.16;
+                  rp.oilStream.scale.set(pulse, 1, pulse);
+                }
+              }
+              for (let d = 0; d < rp.oilDrops.length; d++) {
+                const drop = rp.oilDrops[d];
+                if (!drop) continue;
+                drop.visible = oilFlowing;
+                if (oilFlowing) {
+                  const dtPhase = (elapsed * 2.1 * slowMul + m.phaseOffset + d * 0.33) % 1;
+                  const ang = d * 2.1 + m.phaseOffset;
+                  const spread = 0.04 + dtPhase * 0.14;
+                  drop.position.set(
+                    0.19 + Math.cos(ang) * spread - dtPhase * 0.08,
+                    1.36 + dtPhase * 0.09 - dtPhase * dtPhase * 0.31,
+                    0.05 + Math.sin(ang) * spread * 0.65
+                  );
+                  const ds = Math.sin(dtPhase * Math.PI) * 1.15;
+                  drop.scale.setScalar(Math.max(0.25, ds));
+                }
+              }
+              if (rp.oilPool) {
+                rp.oilPool.visible = oilFlowing;
+                if (oilFlowing) {
+                  const poolPulse = 1 + Math.sin(elapsed * 4.5 + m.phaseOffset) * 0.04;
+                  rp.oilPool.scale.set(poolPulse, 1, poolPulse);
+                }
+              }
+
+              // Stage 4: 2 Freshly Polished Threaded Bolts sliding & tumbling down West output chute
+              for (let c = 0; c < rp.chuteBolts.length; c++) {
+                const cb = rp.chuteBolts[c];
+                if (!cb) continue;
+                const ct = (p + 0.28 + c * 0.5) % 1;
+                cb.visible = true;
+                cb.position.set(
+                  -1.32 - ct * 1.1,
+                  1.1 - ct * 0.38 - ct * ct * 0.08,
+                  (c === 0 ? -0.06 : 0.06) + Math.sin(ct * 8) * 0.03
+                );
+                cb.rotation.set(ct * 5.2, ct * 3.1, Math.PI / 2 - 0.34);
+              }
             }
           }
         }
@@ -115,6 +211,25 @@ export function MachinesGrid() {
           m.stock = Math.max(8, m.stock - (m.rpm / 120) * 0.42 * dt);
         }
         simRuntime.totalOutput += (m.rpm / 60) * dt * 0.65;
+      } else if (m.type === 'rolling' && refs?.rollingProcess) {
+        // Standby = calm thin oil trickle (if oilEnabled); Maint or oil disabled = oil shut off
+        const rp = refs.rollingProcess;
+        const trickleOn = m.status === 'standby' && m.oilEnabled;
+        if (rp.oilStream) {
+          rp.oilStream.visible = trickleOn;
+          if (trickleOn) rp.oilStream.scale.set(0.42, 1, 0.42);
+        }
+        for (let d = 0; d < rp.oilDrops.length; d++) {
+          const drop = rp.oilDrops[d];
+          if (drop) drop.visible = false;
+        }
+        if (rp.oilPool) rp.oilPool.visible = trickleOn;
+      }
+
+      // Pulse interactive oil/die hotspot ring when hovered or inspecting process
+      if (refs?.rollingProcess?.hotspotRing && refs.rollingProcess.hotspotRing.visible) {
+        const hs = 1 + Math.sin(elapsed * 5.5) * 0.09;
+        refs.rollingProcess.hotspotRing.scale.set(hs, hs, 1);
       }
 
       if (refs?.stockMesh && m.type === 'heading') {
@@ -191,17 +306,18 @@ export function MachinesGrid() {
         )}
       </InstancedStaticGroup>
 
-      {/* 12 Elongated Thread Rolling Stations (2x6 Layout — 7 Instanced Draw Calls Total) */}
+      {/* 12 Elongated Thread Rolling Stations (2x6 Layout — 8 Instanced Draw Calls Total) */}
       <InstancedStaticGroup configs={RL_MACHINES}>
         {(setRef) => (
           <>
             <instancedMesh ref={setRef(0)} args={[rlPrefab.green, MATS.rlGreen, RL_MACHINES.length]} castShadow receiveShadow />
             <instancedMesh ref={setRef(1)} args={[rlPrefab.darkSteel, MATS.darkSteel, RL_MACHINES.length]} />
             <instancedMesh ref={setRef(2)} args={[rlPrefab.chrome, MATS.chromeMetal, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(3)} args={[rlPrefab.orange!, MATS.rlFlywheelOrange, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(4)} args={[rlPrefab.coolantBlue!, MATS.coolantBlue, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(5)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
-            <instancedMesh ref={setRef(6)} args={[rlPrefab.controlFace!, MATS.rlControlFace, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(3)} args={[rlPrefab.silver!, MATS.silverMetal, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(4)} args={[rlPrefab.orange!, MATS.rlFlywheelOrange, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(5)} args={[rlPrefab.coolantBlue!, MATS.coolantBlue, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(6)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(7)} args={[rlPrefab.controlFace!, MATS.rlControlFace, RL_MACHINES.length]} />
           </>
         )}
       </InstancedStaticGroup>

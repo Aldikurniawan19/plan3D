@@ -47,6 +47,7 @@ export interface MachineRuntime {
   stock: number;
   doorOpen: boolean;
   doorAngle: number;
+  oilEnabled: boolean;
   phaseOffset: number;
   x: number;
   z: number;

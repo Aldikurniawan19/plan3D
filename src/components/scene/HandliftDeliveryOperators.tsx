@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { INITIAL_MACHINES } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
-import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
+import { GeometryPart, mergeTransformedGeometries, pushBoltMoundParts } from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
 
 const HD_MACHINES = INITIAL_MACHINES.filter((m) => m.type === 'heading');
@@ -270,13 +270,11 @@ function getHandliftDeliveryGeos(): HandliftDeliveryGeos {
   ]);
   const handleDecal = mergeTransformedGeometries([{ geo: handleDecalStrip, pos: [0, 0.78, 0] }]);
 
-  // --- 4. CARRIED PAYLOAD (Mini Wood Pallet + Blue GOOD Output Box with Bolt Blanks) ---
+  // --- 4. CARRIED PAYLOAD (Mini Wood Pallet + Blue GOOD Output Box with Heaped Bolt Mound) ---
   const palletSlat = getRoundedBox(0.66, 0.032, 0.17, 0.01, 2);
   const palletRunner = getRoundedBox(0.062, 0.056, 0.66, 0.014, 2);
   const boxBody = getRoundedBox(0.58, 0.44, 0.68, 0.06, 3);
   const boxRim = getRoundedBox(0.62, 0.055, 0.72, 0.022, 2);
-  const boxBoltPile = getRoundedBox(0.48, 0.09, 0.58, 0.03, 2);
-  const hexBoltHead = new THREE.CylinderGeometry(0.034, 0.034, 0.042, 6);
   const goodTagGeo = new THREE.PlaneGeometry(0.32, 0.14);
 
   const pZ = 0.49;
@@ -289,22 +287,20 @@ function getHandliftDeliveryGeos(): HandliftDeliveryGeos {
   ]);
   const payloadBlue = mergeTransformedGeometries([{ geo: boxBody, pos: [0, 0.38, pZ] }]);
   const payloadDark = mergeTransformedGeometries([{ geo: boxRim, pos: [0, 0.595, pZ] }]);
-  const payloadSilver = mergeTransformedGeometries([{ geo: boxBoltPile, pos: [0, 0.59, pZ] }]);
   const payloadChromeParts: GeometryPart[] = [];
-  for (const [bx, bz] of [
-    [-0.14, -0.16],
-    [0.12, -0.14],
-    [-0.08, 0.02],
-    [0.14, 0.06],
-    [-0.12, 0.18],
-    [0.09, 0.19],
-  ]) {
-    payloadChromeParts.push({
-      geo: hexBoltHead,
-      pos: [bx, 0.642, pZ + bz],
-      rot: [0.2, bx * 5, 0.14],
-    });
-  }
+  const payloadSilverParts: GeometryPart[] = [];
+  pushBoltMoundParts(payloadChromeParts, payloadSilverParts, {
+    cx: 0,
+    baseY: 0.585,
+    cz: pZ,
+    w: 0.5,
+    d: 0.6,
+    moundH: 0.15,
+    boltCount: 32,
+    seed: 173,
+    boltScale: 0.92,
+  });
+  const payloadSilver = mergeTransformedGeometries(payloadSilverParts);
   const payloadChrome = mergeTransformedGeometries(payloadChromeParts);
   const payloadTag = mergeTransformedGeometries([
     { geo: goodTagGeo, pos: [-0.296, 0.39, pZ], rot: [0, -Math.PI / 2, 0] },
@@ -449,7 +445,6 @@ function getHandliftDeliveryGeos(): HandliftDeliveryGeos {
   bulkheadCheek.dispose();
   shoulderPin.dispose();
   handleLoop.dispose();
-  hexBoltHead.dispose();
   goodTagGeo.dispose();
   legCapsule.dispose();
   shoulderBall.dispose();

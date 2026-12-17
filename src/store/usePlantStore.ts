@@ -28,6 +28,7 @@ export const simRuntime = {
         stock: m.initialStock,
         doorOpen: false,
         doorAngle: 0,
+        oilEnabled: true,
         phaseOffset: m.phaseOffset,
         x: m.x,
         z: m.z,
@@ -78,11 +79,16 @@ export const simRuntime = {
   zoomHoldDir: 0 as -1 | 0 | 1,
   isSliderDragging: false,
   totalOutput: 14280,
+  rollingCyclePhase: new Map<string, number>(),
 };
 
 interface PlantUIState {
   selectedId: string | null;
   hoveredId: string | null;
+  hoveredProcessId: string | null;
+  processViewId: string | null;
+  processSubFocus: 'die' | 'hopper' | 'chute';
+  processSlowMo: boolean;
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
@@ -106,11 +112,20 @@ interface PlantUIState {
   wallCutawayLabel: string;
   zoomPct: number;
   craneMapPos: { xPct: number; zPct: number };
-  machineSummary: Record<string, { status: MachineStatus; stock: number; rpm: number; doorOpen: boolean }>;
+  machineSummary: Record<
+    string,
+    { status: MachineStatus; stock: number; rpm: number; doorOpen: boolean; oilEnabled: boolean }
+  >;
+  rollingStageMap: Record<string, number>;
 
   // Actions
   selectMachine: (id: string | null, focusCam?: boolean) => void;
   setHoveredId: (id: string | null) => void;
+  setHoveredProcessId: (id: string | null) => void;
+  openRollingProcess: (id: string, subFocus?: 'die' | 'hopper' | 'chute') => void;
+  closeRollingProcess: () => void;
+  toggleProcessSlowMo: () => void;
+  toggleMachineOil: (id: string) => void;
   cycleWallMode: () => void;
   cycleRoofMode: () => void;
   toggleLabels: () => void;
@@ -144,7 +159,7 @@ interface PlantUIState {
 function buildInitialSummary(): PlantUIState['machineSummary'] {
   const out: PlantUIState['machineSummary'] = {};
   simRuntime.machines.forEach((m, id) => {
-    out[id] = { status: m.status, stock: m.stock, rpm: m.rpm, doorOpen: m.doorOpen };
+    out[id] = { status: m.status, stock: m.stock, rpm: m.rpm, doorOpen: m.doorOpen, oilEnabled: m.oilEnabled };
   });
   return out;
 }
@@ -160,6 +175,10 @@ function countRunning(): number {
 export const usePlantStore = create<PlantUIState>((set, get) => ({
   selectedId: null,
   hoveredId: null,
+  hoveredProcessId: null,
+  processViewId: null,
+  processSubFocus: 'die',
+  processSlowMo: false,
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
@@ -188,11 +207,13 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   zoomPct: 42,
   craneMapPos: { xPct: 50, zPct: 12 },
   machineSummary: buildInitialSummary(),
+  rollingStageMap: {},
 
   selectMachine: (id, focusCam = false) => {
     if (!id) {
       set((s) => ({
         selectedId: null,
+        processViewId: null,
         panels: { ...s.panels, rightHidden: false },
       }));
       return;
@@ -202,6 +223,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
     set((s) => ({
       selectedId: id,
+      processViewId: m.type === 'rolling' && s.processViewId === id ? id : null,
       panels: { ...s.panels, rightHidden: false },
       ...(focusCam ? { followCrane: false, tourActive: false } : {}),
     }));
@@ -220,6 +242,62 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     if (get().hoveredId !== id) {
       set({ hoveredId: id });
     }
+  },
+
+  setHoveredProcessId: (id) => {
+    if (get().hoveredProcessId !== id) {
+      set({ hoveredProcessId: id });
+    }
+  },
+
+  openRollingProcess: (id, subFocus = 'die') => {
+    const m = simRuntime.machines.get(id);
+    if (!m || m.type !== 'rolling') return;
+    set((s) => ({
+      selectedId: id,
+      processViewId: id,
+      processSubFocus: subFocus,
+      followCrane: false,
+      tourActive: false,
+      panels: { ...s.panels, rightHidden: false },
+    }));
+
+    if (subFocus === 'hopper') {
+      simRuntime.cameraControlBridge.moveTo?.(
+        [m.x + 1.05, 2.55, m.z + 2.15],
+        [m.x + 1.08, 1.82, m.z - 0.04],
+        0.65
+      );
+    } else if (subFocus === 'chute') {
+      simRuntime.cameraControlBridge.moveTo?.(
+        [m.x - 2.35, 1.92, m.z + 2.05],
+        [m.x - 1.92, 0.92, m.z],
+        0.65
+      );
+    } else {
+      // Macro view centered right on pouring golden oil nozzle & flat-die bolt rolling/polishing zone
+      simRuntime.cameraControlBridge.moveTo?.(
+        [m.x - 1.1, 2.06, m.z + 1.92],
+        [m.x + 0.14, 1.42, m.z + 0.04],
+        0.65
+      );
+    }
+  },
+
+  closeRollingProcess: () => set({ processViewId: null, processSlowMo: false }),
+
+  toggleProcessSlowMo: () => set((s) => ({ processSlowMo: !s.processSlowMo })),
+
+  toggleMachineOil: (id) => {
+    const m = simRuntime.machines.get(id);
+    if (!m) return;
+    m.oilEnabled = !m.oilEnabled;
+    set((s) => ({
+      machineSummary: {
+        ...s.machineSummary,
+        [id]: { ...s.machineSummary[id], oilEnabled: m.oilEnabled },
+      },
+    }));
   },
 
   cycleWallMode: () => {
@@ -286,6 +364,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     m.rpm = 120;
     m.stock = 100;
     m.doorOpen = false;
+    m.oilEnabled = true;
     get().syncHudSnapshot();
   },
 
@@ -401,11 +480,18 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
         stock: m.stock,
         rpm: m.rpm,
         doorOpen: m.doorOpen,
+        oilEnabled: m.oilEnabled,
       };
     });
 
     const zPct = Math.max(2, Math.min(95, ((simRuntime.crane.z - -30) / (22 - -30)) * 92 + 3));
     const xPct = Math.max(4, Math.min(96, ((simRuntime.crane.x - -22) / (22 - -22)) * 90 + 5));
+
+    const rollingStageMap: Record<string, number> = {};
+    simRuntime.rollingCyclePhase.forEach((p, id) => {
+      const stage = p < 0.22 ? 0 : p < 0.48 ? 1 : p < 0.78 ? 2 : 3;
+      rollingStageMap[id] = stage;
+    });
 
     set({
       activeCount,
@@ -414,6 +500,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       craneQueueLength: simRuntime.crane.queue.length,
       craneMapPos: { xPct, zPct },
       machineSummary: nextSummary,
+      rollingStageMap,
     });
   },
 }));

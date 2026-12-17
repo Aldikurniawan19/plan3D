@@ -8,6 +8,17 @@ import { mergeTransformedGeometries } from '../../three/geometryUtils';
 import { getBadgeTexture, getHdStationPadTexture } from '../../three/textures';
 import { HeadingOperator, OperatorAnimRefs, OperatorPose } from './HeadingOperator';
 
+export interface RollingProcessAnimRefs {
+  feedBolts: (THREE.Object3D | null)[];
+  rollingBlank: THREE.Object3D | null;
+  rollingPolished: THREE.Object3D | null;
+  chuteBolts: (THREE.Object3D | null)[];
+  oilStream: THREE.Object3D | null;
+  oilDrops: (THREE.Object3D | null)[];
+  oilPool: THREE.Object3D | null;
+  hotspotRing: THREE.Object3D | null;
+}
+
 export interface MachineAnimRefs {
   type: 'heading' | 'rolling';
   rotator: THREE.Object3D | null;
@@ -17,6 +28,7 @@ export interface MachineAnimRefs {
   stockMesh: THREE.Object3D | null;
   ring: THREE.Object3D | null;
   operator?: OperatorAnimRefs;
+  rollingProcess?: RollingProcessAnimRefs;
 }
 
 const OPERATOR_LAYOUT: Record<

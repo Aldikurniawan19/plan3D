@@ -80,24 +80,121 @@ function getRlFlywheelCapGeo(): THREE.BufferGeometry {
   return sharedRlFlywheelCapGeo;
 }
 
+interface RollingProcessGeos {
+  slideDieChrome: THREE.BufferGeometry;
+  slideDieRibs: THREE.BufferGeometry;
+  blankBolt: THREE.BufferGeometry;
+  polishedBolt: THREE.BufferGeometry;
+  oilStream: THREE.BufferGeometry;
+  oilDrop: THREE.BufferGeometry;
+  oilPool: THREE.BufferGeometry;
+  hotspotRing: THREE.BufferGeometry;
+}
+
+let sharedProcessGeos: RollingProcessGeos | null = null;
+function getRollingProcessGeos(): RollingProcessGeos {
+  if (sharedProcessGeos) return sharedProcessGeos;
+
+  // Moving flat die carriage + machined thread-rolling groove ribs on +Z working face
+  const dieBody = getRoundedBox(0.64, 0.22, 0.14, 0.025, 2);
+  const dieRib = getRoundedBox(0.6, 0.014, 0.016, 0.004, 1);
+  const ribParts: GeometryPart[] = [];
+  for (let r = 0; r < 6; r++) {
+    ribParts.push({ geo: dieRib, pos: [0, -0.075 + r * 0.03, 0.072] });
+  }
+
+  // Stage 1: Smooth matte unthreaded blank bolt (hex head at y=+0.018, hanging shaft to y=-0.125)
+  const hexHead = new THREE.CylinderGeometry(0.042, 0.042, 0.034, 6);
+  const blankShank = new THREE.CylinderGeometry(0.023, 0.023, 0.135, 10);
+  const blankTip = new THREE.ConeGeometry(0.023, 0.022, 10);
+  const blankBolt = mergeTransformedGeometries([
+    { geo: hexHead, pos: [0, 0.018, 0] },
+    { geo: blankShank, pos: [0, -0.066, 0] },
+    { geo: blankTip, pos: [0, -0.144, 0], rot: [Math.PI, 0, 0] },
+  ]);
+
+  // Stage 3 & 4: Gleaming mirror-polished threaded bolt with 5 crisp sculpted thread rings
+  const threadRing = new THREE.TorusGeometry(0.024, 0.0068, 5, 12);
+  const polishedParts: GeometryPart[] = [
+    { geo: hexHead, pos: [0, 0.018, 0] },
+    { geo: blankShank, pos: [0, -0.066, 0] },
+    { geo: blankTip, pos: [0, -0.144, 0], rot: [Math.PI, 0, 0] },
+  ];
+  for (let t = 0; t < 5; t++) {
+    polishedParts.push({
+      geo: threadRing,
+      pos: [0, -0.026 - t * 0.024, 0],
+      rot: [Math.PI / 2 + 0.11, 0, 0],
+    });
+  }
+  const polishedBolt = mergeTransformedGeometries(polishedParts);
+
+  // Cutting/lubricating oil stream, splash droplets & shimmering wet oil film on die bed
+  const oilJet = new THREE.CylinderGeometry(0.011, 0.022, 0.25, 10);
+  const oilSplashFlare = new THREE.ConeGeometry(0.048, 0.055, 10);
+  const oilStream = mergeTransformedGeometries([
+    { geo: oilJet, pos: [0, 0, 0] },
+    { geo: oilSplashFlare, pos: [0, -0.12, 0] },
+  ]);
+  const oilDrop = new THREE.SphereGeometry(0.016, 8, 6);
+  const oilPool = new THREE.CylinderGeometry(0.24, 0.26, 0.014, 16);
+  oilPool.scale(1.45, 1, 0.72);
+
+  const hotspotRing = new THREE.RingGeometry(0.24, 0.295, 28);
+
+  sharedProcessGeos = {
+    slideDieChrome: dieBody,
+    slideDieRibs: mergeTransformedGeometries(ribParts),
+    blankBolt,
+    polishedBolt,
+    oilStream,
+    oilDrop,
+    oilPool,
+    hotspotRing,
+  };
+
+  hexHead.dispose();
+  blankShank.dispose();
+  blankTip.dispose();
+  threadRing.dispose();
+  oilJet.dispose();
+  oilSplashFlare.dispose();
+
+  return sharedProcessGeos;
+}
+
 export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config, registerAnimRefs }: Props) {
   const { id, x, z } = config;
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
   const isSelected = usePlantStore((s) => s.selectedId === id);
   const isHovered = usePlantStore((s) => s.hoveredId === id && s.selectedId !== id);
+  const isProcessHovered = usePlantStore((s) => s.hoveredProcessId === id);
+  const isProcessActive = usePlantStore((s) => s.processViewId === id);
   const isDimmed = usePlantStore((s) => s.filterMode !== 'all' && s.filterMode !== 'rolling');
   const status = usePlantStore((s) => s.machineSummary[id]?.status ?? config.initialStatus);
 
   const selectMachine = usePlantStore((s) => s.selectMachine);
   const focusMachineSide = usePlantStore((s) => s.focusMachineSide);
+  const openRollingProcess = usePlantStore((s) => s.openRollingProcess);
   const setHoveredId = usePlantStore((s) => s.setHoveredId);
+  const setHoveredProcessId = usePlantStore((s) => s.setHoveredProcessId);
 
   const bowlRef = useRef<THREE.Mesh>(null);
   const flywheelRef = useRef<THREE.Group>(null);
-  const slideBlockRef = useRef<THREE.Mesh>(null);
+  const slideBlockRef = useRef<THREE.Group>(null);
   const doorPivotRef = useRef<THREE.Group>(null);
   const stockMeshRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+
+  // Live 4-Stage Rolling Process & Lubricating Oil Refs
+  const feedBoltsRef = useRef<(THREE.Object3D | null)[]>([null, null, null, null]);
+  const rollingBlankRef = useRef<THREE.Mesh>(null);
+  const rollingPolishedRef = useRef<THREE.Mesh>(null);
+  const chuteBoltsRef = useRef<(THREE.Object3D | null)[]>([null, null]);
+  const oilStreamRef = useRef<THREE.Mesh>(null);
+  const oilDropsRef = useRef<(THREE.Object3D | null)[]>([null, null, null]);
+  const oilPoolRef = useRef<THREE.Mesh>(null);
+  const hotspotRingRef = useRef<THREE.Mesh>(null);
 
   const badgeTex = useMemo(() => getBadgeTexture(id, '#60A5FA'), [id]);
   const stationPadTex = useMemo(() => getRlStationPadTexture(id), [id]);
@@ -107,7 +204,7 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
       bowl: getMergedBowlGeo(),
       flywheelOrange: getRlFlywheelOrangeGeo(),
       flywheelCap: getRlFlywheelCapGeo(),
-      slideDie: getRoundedBox(0.62, 0.22, 0.18, 0.03, 2),
+      proc: getRollingProcessGeos(),
       serviceCover: getRoundedBox(0.82, 0.08, 0.58, 0.03, 2),
       blankTote: getRoundedBox(1.0, 0.7, 1.0, 0.12, 3),
     }),
@@ -123,6 +220,16 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
       doorPivot: doorPivotRef.current,
       stockMesh: stockMeshRef.current,
       ring: ringRef.current,
+      rollingProcess: {
+        feedBolts: feedBoltsRef.current,
+        rollingBlank: rollingBlankRef.current,
+        rollingPolished: rollingPolishedRef.current,
+        chuteBolts: chuteBoltsRef.current,
+        oilStream: oilStreamRef.current,
+        oilDrops: oilDropsRef.current,
+        oilPool: oilPoolRef.current,
+        hotspotRing: hotspotRingRef.current,
+      },
     });
     return () => registerAnimRefs(id, null);
   }, [id, registerAnimRefs]);
@@ -138,6 +245,11 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
     focusMachineSide(id, true);
   };
 
+  const handleProcessClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    openRollingProcess(id, 'die');
+  };
+
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     setHoveredId(id);
@@ -145,6 +257,20 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
   };
 
   const handlePointerOut = () => {
+    setHoveredId(null);
+    setHoveredProcessId(null);
+    document.body.style.cursor = 'auto';
+  };
+
+  const handleProcessOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setHoveredId(id);
+    setHoveredProcessId(id);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const handleProcessOut = () => {
+    setHoveredProcessId(null);
     setHoveredId(null);
     document.body.style.cursor = 'auto';
   };
@@ -163,13 +289,94 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         <mesh geometry={geos.flywheelCap} material={MATS.chromeMetal} />
       </group>
 
-      {/* Reciprocating Chrome Flat-Die Slide Carriage inside Central Rolling Bed */}
+      {/* Reciprocating Chrome Flat-Die Slide Carriage with Precision Thread-Rolling Grooves */}
+      <group ref={slideBlockRef} position={[-0.04, 1.33, -0.06]}>
+        <mesh geometry={geos.proc.slideDieChrome} material={MATS.chromeMetal} />
+        <mesh geometry={geos.proc.slideDieRibs} material={MATS.darkSteel} />
+      </group>
+
+      {/* === LIVE 4-STAGE BOLT ROLLING & POLISHING + LUBRICATING OIL SIMULATION === */}
+      {/* Stage 1: 4 Blank Bolts gliding down the inclined twin chrome feed rails */}
+      {[0, 1, 2, 3].map((bIdx) => (
+        <mesh
+          key={`feed-bolt-${bIdx}`}
+          ref={(el) => {
+            feedBoltsRef.current[bIdx] = el;
+          }}
+          position={[0.76, 1.79, 0]}
+          geometry={geos.proc.blankBolt}
+          material={MATS.silverMetal}
+        />
+      ))}
+
+      {/* Stage 2 & 3: Active Bolt Rolling, Threading & Polishing inside the Flat-Die Channel */}
       <mesh
-        ref={slideBlockRef}
-        position={[-0.14, 1.33, -0.04]}
-        geometry={geos.slideDie}
-        material={MATS.chromeMetal}
+        ref={rollingBlankRef}
+        position={[0.2, 1.38, 0.045]}
+        geometry={geos.proc.blankBolt}
+        material={MATS.silverMetal}
       />
+      <mesh
+        ref={rollingPolishedRef}
+        position={[0.0, 1.38, 0.045]}
+        geometry={geos.proc.polishedBolt}
+        material={MATS.chromeMetal}
+        visible={false}
+      />
+
+      {/* Visible Pouring Golden Lubricating Oil Stream from Orange Coolant Nozzle + Splash Droplets + Wet Oil Pool */}
+      <mesh
+        ref={oilStreamRef}
+        position={[0.194, 1.43, 0.048]}
+        geometry={geos.proc.oilStream}
+        material={MATS.cuttingOil}
+      />
+      {[0, 1, 2].map((dIdx) => (
+        <mesh
+          key={`oil-drop-${dIdx}`}
+          ref={(el) => {
+            oilDropsRef.current[dIdx] = el;
+          }}
+          position={[0.2, 1.32, 0.05]}
+          geometry={geos.proc.oilDrop}
+          material={MATS.cuttingOil}
+        />
+      ))}
+      <mesh
+        ref={oilPoolRef}
+        position={[0.04, 1.148, 0.045]}
+        geometry={geos.proc.oilPool}
+        material={MATS.cuttingOilPool}
+      />
+
+      {/* Stage 4: 2 Freshly Threaded & Polished Chrome Bolts sliding down the West Output Chute */}
+      {[0, 1].map((cIdx) => (
+        <mesh
+          key={`chute-bolt-${cIdx}`}
+          ref={(el) => {
+            chuteBoltsRef.current[cIdx] = el;
+          }}
+          position={[-1.82, 0.96, 0]}
+          geometry={geos.proc.polishedBolt}
+          material={MATS.chromeMetal}
+        />
+      ))}
+
+      {/* Interactive Glowing Focus Ring around Oil Nozzle & Flat-Die Working Zone */}
+      <mesh
+        ref={hotspotRingRef}
+        position={[0.14, 1.42, 0.045]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        geometry={geos.proc.hotspotRing}
+        visible={isProcessHovered || isProcessActive}
+      >
+        <meshBasicMaterial
+          color={isProcessActive ? 0xf59e0b : 0x38bdf8}
+          transparent
+          opacity={0.9}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
 
       {/* Openable Top Service Cover atop Crank Drive Head */}
       <group ref={doorPivotRef} position={[-0.46, 1.82, -0.74]}>
@@ -213,15 +420,46 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         <meshBasicMaterial color={0x38bdf8} transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Full-Station Clickable Hitbox */}
+      {/* Dedicated Unoccluded Clickable Hotspot on Oil Nozzle & Flat-Die Rolling Zone */}
       <mesh
-        position={[0, 1.35, 0]}
+        position={[0.1, 1.58, 0.06]}
+        onClick={handleProcessClick}
+        onPointerOver={handleProcessOver}
+        onPointerOut={handleProcessOut}
+      >
+        <boxGeometry args={[1.18, 0.96, 1.04]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+
+      {/* Lower Body & Input/Output Clickable Hitboxes (non-overlapping with oil/die hotspot) */}
+      <mesh
+        position={[0, 0.55, 0]}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <boxGeometry args={[7.4, 2.7, 2.8]} />
+        <boxGeometry args={[6.9, 1.1, 1.85]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh
+        position={[1.45, 1.72, -0.06]}
+        onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <boxGeometry args={[1.45, 1.15, 1.4]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh
+        position={[-0.78, 2.02, -0.62]}
+        onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <boxGeometry args={[1.42, 1.72, 0.85]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>

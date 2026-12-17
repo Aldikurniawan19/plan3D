@@ -14,9 +14,10 @@ const MACHINE_META = new Map(INITIAL_MACHINES.map((m) => [m.id, m]));
 
 export function App() {
   const hoveredId = usePlantStore((s) => s.hoveredId);
+  const hoveredProcessId = usePlantStore((s) => s.hoveredProcessId);
   const selectedId = usePlantStore((s) => s.selectedId);
   const cleanMode = usePlantStore((s) => s.cleanMode);
-  const hoveredMeta = hoveredId && hoveredId !== selectedId ? MACHINE_META.get(hoveredId) : null;
+  const hoveredMeta = hoveredId && (hoveredId !== selectedId || hoveredProcessId === hoveredId) ? MACHINE_META.get(hoveredId) : null;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,7 +68,11 @@ export function App() {
           <span className="mono" style={{ fontWeight: 700 }}>
             {hoveredMeta.id}
           </span>
-          <span style={{ color: 'var(--ink-secondary)' }}>{hoveredMeta.typeLabel}</span>
+          <span style={{ color: 'var(--ink-secondary)' }}>
+            {hoveredProcessId === hoveredMeta.id
+              ? 'Klik: Inspeksi Proses Flat-Die & Cutting Oil'
+              : hoveredMeta.typeLabel}
+          </span>
         </div>
       )}
     </>
