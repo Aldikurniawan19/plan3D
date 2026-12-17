@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import * as THREE from 'three';
-import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES } from '../constants/plantConfig';
+import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES, PRODUCTION_FLOW_STEPS } from '../constants/plantConfig';
 import type {
   CamPresetKey,
   CranePhase,
@@ -80,6 +80,15 @@ export const simRuntime = {
   isSliderDragging: false,
   totalOutput: 14280,
   rollingCyclePhase: new Map<string, number>(),
+  cinematic: {
+    phase: 'TRANSITION' as 'TRANSITION' | 'SWEEP',
+    elapsed: 0,
+    transDuration: 1.05,
+    fromPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    needsCapture: false,
+    progress: 0,
+  },
 };
 
 interface PlantUIState {
@@ -97,7 +106,11 @@ interface PlantUIState {
   isPaused: boolean;
   followCrane: boolean;
   tourActive: boolean;
-  activeCamPreset: CamPresetKey | 'crane' | 'tour';
+  cinematicActive: boolean;
+  cinematicStepIdx: number;
+  cinematicPaused: boolean;
+  cinematicProgress: number;
+  activeCamPreset: CamPresetKey | 'crane' | 'tour' | 'cinematic';
   filterMode: FilterMode;
   cleanMode: boolean;
   panels: PanelVisibility;
@@ -147,6 +160,12 @@ interface PlantUIState {
   stepCamPreset: (dir: -1 | 1) => void;
   toggleFollowCrane: () => void;
   toggleTour: () => void;
+  startCinematicFlow: (stepIdx?: number) => void;
+  stopCinematicFlow: () => void;
+  setCinematicStep: (idx: number) => void;
+  stepCinematic: (dir: -1 | 1) => void;
+  toggleCinematicPause: () => void;
+  setCinematicProgress: (pct: number) => void;
   focusMachineSide: (id: string, close?: boolean) => void;
   focusMachineTop: (id: string) => void;
 
@@ -187,6 +206,10 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   isPaused: false,
   followCrane: false,
   tourActive: false,
+  cinematicActive: false,
+  cinematicStepIdx: 0,
+  cinematicPaused: false,
+  cinematicProgress: 0,
   activeCamPreset: 'aisle',
   filterMode: 'all',
   cleanMode: false,
@@ -391,6 +414,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     set({
       followCrane: false,
       tourActive: false,
+      cinematicActive: false,
       activeCamPreset: preset,
     });
     simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target);
@@ -408,6 +432,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     set({
       followCrane: next,
       tourActive: false,
+      cinematicActive: false,
       activeCamPreset: next ? 'crane' : 'aisle',
     });
   },
@@ -417,8 +442,78 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     set({
       tourActive: next,
       followCrane: false,
+      cinematicActive: false,
       activeCamPreset: next ? 'tour' : 'aisle',
     });
+  },
+
+  startCinematicFlow: (stepIdx = 0) => {
+    const clamped = ((stepIdx % PRODUCTION_FLOW_STEPS.length) + PRODUCTION_FLOW_STEPS.length) % PRODUCTION_FLOW_STEPS.length;
+    // Ensure featured machines HD-3 and RL-13 are running with cutting oil flowing for the showcase
+    const hd3 = simRuntime.machines.get('HD-3');
+    if (hd3 && hd3.status !== 'running') hd3.status = 'running';
+    const rl13 = simRuntime.machines.get('RL-13');
+    if (rl13) {
+      if (rl13.status !== 'running') rl13.status = 'running';
+      rl13.oilEnabled = true;
+    }
+
+    simRuntime.camLerp.active = false;
+    simRuntime.cinematic.phase = 'TRANSITION';
+    simRuntime.cinematic.elapsed = 0;
+    simRuntime.cinematic.needsCapture = true;
+    simRuntime.cinematic.progress = 0;
+
+    set({
+      cinematicActive: true,
+      cinematicStepIdx: clamped,
+      cinematicPaused: false,
+      cinematicProgress: 0,
+      followCrane: false,
+      tourActive: false,
+      isPaused: false,
+      selectedId: null,
+      processViewId: null,
+      activeCamPreset: 'cinematic',
+    });
+    get().syncHudSnapshot();
+  },
+
+  stopCinematicFlow: () => {
+    set({
+      cinematicActive: false,
+      cinematicPaused: false,
+      cinematicProgress: 0,
+      activeCamPreset: 'aisle',
+    });
+  },
+
+  setCinematicStep: (idx) => {
+    const clamped = ((idx % PRODUCTION_FLOW_STEPS.length) + PRODUCTION_FLOW_STEPS.length) % PRODUCTION_FLOW_STEPS.length;
+    simRuntime.camLerp.active = false;
+    simRuntime.cinematic.phase = 'TRANSITION';
+    simRuntime.cinematic.elapsed = 0;
+    simRuntime.cinematic.needsCapture = true;
+    simRuntime.cinematic.progress = 0;
+    set({
+      cinematicActive: true,
+      cinematicStepIdx: clamped,
+      cinematicPaused: false,
+      cinematicProgress: 0,
+      activeCamPreset: 'cinematic',
+    });
+  },
+
+  stepCinematic: (dir) => {
+    get().setCinematicStep(get().cinematicStepIdx + dir);
+  },
+
+  toggleCinematicPause: () => set((s) => ({ cinematicPaused: !s.cinematicPaused })),
+
+  setCinematicProgress: (pct) => {
+    if (Math.abs(get().cinematicProgress - pct) >= 0.015 || pct === 0 || pct === 1) {
+      set({ cinematicProgress: pct });
+    }
   },
 
   focusMachineSide: (id, close = true) => {

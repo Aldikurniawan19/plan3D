@@ -229,3 +229,113 @@ export function createInitialMachines(): MachineConfig[] {
 }
 
 export const INITIAL_MACHINES: MachineConfig[] = createInitialMachines();
+
+export interface CinematicStep {
+  id: string;
+  shortLabel: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  duration: number;
+  startPos: [number, number, number];
+  endPos: [number, number, number];
+  startTarget: [number, number, number];
+  endTarget: [number, number, number];
+  slowMoMachineId?: string;
+}
+
+export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
+  {
+    id: 'material',
+    shortLabel: '1. Material',
+    title: 'Penyimpanan Bahan Baku Wire Rod',
+    subtitle: 'Zona Grade 45K (Kiri) & Grade 35K (Kanan)',
+    description:
+      'Gulungan kawat baja (wire rod) berlapis dan bertumpuk disiapkan menurut grade material sebelum diangkut oleh Overhead Crane menuju lini Cold Heading.',
+    duration: 6.2,
+    startPos: [-5.2, 4.4, -17.3],
+    endPos: [-10.8, 3.25, -18.2],
+    startTarget: [-12.6, 1.15, -24.2],
+    endTarget: [-13.4, 1.05, -23.5],
+  },
+  {
+    id: 'heading',
+    shortLabel: '2. Heading',
+    title: 'Pembentukan Blank Baut (Cold Heading)',
+    subtitle: 'Lini Cold Heading — HD-3',
+    description:
+      'Wire rod dari stand material diluruskan, dipotong, dan ditempa dingin membentuk kepala blank baut, lalu keluar ke box GOOD (biru) dan box NG (merah).',
+    duration: 6.8,
+    startPos: [-4.8, 3.45, 3.7],
+    endPos: [-9.2, 2.85, 3.35],
+    startTarget: [-8.0, 0.95, -0.85],
+    endTarget: [-13.3, 1.15, -0.95],
+  },
+  {
+    id: 'handlift',
+    shortLabel: '3. Handlift',
+    title: 'Transfer Output Heading ke Rolling',
+    subtitle: 'Operator Logistik & Handlift Hidrolik',
+    description:
+      'Operator pengantar mengangkat box output GOOD dari area pengumpulan Cold Heading menggunakan handlift hidrolik dan membawanya melintasi jalur tengah ke tote input Rolling.',
+    duration: 6.6,
+    startPos: [-7.2, 2.75, 5.45],
+    endPos: [4.2, 2.75, 5.1],
+    startTarget: [-3.2, 0.95, 1.55],
+    endTarget: [4.8, 0.95, 1.4],
+  },
+  {
+    id: 'loading',
+    shortLabel: '4. Tuang',
+    title: 'Penuangan Material ke Hopper Rolling',
+    subtitle: 'Platform Tangga & Operator — RL-13',
+    description:
+      'Operator berdiri di atas platform tangga pengaman di sisi mesin Thread Rolling, lalu menuangkan blank baut dari wadah langsung ke dalam vibratory bowl feeder.',
+    duration: 6.6,
+    startPos: [10.6, 2.85, 0.6],
+    endPos: [9.95, 2.55, -3.5],
+    startTarget: [8.65, 1.85, -1.45],
+    endTarget: [8.62, 1.9, -1.1],
+  },
+  {
+    id: 'feed-oil',
+    shortLabel: '5. Rel & Oil',
+    title: 'Orientasi Rel & Sirkulasi Cutting Oil',
+    subtitle: 'Guide Rail & Sistem Pelumas — RL-13',
+    description:
+      'Vibratory bowl mengorientasikan blank baut meluncur menyusuri guide rail kembar menuju celah die, sementara cutting oil mengalir untuk pelumasan dan pendinginan.',
+    duration: 6.5,
+    startPos: [8.45, 2.38, 0.85],
+    endPos: [6.45, 2.06, 0.92],
+    startTarget: [8.15, 1.82, -1.02],
+    endTarget: [7.38, 1.44, -0.96],
+    slowMoMachineId: 'RL-13',
+  },
+  {
+    id: 'rolling-die',
+    shortLabel: '6. Flat-Die',
+    title: 'Deformasi Ulir & Burnishing Flat-Die',
+    subtitle: 'Zona Penguliran Dingin — RL-13',
+    description:
+      'Moving flat-die bergerak translasi terhadap stationary die, memutar blank baut bertekanan tinggi membentuk profil ulir presisi sekaligus menghaluskan permukaan.',
+    duration: 6.8,
+    startPos: [5.95, 1.98, 0.78],
+    endPos: [7.38, 1.94, 0.96],
+    startTarget: [7.08, 1.38, -0.98],
+    endTarget: [7.18, 1.36, -0.96],
+    slowMoMachineId: 'RL-13',
+  },
+  {
+    id: 'output',
+    shortLabel: '7. Output',
+    title: 'Ejeksi & Pengumpulan Baut Jadi',
+    subtitle: 'Discharge Chute & Kontainer Output — RL-13',
+    description:
+      'Baut berulir jadi terlepas dari jepitan die, meluncur keluar melalui discharge chute, dan terkumpul sebagai tumpukan produk akhir siap inspeksi.',
+    duration: 6.4,
+    startPos: [4.85, 1.72, 0.88],
+    endPos: [3.15, 2.68, 2.38],
+    startTarget: [4.8, 0.78, -1.0],
+    endTarget: [5.55, 0.95, -1.0],
+  },
+];

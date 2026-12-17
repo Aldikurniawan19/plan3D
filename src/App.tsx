@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BottomDock } from './components/hud/BottomDock';
+import { CinematicFlowOverlay } from './components/hud/CinematicFlowOverlay';
 import { EdgeRestoreTabs } from './components/hud/EdgeRestoreTabs';
 import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
@@ -28,19 +29,34 @@ export function App() {
         usePlantStore.getState().toggleCleanMode();
       } else if (e.key === 'l' || e.key === 'L') {
         usePlantStore.getState().toggleLights();
+      } else if (e.key === ' ' && usePlantStore.getState().cinematicActive) {
+        e.preventDefault();
+        usePlantStore.getState().toggleCinematicPause();
       } else if (e.key === '[') {
-        usePlantStore.getState().stepCamPreset(-1);
+        const st = usePlantStore.getState();
+        if (st.cinematicActive) st.stepCinematic(-1);
+        else st.stepCamPreset(-1);
       } else if (e.key === ']') {
-        usePlantStore.getState().stepCamPreset(1);
+        const st = usePlantStore.getState();
+        if (st.cinematicActive) st.stepCinematic(1);
+        else st.stepCamPreset(1);
       } else if (e.key >= '1' && e.key <= '9') {
-        const preset = CAM_PRESET_LIST[Number(e.key) - 1];
-        if (preset) usePlantStore.getState().activateCamPreset(preset.key);
+        const st = usePlantStore.getState();
+        const num = Number(e.key) - 1;
+        if (st.cinematicActive && num < 7) {
+          st.setCinematicStep(num);
+        } else {
+          const preset = CAM_PRESET_LIST[num];
+          if (preset) st.activateCamPreset(preset.key);
+        }
       } else if (e.key === '+' || e.key === '=') {
         simRuntime.cameraControlBridge.stepZoomPct?.(6);
       } else if (e.key === '-' || e.key === '_') {
         simRuntime.cameraControlBridge.stepZoomPct?.(-6);
       } else if (e.key === 'Escape') {
-        usePlantStore.getState().selectMachine(null);
+        const st = usePlantStore.getState();
+        if (st.cinematicActive) st.stopCinematicFlow();
+        else st.selectMachine(null);
       }
     };
 
@@ -57,6 +73,7 @@ export function App() {
       <LeftMapPanel />
       <RightInspectorDrawer />
       <BottomDock />
+      <CinematicFlowOverlay />
       <SplashCurtain />
 
       <div className="copyright-badge" aria-label="Hak Cipta">

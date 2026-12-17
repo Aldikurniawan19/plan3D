@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { INITIAL_MACHINES } from '../../constants/plantConfig';
+import { INITIAL_MACHINES, PRODUCTION_FLOW_STEPS } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 import { MATS } from '../../three/materials';
 import { getColdHeadingPrefab, getThreadRollingPrefab } from '../../three/machinePrefabs';
@@ -90,8 +90,15 @@ export function MachinesGrid() {
       }
 
       // Animate moving mechanical parts & consume stock when running
+      const cinSlowTarget = store.cinematicActive
+        ? PRODUCTION_FLOW_STEPS[store.cinematicStepIdx]?.slowMoMachineId
+        : undefined;
       const slowMul =
-        m.type === 'rolling' && store.processSlowMo && store.processViewId === id ? 0.28 : 1.0;
+        m.type === 'rolling' && store.processSlowMo && store.processViewId === id
+          ? 0.28
+          : m.type === 'rolling' && cinSlowTarget === id
+            ? 0.45
+            : 1.0;
 
       if (m.status === 'running') {
         const omega = (m.rpm / 60) * 2.4 * slowMul;

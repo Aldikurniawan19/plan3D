@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
-import { CAM_PRESETS, PLANT } from '../../constants/plantConfig';
+import { CAM_PRESETS, PLANT, PRODUCTION_FLOW_STEPS } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 
 const _tmpOffset = new THREE.Vector3();
@@ -13,6 +13,18 @@ const _tmpForward = new THREE.Vector3();
 const _tmpRight = new THREE.Vector3();
 const _tmpMove = new THREE.Vector3();
 const _worldUp = new THREE.Vector3(0, 1, 0);
+const _cinPosA = new THREE.Vector3();
+const _cinPosB = new THREE.Vector3();
+const _cinTgtA = new THREE.Vector3();
+const _cinTgtB = new THREE.Vector3();
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeInOutSine(t: number): number {
+  return -(Math.cos(Math.PI * t) - 1) / 2;
+}
 
 function distToZoomPct(dist: number): number {
   const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, dist));
@@ -176,6 +188,9 @@ export function CameraRig() {
       if (store.followCrane || store.tourActive) {
         usePlantStore.setState({ followCrane: false, tourActive: false });
       }
+      if (store.cinematicActive && !store.cinematicPaused) {
+        usePlantStore.setState({ cinematicPaused: true });
+      }
       camera.getWorldDirection(_tmpForward);
       _tmpForward.y = 0;
       if (_tmpForward.lengthSq() < 0.0001) _tmpForward.set(0, 0, -1);
@@ -229,6 +244,60 @@ export function CameraRig() {
       if (t >= 1) lerp.active = false;
     }
 
+    // Cinematic Production Flow Choreography (7 Chapters: Material -> Heading -> Handlift -> Pour -> Rail/Oil -> Die -> Output)
+    if (store.cinematicActive && !store.cinematicPaused && !lerp.active) {
+      const cin = simRuntime.cinematic;
+      const step = PRODUCTION_FLOW_STEPS[store.cinematicStepIdx] ?? PRODUCTION_FLOW_STEPS[0];
+
+      if (cin.needsCapture) {
+        cin.fromPos.copy(camera.position);
+        cin.fromTarget.copy(ctrl.target);
+        cin.needsCapture = false;
+      }
+
+      cin.elapsed += dt;
+
+      if (cin.phase === 'TRANSITION') {
+        const t = Math.min(1, cin.elapsed / cin.transDuration);
+        const ease = easeInOutCubic(t);
+        _cinPosB.set(step.startPos[0], step.startPos[1], step.startPos[2]);
+        _cinTgtB.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
+        camera.position.lerpVectors(cin.fromPos, _cinPosB, ease);
+        ctrl.target.lerpVectors(cin.fromTarget, _cinTgtB, ease);
+        ctrl.update();
+        syncZoomFromCamera();
+
+        if (t >= 1) {
+          cin.phase = 'SWEEP';
+          cin.elapsed = 0;
+        }
+      } else {
+        const t = Math.min(1, cin.elapsed / step.duration);
+        const ease = easeInOutSine(t);
+        _cinPosA.set(step.startPos[0], step.startPos[1], step.startPos[2]);
+        _cinPosB.set(step.endPos[0], step.endPos[1], step.endPos[2]);
+        _cinTgtA.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
+        _cinTgtB.set(step.endTarget[0], step.endTarget[1], step.endTarget[2]);
+
+        camera.position.lerpVectors(_cinPosA, _cinPosB, ease);
+        ctrl.target.lerpVectors(_cinTgtA, _cinTgtB, ease);
+        ctrl.update();
+        syncZoomFromCamera();
+
+        cin.progress = t;
+        store.setCinematicProgress(t);
+
+        if (t >= 1) {
+          const nextIdx = (store.cinematicStepIdx + 1) % PRODUCTION_FLOW_STEPS.length;
+          cin.phase = 'TRANSITION';
+          cin.elapsed = 0;
+          cin.needsCapture = true;
+          cin.progress = 0;
+          usePlantStore.setState({ cinematicStepIdx: nextIdx, cinematicProgress: 0 });
+        }
+      }
+    }
+
     // Follow Crane Mode
     if (store.followCrane && !lerp.active) {
       const c = simRuntime.crane;
@@ -268,6 +337,10 @@ export function CameraRig() {
       target={CAM_PRESETS.aisle.target}
       onStart={() => {
         simRuntime.camLerp.active = false;
+        const st = usePlantStore.getState();
+        if (st.cinematicActive && !st.cinematicPaused) {
+          usePlantStore.setState({ cinematicPaused: true });
+        }
       }}
       onChange={syncZoomFromCamera}
     />

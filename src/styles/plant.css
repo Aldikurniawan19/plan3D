@@ -1218,6 +1218,214 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
+/* =====================================================================
+   CINEMATIC PRODUCTION FLOW OVERLAY (ALUR PRODUKSI)
+   ===================================================================== */
+.cinematic-overlay {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 29;
+  width: min(760px, calc(100vw - 28px));
+  padding: 12px 15px 13px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.8) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 18px 40px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: detailPopIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cin-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cin-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.cin-subtitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: #93c5fd;
+}
+
+.cin-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cin-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background-color: rgba(30, 41, 59, 0.72);
+  color: #f8fafc;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.cin-btn:hover {
+  background-color: rgba(51, 65, 85, 0.9);
+  border-color: rgba(203, 213, 225, 0.5);
+}
+
+.cin-btn-icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.cin-btn-accent {
+  background-color: #d97706;
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+.cin-btn-accent:hover {
+  background-color: #b45309;
+}
+
+.cin-btn-close:hover {
+  background-color: rgba(220, 38, 38, 0.82);
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.cin-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cin-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.cin-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+
+.cin-timeline {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.cin-step-pill {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background-color: rgba(30, 41, 59, 0.56);
+  border-radius: 7px;
+  padding: 5px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.cin-step-pill:hover {
+  background-color: rgba(51, 65, 85, 0.78);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.cin-step-pill.active {
+  background-color: rgba(217, 119, 6, 0.24);
+  border-color: rgba(251, 191, 36, 0.7);
+}
+
+.cin-step-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cin-step-pill.active .cin-step-label,
+.cin-step-pill.done .cin-step-label {
+  color: #ffffff;
+}
+
+.cin-step-bar {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background-color: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+
+.cin-step-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b 0%, #34d399 100%);
+  border-radius: 999px;
+  transition: width 90ms linear;
+}
+
+@media (max-width: 960px) {
+  .cinematic-overlay {
+    bottom: 52px;
+  }
+}
+
+@media (max-width: 680px) {
+  .cin-timeline {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .cam-row {
   display: flex;
   align-items: center;

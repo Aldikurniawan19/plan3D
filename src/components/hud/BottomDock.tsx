@@ -7,6 +7,7 @@ import {
   Compass,
   Crosshair,
   Eye,
+  Film,
   LayoutGrid,
   Map as MapIcon,
   Minus,
@@ -29,6 +30,7 @@ const GROUP_META = [
 export function BottomDock() {
   const cleanMode = usePlantStore((s) => s.cleanMode);
   const bottomHidden = usePlantStore((s) => s.panels.bottomHidden);
+  const cinematicActive = usePlantStore((s) => s.cinematicActive);
   const zoomPct = usePlantStore((s) => s.zoomPct);
   const activeCamPreset = usePlantStore((s) => s.activeCamPreset);
 
@@ -36,12 +38,13 @@ export function BottomDock() {
   const stepCamPreset = usePlantStore((s) => s.stepCamPreset);
   const toggleFollowCrane = usePlantStore((s) => s.toggleFollowCrane);
   const toggleTour = usePlantStore((s) => s.toggleTour);
+  const startCinematicFlow = usePlantStore((s) => s.startCinematicFlow);
   const setPanelHidden = usePlantStore((s) => s.setPanelHidden);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const dockRef = useRef<HTMLElement>(null);
 
-  const collapsed = cleanMode || bottomHidden;
+  const collapsed = cleanMode || bottomHidden || cinematicActive;
 
   useEffect(() => {
     if (collapsed && menuOpen) setMenuOpen(false);
@@ -102,6 +105,18 @@ export function BottomDock() {
               </div>
             </div>
             <div className="detail-nav-head-actions">
+              <button
+                type="button"
+                className="btn btn-active-amber"
+                style={{ height: 28, fontSize: 11 }}
+                onClick={() => {
+                  setMenuOpen(false);
+                  startCinematicFlow(0);
+                }}
+              >
+                <Film className="icon" />
+                <span>Sinematik Alur Produksi</span>
+              </button>
               <button
                 type="button"
                 className="btn btn-outline"
@@ -262,6 +277,19 @@ export function BottomDock() {
         >
           <Compass className="icon" />
           <span>Jelajah Detail</span>
+        </button>
+
+        <button
+          className="btn btn-active-amber"
+          type="button"
+          onClick={() => {
+            setMenuOpen(false);
+            startCinematicFlow(0);
+          }}
+          title="Putar Kamera Sinematik Alur Produksi (Material → Heading → Handlift → Rolling → Output)"
+        >
+          <Film className="icon" />
+          <span>Alur Produksi</span>
         </button>
 
         <div className="v-sep" />
