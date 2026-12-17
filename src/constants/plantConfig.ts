@@ -23,8 +23,8 @@ export const CAM_PRESETS: Record<
   top90: { pos: [0.0, 56.0, -3.95], target: [0.0, 0.0, -4.0] },
 };
 
-// 1x6 elongated Cold Heading stations (HD-1 .. HD-6) on West side of main aisle
-const HD_CENTER_X = -10.8;
+// 1x6 elongated Cold Heading stations (HD-1 .. HD-6) rotated 180 deg so Material/Rolling stand is next to the center aisle
+const HD_CENTER_X = -13.8;
 const HD_Z_ROWS = [-11.8, -6.4, -1.0, 4.4, 9.8, 15.2] as const;
 
 // 2x6 elongated Thread Rolling stations (RL-11 .. RL-26) on East side of main aisle
@@ -63,7 +63,8 @@ export function createInitialMachines(): MachineConfig[] {
       typeLabel: 'Cold Heading — Tengfeng',
       x,
       z,
-      feederWorldPos: [x - 6.6, 1.1, z],
+      // After 180-deg Y rotation, local X = -6.6 maps to world X = x + 6.6 (next to center aisle)
+      feederWorldPos: [x + 6.6, 1.1, z],
       initialStatus: status,
       initialRpm: 110 + Math.floor(r1 * 45),
       initialStock: code === 'HD-1' ? 28 : 48 + Math.floor(r2 * 48),

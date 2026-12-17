@@ -206,6 +206,7 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   toteBlueParts.push({ geo: directGoodBody, pos: [dgX, 0.34, dgZ] });
   silverParts.push({ geo: directGoodPile, pos: [dgX, 0.55, dgZ] });
   goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.35, dgZ + 0.296] });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.35, dgZ - 0.296], rot: [0, Math.PI, 0] });
   goodTagParts.push({ geo: goodTagGeo, pos: [dgX - 0.296, 0.35, dgZ], rot: [0, -Math.PI / 2, 0] });
   for (const [bx, bz] of [
     [-0.12, -0.11],
@@ -224,6 +225,7 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     darkSteelParts.push({ geo: goodBoxRim, pos: [gx, 0.455, gz] });
     silverParts.push({ geo: goodBoltPile, pos: [gx, 0.45, gz] });
     goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.25, gz + 0.386] });
+    goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.25, gz - 0.386], rot: [0, Math.PI, 0] });
     // Shiny hex bolt heads peeking out of each Good box
     for (const [bx, bz] of [
       [-0.14, -0.18],
@@ -258,7 +260,10 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   ];
   darkSteelParts.push({ geo: ngBoxRim, pos: [ngX, 0.475, ngZ] });
   silverParts.push({ geo: ngBoltPile, pos: [ngX, 0.465, ngZ] });
-  const ngTagParts: GeometryPart[] = [{ geo: ngTagGeo, pos: [ngX, 0.26, ngZ + 0.316] }];
+  const ngTagParts: GeometryPart[] = [
+    { geo: ngTagGeo, pos: [ngX, 0.26, ngZ + 0.316] },
+    { geo: ngTagGeo, pos: [ngX - 0.416, 0.26, ngZ], rot: [0, -Math.PI / 2, 0] },
+  ];
   for (const [bx, bz] of [
     [-0.18, -0.08],
     [0.05, 0.1],

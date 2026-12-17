@@ -197,7 +197,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
     if (focusCam) {
       if (m.type === 'heading') {
-        const cx = m.x - 2.0;
+        const cx = m.x + 2.15;
         simRuntime.cameraControlBridge.moveTo?.([cx + 7.5, 6.4, m.z + 9.2], [cx, 0.9, m.z]);
       } else {
         simRuntime.cameraControlBridge.moveTo?.([m.x - 5.2, 4.4, m.z + 6.4], [m.x, 1.0, m.z]);
@@ -328,7 +328,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     if (!m) return;
     set({ followCrane: false, tourActive: false });
     if (m.type === 'heading') {
-      const cx = m.x - 2.0;
+      const cx = m.x + 2.15;
       const dx = close ? 6.8 : 7.8;
       const dy = close ? 5.6 : 6.4;
       const dz = close ? 8.2 : 9.4;
@@ -349,7 +349,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     if (!m) return;
     set({ followCrane: false, tourActive: false });
     if (m.type === 'heading') {
-      const cx = m.x - 2.1;
+      const cx = m.x + 2.15;
       simRuntime.cameraControlBridge.moveTo?.([cx, 19.5, m.z + 0.05], [cx, 0.6, m.z]);
       return;
     }

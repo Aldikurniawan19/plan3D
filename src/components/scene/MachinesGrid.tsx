@@ -13,9 +13,11 @@ const RL_MACHINES = INITIAL_MACHINES.filter((m) => m.type === 'rolling');
 
 function InstancedStaticGroup({
   configs,
+  rotationY = 0,
   children,
 }: {
   configs: typeof HD_MACHINES;
+  rotationY?: number;
   children: (setRef: (idx: number) => (el: THREE.InstancedMesh | null) => void) => React.ReactNode;
 }) {
   const meshRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
@@ -33,14 +35,14 @@ function InstancedStaticGroup({
       if (!mesh) continue;
       configs.forEach((cfg, i) => {
         dummy.position.set(cfg.x, 0, cfg.z);
-        dummy.rotation.set(0, 0, 0);
+        dummy.rotation.set(0, rotationY, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;
     }
-  }, [configs]);
+  }, [configs, rotationY]);
 
   return <>{children(setRef)}</>;
 }
@@ -165,8 +167,8 @@ export function MachinesGrid() {
 
   return (
     <group name="machines-grid">
-      {/* 6 Elongated Cold Heading Stations (1x6 CAD Layout — 13 Instanced Draw Calls Total) */}
-      <InstancedStaticGroup configs={HD_MACHINES}>
+      {/* 6 Elongated Cold Heading Stations rotated 180 deg (Material next to center aisle) */}
+      <InstancedStaticGroup configs={HD_MACHINES} rotationY={Math.PI}>
         {(setRef) => (
           <>
             <instancedMesh ref={setRef(0)} args={[hdPrefab.green, MATS.hdGreen, HD_MACHINES.length]} castShadow receiveShadow />

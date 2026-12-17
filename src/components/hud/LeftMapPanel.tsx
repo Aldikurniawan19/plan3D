@@ -99,12 +99,12 @@ export function LeftMapPanel() {
                     title={`${code} — Cold Heading (Material • Good • NG)`}
                     onClick={() => selectMachine(code, true)}
                   >
-                    <span className="hd-mini-dots" aria-hidden="true">
-                      <span className="hd-mini-dot hd-dot-mat" />
-                      <span className="hd-mini-dot hd-dot-good" />
-                    </span>
-                    <span>{code}</span>
                     <span className="hd-mini-dot hd-dot-ng" aria-hidden="true" />
+                    <span>{code}</span>
+                    <span className="hd-mini-dots" aria-hidden="true">
+                      <span className="hd-mini-dot hd-dot-good" />
+                      <span className="hd-mini-dot hd-dot-mat" />
+                    </span>
                   </button>
                 );
               })}

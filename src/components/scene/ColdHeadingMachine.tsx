@@ -139,9 +139,9 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   };
 
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} rotation={[0, Math.PI, 0]}>
       {/* Elongated Floor Station Pad covering Material Stand + Good Boxes + HD Body + NG Box */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.013, -0.05]}>
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-2.15, 0.013, -0.05]}>
         <primitive object={GEOS.hdBayPadPlane} attach="geometry" />
         <meshBasicMaterial map={stationPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
       </mesh>
@@ -190,9 +190,9 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         <mesh position={[0, 0.65, 0]} geometry={GEOS.andonSeg} material={status === 'running' ? ANDON_MATS.greenOn : ANDON_MATS.off} />
       </group>
 
-      {/* Top-Facing Rounded Code Badge (HD-1 .. HD-6) */}
+      {/* Top-Facing Rounded Code Badge (HD-1 .. HD-6), counter-rotated so text stays upright */}
       {labelsVisible && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.15, 2.09, 0.18]}>
+        <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[1.15, 2.09, 0.18]}>
           <primitive object={GEOS.hdBadgePlane} attach="geometry" />
           <meshBasicMaterial map={badgeTex} transparent opacity={isDimmed ? 0.3 : 1} />
         </mesh>
