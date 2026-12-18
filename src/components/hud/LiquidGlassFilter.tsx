@@ -1,19 +1,21 @@
 import { useEffect } from 'react';
 
 /**
- * Exact "Tetesan Air" Liquid Glass preset ported verbatim from tetesan-air-liquid-glass.html:
- * Blur 2px, refraksi 115, lebar tepi 56px, kurva 1.6, aberasi kromatik 6, tint 4%, kilau 80%.
+ * Exact "Mirip Apple" (blur 5px, tint 1%) Liquid Glass preset ported verbatim from
+ * apple-liquid-glass-blur5-tint1.html:
+ * Blur 5px, saturasi 160%, kecerahan 105%, refraksi 70, lebar tepi 30px,
+ * kurva 2.2, aberasi kromatik 2, radius 28px, tint 1%, kilau 55%.
  * Dynamically generates per-element userSpaceOnUse SVG displacement maps matching exact live
  * element dimensions (supports dynamically mounted React elements via MutationObserver + ResizeObserver).
  */
 const PRESET = {
-  blur: 2,
+  blur: 5,
   sat: 160,
   bright: 105,
-  refract: 115,
-  bezel: 56,
-  curve: 1.6,
-  ca: 6,
+  refract: 70,
+  bezel: 30,
+  curve: 2.2,
+  ca: 2,
 } as const;
 
 function buildDisplacementMap(w: number, h: number, radius: number, bezel: number, curve: number): string {

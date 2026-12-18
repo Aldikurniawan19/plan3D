@@ -1219,21 +1219,21 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* ============================================================
-   PRESET "TETESAN AIR" — EXACT MATCH tetesan-air-liquid-glass.html
-   Blur 2px, refraksi 115, lebar tepi 56px, kurva 1.6,
-   aberasi kromatik 6, radius 64px, tint 4%, kilau 80%
+   PRESET "MIRIP APPLE" (blur 5px, tint 1%) — EXACT MATCH apple-liquid-glass-blur5-tint1.html
+   Blur 5px, saturasi 160%, kecerahan 105%, refraksi 70, lebar tepi 30px,
+   kurva 2.2, aberasi kromatik 2, radius 28px, tint 1%, kilau 55%
    ============================================================ */
 .liquid-glass {
-  border-radius: 64px;
+  border-radius: 28px;
   border: none;
   outline: none;
-  background: rgba(255, 255, 255, 0.04);
-  -webkit-backdrop-filter: blur(2px) saturate(160%) brightness(105%);
-  backdrop-filter: blur(2px) saturate(160%) brightness(105%);
+  background: rgba(255, 255, 255, 0.01);
+  -webkit-backdrop-filter: blur(5px) saturate(160%) brightness(105%);
+  backdrop-filter: blur(5px) saturate(160%) brightness(105%);
   box-shadow:
-    inset 2.1px 2.1px 0 0 rgba(255, 255, 255, 0.8),
-    inset -2.1px -2.1px 0 0 rgba(255, 255, 255, 0.4),
-    inset 0 0 18px 0 rgba(255, 255, 255, 0.14),
+    inset 1.4px 1.4px 0 0 rgba(255, 255, 255, 0.55),
+    inset -1.4px -1.4px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 18px 0 rgba(255, 255, 255, 0.1),
     0 14px 34px rgba(8, 12, 24, 0.18);
 }
 .liquid-glass.pill {
@@ -1244,7 +1244,7 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* =====================================================================
-   CINEMATIC PRODUCTION FLOW OVERLAY (PRESET TETESAN AIR)
+   CINEMATIC PRODUCTION FLOW OVERLAY (PRESET MIRIP APPLE — BLUR 5 / TINT 1)
    ===================================================================== */
 .cinematic-overlay {
   position: fixed;
@@ -1255,7 +1255,6 @@ input[type='range']::-moz-range-thumb {
   z-index: 29;
   width: min(740px, calc(100vw - 392px));
   padding: 16px 24px 16px;
-  border-radius: 36px;
   color: #ffffff;
   text-shadow:
     0 1px 4px rgba(2, 6, 23, 0.92),
@@ -1535,7 +1534,7 @@ input[type='range']::-moz-range-thumb {
   gap: 8px;
 }
 
-/* Bottom-Right Copyright Pill (Preset "Tetesan Air" — Exact Match) */
+/* Bottom-Right Copyright Pill (Preset "Mirip Apple" — Blur 5px, Tint 1%) */
 .copyright-badge {
   position: fixed;
   overflow: hidden;
