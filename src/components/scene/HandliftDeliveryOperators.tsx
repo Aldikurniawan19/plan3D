@@ -815,7 +815,25 @@ export const HandliftDeliveryOperators = memo(function HandliftDeliveryOperators
         }
       }
 
-      // Sync transforms to Three.js scene graph
+      // Sync transforms to Three.js scene graph & expose live position for cinematic tracking
+      const shared = simRuntime.handliftAgents[i];
+      if (shared) {
+        shared.x = a.x;
+        shared.z = a.z;
+        shared.yaw = a.yaw;
+        shared.hasLoad = a.hasLoad;
+        shared.phase = a.phase;
+      } else {
+        simRuntime.handliftAgents[i] = {
+          hdId: a.hdId,
+          x: a.x,
+          z: a.z,
+          yaw: a.yaw,
+          hasLoad: a.hasLoad,
+          phase: a.phase,
+        };
+      }
+
       if (refs.root) {
         refs.root.position.set(a.x, 0, a.z);
         refs.root.rotation.y = a.yaw;

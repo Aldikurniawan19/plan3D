@@ -242,6 +242,7 @@ export interface CinematicStep {
   startTarget: [number, number, number];
   endTarget: [number, number, number];
   slowMoMachineId?: string;
+  trackHandlift?: boolean;
 }
 
 export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
@@ -278,11 +279,12 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     subtitle: 'Operator Logistik & Handlift Hidrolik',
     description:
       'Operator pengantar mengangkat box output GOOD dari area pengumpulan Cold Heading menggunakan handlift hidrolik dan membawanya melintasi jalur tengah ke tote input Rolling.',
-    duration: 6.6,
+    duration: 7.6,
     startPos: [-7.2, 2.75, 5.45],
     endPos: [4.2, 2.75, 5.1],
     startTarget: [-3.2, 0.95, 1.55],
     endTarget: [4.8, 0.95, 1.4],
+    trackHandlift: true,
   },
   {
     id: 'loading',

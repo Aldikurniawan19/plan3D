@@ -80,6 +80,14 @@ export const simRuntime = {
   isSliderDragging: false,
   totalOutput: 14280,
   rollingCyclePhase: new Map<string, number>(),
+  handliftAgents: [] as {
+    hdId: string;
+    x: number;
+    z: number;
+    yaw: number;
+    hasLoad: boolean;
+    phase: string;
+  }[],
   cinematic: {
     phase: 'TRANSITION' as 'TRANSITION' | 'SWEEP',
     elapsed: 0,
@@ -88,6 +96,7 @@ export const simRuntime = {
     fromTarget: new THREE.Vector3(),
     needsCapture: false,
     progress: 0,
+    trackHandliftIdx: -1,
   },
 };
 

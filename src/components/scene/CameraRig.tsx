@@ -26,6 +26,47 @@ function easeInOutSine(t: number): number {
   return -(Math.cos(Math.PI * t) - 1) / 2;
 }
 
+function pickBestDeliveringHandlift(): number {
+  const agents = simRuntime.handliftAgents;
+  if (agents.length === 0) return -1;
+  let bestIdx = 0;
+  let bestScore = -Infinity;
+
+  for (let i = 0; i < agents.length; i++) {
+    const a = agents[i];
+    let score = 0;
+    if (a.phase === 'TRAVEL_EAST' && a.hasLoad) {
+      // Strongly prefer an operator actively pushing a loaded box across the West/Center aisle
+      score = a.x < 6.0 ? 100 - Math.abs(a.x - -3.2) * 1.8 : 68;
+    } else if (a.phase === 'EXIT_HD' || a.phase === 'TURN_EAST' || a.phase === 'LOAD_WAIT') {
+      score = 84;
+    } else if (a.hasLoad) {
+      score = 52;
+    } else {
+      score = 12;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function computeHandliftTrackShot(
+  agent: { x: number; z: number; yaw: number },
+  tEase: number,
+  outPos: THREE.Vector3,
+  outTarget: THREE.Vector3
+): void {
+  // Smooth 3/4 front-side Pixar Steadicam staying strictly inside the clear corridor (zero occlusion)
+  const offX = THREE.MathUtils.lerp(2.65, 1.75, tEase);
+  const offY = THREE.MathUtils.lerp(2.35, 2.12, tEase);
+  const offZ = THREE.MathUtils.lerp(1.42, 1.24, tEase);
+  outTarget.set(agent.x + 0.12, 0.92, agent.z);
+  outPos.set(agent.x + offX, offY, agent.z + offZ);
+}
+
 function distToZoomPct(dist: number): number {
   const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, dist));
   const logMin = Math.log(PLANT.zoomMinDist);
@@ -252,16 +293,26 @@ export function CameraRig() {
       if (cin.needsCapture) {
         cin.fromPos.copy(camera.position);
         cin.fromTarget.copy(ctrl.target);
+        cin.trackHandliftIdx = step.trackHandlift ? pickBestDeliveringHandlift() : -1;
         cin.needsCapture = false;
       }
 
       cin.elapsed += dt;
 
+      const trackedAgent =
+        step.trackHandlift && cin.trackHandliftIdx >= 0
+          ? simRuntime.handliftAgents[cin.trackHandliftIdx]
+          : undefined;
+
       if (cin.phase === 'TRANSITION') {
         const t = Math.min(1, cin.elapsed / cin.transDuration);
         const ease = easeInOutCubic(t);
-        _cinPosB.set(step.startPos[0], step.startPos[1], step.startPos[2]);
-        _cinTgtB.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
+        if (trackedAgent) {
+          computeHandliftTrackShot(trackedAgent, 0, _cinPosB, _cinTgtB);
+        } else {
+          _cinPosB.set(step.startPos[0], step.startPos[1], step.startPos[2]);
+          _cinTgtB.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
+        }
         camera.position.lerpVectors(cin.fromPos, _cinPosB, ease);
         ctrl.target.lerpVectors(cin.fromTarget, _cinTgtB, ease);
         ctrl.update();
@@ -274,13 +325,19 @@ export function CameraRig() {
       } else {
         const t = Math.min(1, cin.elapsed / step.duration);
         const ease = easeInOutSine(t);
-        _cinPosA.set(step.startPos[0], step.startPos[1], step.startPos[2]);
-        _cinPosB.set(step.endPos[0], step.endPos[1], step.endPos[2]);
-        _cinTgtA.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
-        _cinTgtB.set(step.endTarget[0], step.endTarget[1], step.endTarget[2]);
+        if (trackedAgent) {
+          computeHandliftTrackShot(trackedAgent, ease, _cinPosB, _cinTgtB);
+          camera.position.lerp(_cinPosB, Math.min(1, dt * 6.5));
+          ctrl.target.lerp(_cinTgtB, Math.min(1, dt * 8.5));
+        } else {
+          _cinPosA.set(step.startPos[0], step.startPos[1], step.startPos[2]);
+          _cinPosB.set(step.endPos[0], step.endPos[1], step.endPos[2]);
+          _cinTgtA.set(step.startTarget[0], step.startTarget[1], step.startTarget[2]);
+          _cinTgtB.set(step.endTarget[0], step.endTarget[1], step.endTarget[2]);
 
-        camera.position.lerpVectors(_cinPosA, _cinPosB, ease);
-        ctrl.target.lerpVectors(_cinTgtA, _cinTgtB, ease);
+          camera.position.lerpVectors(_cinPosA, _cinPosB, ease);
+          ctrl.target.lerpVectors(_cinTgtA, _cinTgtB, ease);
+        }
         ctrl.update();
         syncZoomFromCamera();
 
