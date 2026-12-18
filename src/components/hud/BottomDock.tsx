@@ -357,7 +357,7 @@ export function BottomDock() {
           onClick={() => handleSelectPreset('top90')}
         >
           <LayoutGrid className="icon" />
-          <span>Atas 90&deg;</span>
+          <span>Atas</span>
         </button>
 
         <button

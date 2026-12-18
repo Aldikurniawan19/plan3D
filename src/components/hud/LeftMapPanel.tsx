@@ -82,8 +82,8 @@ export function LeftMapPanel() {
             </div>
           </div>
 
-          <div className="map-fence-line">PAGAR JERUJI KUNING (140 CM)</div>
-          <div className="map-cross-aisle" title="Jalur Melintang Barat — Timur" />
+          <div className="map-fence-line">PAGAR PEMBATAS</div>
+          <div className="map-cross-aisle" title="Jalur Melintang" />
 
           <div className="map-grid-wrap">
             {/* 1x6 elongated Cold Heading stations */}
@@ -97,7 +97,7 @@ export function LeftMapPanel() {
                     key={code}
                     type="button"
                     className={`map-cell map-cell-hd st-${st} ${isSelected ? 'selected' : ''} ${isDimmed ? 'dimmed' : ''}`}
-                    title={`${code} — Cold Heading (Material • Good • NG)`}
+                    title={`${code} — Cold Heading`}
                     onClick={() => selectMachine(code, true)}
                   >
                     <span className="hd-mini-dot hd-dot-ng" aria-hidden="true" />

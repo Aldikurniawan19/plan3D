@@ -66,7 +66,7 @@ export const YellowFence140cm = memo(function YellowFence140cm() {
     []
   );
   const signRightTex = useMemo(
-    () => getSignTexture('PEMBATAS AMAN', 'TINGGI 140 CM', '#1E242E', '#FACC15'),
+    () => getSignTexture('PEMBATAS AMAN', 'AREA PRODUKSI', '#1E242E', '#FACC15'),
     []
   );
 
