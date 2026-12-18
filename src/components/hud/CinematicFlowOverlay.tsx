@@ -19,7 +19,7 @@ export function CinematicFlowOverlay() {
   const step = PRODUCTION_FLOW_STEPS[cinematicStepIdx] ?? PRODUCTION_FLOW_STEPS[0];
 
   return (
-    <section className="cinematic-overlay" aria-label="Sinematik Alur Proses Produksi Plan 2">
+    <section className="cinematic-overlay liquid-glass" aria-label="Sinematik Alur Proses Produksi Plan 2">
       {/* Top Cinema Header + Playback Controls */}
       <div className="cin-top-row">
         <div className="cin-meta">

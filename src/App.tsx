@@ -76,7 +76,7 @@ export function App() {
       <CinematicFlowOverlay />
       <SplashCurtain />
 
-      <div className="copyright-badge" aria-label="Hak Cipta">
+      <div className="copyright-badge liquid-glass pill" aria-label="Hak Cipta">
         &copy; {new Date().getFullYear()} Aldi Kurniawan
       </div>
 

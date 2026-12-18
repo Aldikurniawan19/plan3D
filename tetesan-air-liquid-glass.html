@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid Glass - Tetesan air</title>
+<style>
+  /* ============================================================
+     PRESET "TETESAN AIR"
+     Blur 2px, refraksi 115, lebar tepi 56px, kurva 1.6,
+     aberasi kromatik 6, radius 64px, tint 4%, kilau 80%
+     ============================================================ */
+  .liquid-glass {
+    border-radius: 64px;
+    background: rgba(255, 255, 255, 0.04);
+
+    /* Cadangan untuk Safari dan Firefox: blur saja */
+    -webkit-backdrop-filter: blur(2px) saturate(160%) brightness(105%);
+    backdrop-filter: blur(2px) saturate(160%) brightness(105%);
+    /* Versi dengan refraksi dipasang oleh JavaScript di bawah (Chrome dan Edge) */
+
+    box-shadow:
+      inset 2.1px 2.1px 0 0 rgba(255, 255, 255, 0.80),
+      inset -2.1px -2.1px 0 0 rgba(255, 255, 255, 0.40),
+      inset 0 0 18px 0 rgba(255, 255, 255, 0.14),
+      0 14px 34px rgba(8, 12, 24, 0.18);
+  }
+  .liquid-glass.pill   { border-radius: 999px; }
+  .liquid-glass.circle { border-radius: 50%; }
+
+  /* ---------- Hanya untuk demo ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center; gap: 28px; padding: 32px 16px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; overflow: hidden;
+    background: repeating-linear-gradient(135deg, #ff4d6d 0 30px, #ffd166 30px 60px, #06d6a0 60px 90px, #118ab2 90px 120px, #8338ec 120px 150px);
+  }
+  .orb {
+    position: fixed; left: 0; top: 20%; width: 120px; height: 120px; border-radius: 50%; background: #0b0f1a;
+    animation: drift 12s ease-in-out infinite alternate; z-index: 0;
+  }
+  @keyframes drift { to { translate: calc(100vw - 120px) 40vh; } }
+  .row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; }
+  .drop  { width: 150px; height: 150px; display: grid; place-items: center; font-weight: 600; }
+  .btn   { width: 190px; height: 56px; display: grid; place-items: center; font-weight: 600; }
+  .card  { width: 300px; padding: 24px; }
+  .card h2 { margin: 0 0 8px; font-size: 1.4rem; }
+  .card p  { margin: 0; opacity: .92; }
+  @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="orb"></div>
+  <div class="row">
+    <div class="liquid-glass circle drop">Tetesan</div>
+    <div class="liquid-glass pill btn">Tombol kaca</div>
+  </div>
+  <div class="liquid-glass card">
+    <h2>Tetesan air</h2>
+    <p>Tepinya membelokkan isi di belakang kaca. Pakai class <code>liquid-glass</code> pada elemen apa saja.</p>
+  </div>
+
+<script>
+/* Pengaturan preset */
+const PRESET = { blur: 2, sat: 160, bright: 105, refract: 115, bezel: 56, curve: 1.6, ca: 6 };
+
+/* Refraksi SVG di dalam backdrop-filter hanya jalan di Chrome dan Edge */
+const refractionSupported = /Chrome\//.test(navigator.userAgent) && !/Firefox|FxiOS/.test(navigator.userAgent);
+
+/* Peta displacement: kanal R dan G menyimpan arah dan besar pembelokan di tepi elemen */
+function displacementMap(w, h, radius, bezel, curve) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+  const r = Math.min(radius, w / 2, h / 2), b = Math.max(0.001, Math.min(bezel, w / 2, h / 2));
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const px = i + 0.5 - w / 2, py = j + 0.5 - h / 2;
+      const qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
+      let nx, ny, dist;
+      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); dist = l - r; nx = Math.sign(px) * qx / l; ny = Math.sign(py) * qy / l; }
+      else if (qx > qy) { dist = qx - r; nx = Math.sign(px); ny = 0; }
+      else { dist = qy - r; nx = 0; ny = Math.sign(py); }
+      const depth = -dist;
+      const m = (depth >= 0 && depth < b) ? Math.pow(1 - depth / b, curve) : 0;
+      const k = (j * w + i) * 4;
+      d[k] = 128 + nx * m * 127; d[k + 1] = 128 + ny * m * 127; d[k + 2] = 128; d[k + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+
+/* Filter SVG: tiga displacement dengan skala berbeda untuk aberasi kromatik */
+function filterMarkup(id, w, h, map, scale, ca) {
+  const k = ca * 0.04;
+  const ch = (n, mat, s) =>
+    `<feDisplacementMap in="SourceGraphic" in2="map" scale="${s.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/>` +
+    `<feColorMatrix in="d${n}" type="matrix" values="${mat}" result="${n}"/>`;
+  return `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+    `<feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+    ch('r', '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', scale * (1 + k)) +
+    ch('g', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', scale) +
+    ch('b', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', scale * (1 - k)) +
+    `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter>`;
+}
+
+/* Pasang ke semua elemen .liquid-glass */
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+svg.setAttribute('width', 0); svg.setAttribute('height', 0);
+svg.style.position = 'absolute'; svg.setAttribute('aria-hidden', 'true');
+svg.innerHTML = '<defs></defs>';
+document.body.appendChild(svg);
+const defs = svg.firstChild;
+let version = 0;
+
+function applyAll() {
+  version++;
+  let markup = '';
+  document.querySelectorAll('.liquid-glass').forEach((el, i) => {
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const minD = Math.min(w, h);
+    const radiusCss = getComputedStyle(el).borderTopLeftRadius;
+    const radius = radiusCss.includes('%') ? minD / 2 : Math.min(parseFloat(radiusCss) || 0, minD / 2);
+    const bezel = Math.min(PRESET.bezel, minD / 2);
+    const base = `blur(${PRESET.blur}px)`, post = `saturate(${PRESET.sat}%) brightness(${PRESET.bright}%)`;
+    let value = `${base} ${post}`;
+    if (refractionSupported) {
+      const id = `lg-${version}-${i}`;
+      const scale = PRESET.refract * Math.max(0.35, Math.min(1, minD / 100)); // elemen kecil dibelokkan lebih lembut
+      markup += filterMarkup(id, w, h, displacementMap(w, h, radius, bezel, PRESET.curve), scale, PRESET.ca);
+      value = `${base} url(#${id}) ${post}`;
+    }
+    el.style.backdropFilter = value;
+    if (!refractionSupported) el.style.webkitBackdropFilter = value;
+  });
+  defs.innerHTML = markup;
+}
+
+applyAll();
+const ro = new ResizeObserver(() => applyAll());
+document.querySelectorAll('.liquid-glass').forEach(el => ro.observe(el));
+</script>
+</body>
+</html>
