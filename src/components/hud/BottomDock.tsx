@@ -383,18 +383,18 @@ export function BottomDock() {
           <Play className="icon" />
           <span>Tur</span>
         </button>
-
-        <div className="v-sep" />
-
-        <button
-          className="btn btn-icon"
-          type="button"
-          title="Sembunyikan Navigasi Bawah"
-          onClick={() => setPanelHidden('bottomHidden', true)}
-        >
-          <ChevronDown className="icon" />
-        </button>
       </nav>
+
+      {/* Bottom-Center Hide Bar Handle */}
+      <button
+        className="dock-collapse-handle"
+        type="button"
+        title="Sembunyikan Navigasi Bawah"
+        aria-label="Sembunyikan Navigasi Bawah"
+        onClick={() => setPanelHidden('bottomHidden', true)}
+      >
+        <ChevronDown className="icon" />
+      </button>
     </footer>
   );
 }

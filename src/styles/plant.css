@@ -959,7 +959,7 @@ input[type='range']::-moz-range-thumb {
    ===================================================================== */
 #bottom-dock {
   position: fixed;
-  bottom: 12px;
+  bottom: 6px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -1540,6 +1540,35 @@ input[type='range']::-moz-range-thumb {
 .cam-row .btn-icon {
   width: 32px;
   padding: 0;
+}
+
+.dock-collapse-handle {
+  appearance: none;
+  margin-top: -7px;
+  height: 20px;
+  width: 56px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-solid);
+  border-top: none;
+  border-radius: 0 0 9px 9px;
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, width 140ms ease;
+}
+
+.dock-collapse-handle:hover {
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  width: 66px;
+}
+
+.dock-collapse-handle .icon {
+  width: 14px;
+  height: 14px;
 }
 .cam-row::-webkit-scrollbar {
   display: none;
