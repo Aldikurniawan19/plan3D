@@ -170,12 +170,12 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
   const coils45k = useMemo(() => buildRaw45kCoilInstances(GRADE_45K_SPOTS, STOCK_COUNTS_45K), []);
   const coils35k = useMemo(() => buildWrapped35kCoilInstances(GRADE_35K_SPOTS, STOCK_COUNTS_35K), []);
 
-  const sign45kTex = useMemo(
-    () => getSignTexture('GRADE 45K', 'WIRE ROD — HEADING', '#1E3A8A', '#FDE047'),
+  const signLeftTex = useMemo(
+    () => getSignTexture('BAHAN BAKU', 'WIRE ROD — HEADING', '#1E3A8A', '#FDE047'),
     []
   );
-  const sign35kTex = useMemo(
-    () => getSignTexture('GRADE 35K', 'WIRE ROD — HEADING', '#0F766E', '#A7F3D0'),
+  const signRightTex = useMemo(
+    () => getSignTexture('BAHAN BAKU', 'WIRE ROD — HEADING', '#0F766E', '#A7F3D0'),
     []
   );
 
@@ -202,29 +202,11 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     const extCapGeo = new THREE.SphereGeometry(0.055, 10, 8);
     const scaleScreenGeo = new THREE.PlaneGeometry(0.34, 0.18);
     const monScreenGeo = new THREE.PlaneGeometry(0.52, 0.3);
-    // Hanging ID tag card attached right under each carrier's top lifting arch (never floats even on empty carriers)
-    const carrierTagGeo = new THREE.PlaneGeometry(0.32, 0.15);
 
     const darkSteelParts: GeometryPart[] = [];
     const chromeParts: GeometryPart[] = [];
     const steelBlueParts: GeometryPart[] = [];
     const safetyYellowParts: GeometryPart[] = [];
-    const tag45kParts: GeometryPart[] = [];
-    const tag35kParts: GeometryPart[] = [];
-
-    for (const [x, z] of GRADE_45K_SPOTS) {
-      tag45kParts.push(
-        { geo: carrierTagGeo, pos: [x, 2.33, z + 0.375] },
-        { geo: carrierTagGeo, pos: [x + 0.375, 2.33, z], rot: [0, Math.PI / 2, 0] }
-      );
-    }
-
-    for (const [x, z] of GRADE_35K_SPOTS) {
-      tag35kParts.push(
-        { geo: carrierTagGeo, pos: [x, 2.33, z + 0.375] },
-        { geo: carrierTagGeo, pos: [x - 0.375, 2.33, z], rot: [0, -Math.PI / 2, 0] }
-      );
-    }
 
     // Yellow floor marking lines enclosing both 5x10 wire rod zones with 5 equal lengthwise lane partitions each
     const gridCenterZ = (RAW_ROWS_Z[0] + RAW_ROWS_Z[RAW_ROWS_Z.length - 1]) / 2;
@@ -281,8 +263,6 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       chrome: mergeTransformedGeometries(chromeParts),
       steelBlue: mergeTransformedGeometries(steelBlueParts),
       safetyYellow: mergeTransformedGeometries(safetyYellowParts),
-      tag45k: mergeTransformedGeometries(tag45kParts),
-      tag35k: mergeTransformedGeometries(tag35kParts),
       deskTop: mergeTransformedGeometries([{ geo: deskTop, pos: [4.1, 0.98, -25.2] }]),
       extTank: mergeTransformedGeometries([{ geo: extTankGeo, pos: [3.3, 0.44, -17.4] }]),
       hmiGreen: mergeTransformedGeometries([
@@ -305,7 +285,6 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     extCapGeo.dispose();
     scaleScreenGeo.dispose();
     monScreenGeo.dispose();
-    carrierTagGeo.dispose();
 
     return out;
   }, []);
@@ -350,13 +329,11 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
 
   return (
     <group name="raw-material-room">
-      {/* Utility Equipment, Grade Tags & Yellow Lengthwise Lane Floor Markings */}
+      {/* Utility Equipment & Yellow Lengthwise Lane Floor Markings (no per-material grade labels) */}
       <mesh geometry={merged.darkSteel} material={MATS.darkSteel} />
       <mesh geometry={merged.chrome} material={MATS.chromeMetal} />
       <mesh geometry={merged.steelBlue} material={MATS.steelBlue} castShadow />
       <mesh geometry={merged.safetyYellow} material={MATS.safetyYellow} />
-      <mesh geometry={merged.tag45k} material={MATS.grade45kTag} />
-      <mesh geometry={merged.tag35k} material={MATS.grade35kTag} />
       <mesh geometry={merged.deskTop} material={MATS.panelWhite} />
       <mesh geometry={merged.extTank} material={MATS.accentRed} castShadow />
       <mesh geometry={merged.hmiGreen} material={MATS.hmiGreen} />
@@ -400,12 +377,12 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
         receiveShadow
       />
 
-      {/* Wall-Mounted Grade Identification Signboards on Expanded North Wall */}
+      {/* Wall-Mounted Raw Material Area Signboards on Expanded North Wall (grade-neutral) */}
       <mesh position={[-13.5, 4.3, PLANT.minZ + 0.18]} geometry={merged.signBoard}>
-        <meshPhysicalMaterial map={sign45kTex} roughness={0.34} clearcoat={0.42} />
+        <meshPhysicalMaterial map={signLeftTex} roughness={0.34} clearcoat={0.42} />
       </mesh>
       <mesh position={[13.5, 4.3, PLANT.minZ + 0.18]} geometry={merged.signBoard}>
-        <meshPhysicalMaterial map={sign35kTex} roughness={0.34} clearcoat={0.42} />
+        <meshPhysicalMaterial map={signRightTex} roughness={0.34} clearcoat={0.42} />
       </mesh>
     </group>
   );

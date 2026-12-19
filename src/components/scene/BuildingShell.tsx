@@ -87,22 +87,6 @@ export const BuildingShell = memo(function BuildingShell() {
   const floorDecals = useMemo(
     () => [
       {
-        title: 'WIRE ROD GRADE 45K',
-        x: -12.0,
-        z: -19.0,
-        w: 12,
-        h: 2.3,
-        tex: getFloorDecalTexture('WIRE ROD — GRADE 45K', 'Bahan Baku Cold Heading', '#1E3A8A', '#F8FAFC'),
-      },
-      {
-        title: 'WIRE ROD GRADE 35K',
-        x: 12.0,
-        z: -19.0,
-        w: 12,
-        h: 2.3,
-        tex: getFloorDecalTexture('WIRE ROD — GRADE 35K', 'Bahan Baku Cold Heading', '#0F766E', '#F8FAFC'),
-      },
-      {
         title: 'AREA COLD HEADING',
         x: -12.0,
         z: 20.0,

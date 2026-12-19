@@ -997,19 +997,14 @@ export function getWrappedCoil35kTexture(): THREE.CanvasTexture {
       ctx.fillRect(lx - lw / 2 + 7, ly + 32 + r * 11, r % 2 === 0 ? 38 : 28, 3);
     }
 
-    // Crimson-red grade stripe ("35K")
+    // Crimson-red identification stripe (neutral, no hardcoded grade label)
     ctx.fillStyle = '#C81E2B';
     ctx.fillRect(lx - lw / 2 + lw * 0.62, ly, lw * 0.38, lh);
 
-    ctx.save();
-    ctx.translate(lx + lw * 0.31, ly + lh * 0.5);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 22px "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('35K', 0, 0);
-    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    for (let b = 0; b < 5; b++) {
+      ctx.fillRect(lx - lw / 2 + lw * 0.62 + 8, ly + 18 + b * 16, 17, b % 2 === 0 ? 7 : 4);
+    }
   }
 
   const tex = finalizeTexture(c, 1, 1, true);
