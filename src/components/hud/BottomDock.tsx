@@ -24,6 +24,7 @@ import type { CamPresetKey } from '../../types/plant';
 const GROUP_META = [
   { key: 'production', title: 'Detail Produksi & Mesin' },
   { key: 'material', title: 'Ruang Bahan & Akses' },
+  { key: 'safety', title: 'Shadow Board, Poster & APAR' },
   { key: 'overview', title: 'Ringkasan Plan 2' },
 ] as const;
 

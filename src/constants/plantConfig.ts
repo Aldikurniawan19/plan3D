@@ -18,7 +18,7 @@ export interface CamPresetInfo {
   label: string;
   shortLabel: string;
   subtitle: string;
-  group: 'overview' | 'production' | 'material';
+  group: 'overview' | 'production' | 'material' | 'safety';
   pos: [number, number, number];
   target: [number, number, number];
 }
@@ -113,6 +113,60 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     group: 'material',
     pos: [4.8, 5.4, -18.5],
     target: [13.5, 1.15, -32.0],
+  },
+  {
+    key: 'sbHeading',
+    label: 'Shadow Board Heading',
+    shortLabel: 'SB Heading',
+    subtitle: 'Papan alat 5S & penjelasan lini HD',
+    group: 'safety',
+    pos: [-11.15, 2.09, 17.74],
+    target: [-11.15, 2.05, 21.84],
+  },
+  {
+    key: 'sbRolling',
+    label: 'Shadow Board Rolling',
+    shortLabel: 'SB Rolling',
+    subtitle: 'Papan alat 5S & penjelasan lini RL',
+    group: 'safety',
+    pos: [12.85, 2.09, 17.74],
+    target: [12.85, 2.05, 21.84],
+  },
+  {
+    key: 'postersHd',
+    label: 'Poster Dinding Heading',
+    shortLabel: 'Poster HD',
+    subtitle: 'Poster Safety First & 5R dinding selatan',
+    group: 'safety',
+    pos: [-12.0, 5.2, 13.8],
+    target: [-12.0, 5.15, 21.86],
+  },
+  {
+    key: 'postersRl',
+    label: 'Poster Dinding Rolling',
+    shortLabel: 'Poster RL',
+    subtitle: 'Poster 5R & Safety First dinding selatan',
+    group: 'safety',
+    pos: [12.0, 5.2, 13.8],
+    target: [12.0, 5.15, 21.86],
+  },
+  {
+    key: 'aparHd',
+    label: 'APAR Sisi Heading',
+    shortLabel: 'APAR HD',
+    subtitle: 'Tabung pemadam tiang barat',
+    group: 'safety',
+    pos: [-18.2, 2.25, -2.55],
+    target: [-21.42, 2.02, -3.8],
+  },
+  {
+    key: 'aparRl',
+    label: 'APAR Sisi Rolling',
+    shortLabel: 'APAR RL',
+    subtitle: 'Tabung pemadam tiang timur',
+    group: 'safety',
+    pos: [18.9, 2.28, -2.35],
+    target: [21.42, 2.02, -3.8],
   },
   {
     key: 'iso',

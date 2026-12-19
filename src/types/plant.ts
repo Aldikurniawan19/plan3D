@@ -13,6 +13,12 @@ export type CamPresetKey =
   | 'raw'
   | 'raw45k'
   | 'raw35k'
+  | 'sbHeading'
+  | 'sbRolling'
+  | 'postersHd'
+  | 'postersRl'
+  | 'aparHd'
+  | 'aparRl'
   | 'iso'
   | 'top90';
 export type FilterMode = 'all' | 'heading' | 'rolling';

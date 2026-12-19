@@ -339,6 +339,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       tourActive: false,
       cinematicActive: false,
       cinematicPaused: false,
+      activeCamPreset: id === 'heading' ? 'sbHeading' : 'sbRolling',
     });
     simRuntime.cameraControlBridge.moveTo?.(
       [viewX, boardY + 0.04, boardZ - 4.1],
@@ -450,6 +451,14 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   },
 
   activateCamPreset: (preset) => {
+    if (preset === 'sbHeading') {
+      get().openShadowBoard('heading');
+      return;
+    }
+    if (preset === 'sbRolling') {
+      get().openShadowBoard('rolling');
+      return;
+    }
     const cfg = CAM_PRESETS[preset];
     set({
       followCrane: false,
