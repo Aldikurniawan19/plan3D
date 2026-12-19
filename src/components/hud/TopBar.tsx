@@ -2,7 +2,6 @@ import {
   ChevronUp,
   EyeOff,
   Home,
-  LayoutGrid,
   Lightbulb,
   LightbulbOff,
   Map as MapIcon,
@@ -13,12 +12,6 @@ import {
 import shtsLogo from '../../assets/shts-logo.webp';
 import { INITIAL_MACHINES } from '../../constants/plantConfig';
 import { usePlantStore } from '../../store/usePlantStore';
-
-const WALL_LABELS = {
-  auto: 'Tembok: Auto',
-  open: 'Tembok: Buka',
-  closed: 'Tembok: Tutup',
-} as const;
 
 const ROOF_LABELS = {
   auto: 'Atap: Auto',
@@ -32,16 +25,13 @@ export function TopBar() {
   const activeCount = usePlantStore((s) => s.activeCount);
   const totalOutput = usePlantStore((s) => s.totalOutput);
   const craneDeliveries = usePlantStore((s) => s.craneDeliveries);
-  const wallCutawayLabel = usePlantStore((s) => s.wallCutawayLabel);
 
-  const wallMode = usePlantStore((s) => s.wallMode);
   const roofMode = usePlantStore((s) => s.roofMode);
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
   const lightsOn = usePlantStore((s) => s.lightsOn);
   const autoCrane = usePlantStore((s) => s.autoCrane);
   const isPaused = usePlantStore((s) => s.isPaused);
 
-  const cycleWallMode = usePlantStore((s) => s.cycleWallMode);
   const cycleRoofMode = usePlantStore((s) => s.cycleRoofMode);
   const toggleLabels = usePlantStore((s) => s.toggleLabels);
   const toggleLights = usePlantStore((s) => s.toggleLights);
@@ -82,17 +72,10 @@ export function TopBar() {
             <span className="mono">Crane {craneDeliveries}</span>
           </span>
         </div>
-
-        <span className="wall-pill">{wallCutawayLabel}</span>
       </div>
 
       {/* Right Environment Controls */}
       <nav className="panel env-toolbar" aria-label="Kontrol Lingkungan">
-        <button className="btn" type="button" onClick={cycleWallMode} title="Mode Auto-Cutaway Tembok 4-Sisi">
-          <LayoutGrid className="icon" />
-          <span className="btn-label">{WALL_LABELS[wallMode]}</span>
-        </button>
-
         <button className="btn" type="button" onClick={cycleRoofMode} title="Mode Atap Pabrik">
           <Home className="icon" />
           <span className="btn-label">{ROOF_LABELS[roofMode]}</span>

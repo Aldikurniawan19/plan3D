@@ -741,3 +741,152 @@ export function getAfterRollingPadTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+export function getShadowBoardTexture(lineTitle: string): THREE.CanvasTexture {
+  const key = `shadow-board-${lineTitle}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 540;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Crisp white outer board frame (matching photo)
+  ctx.fillStyle = '#F3F6FA';
+  ctx.fillRect(0, 0, W, H);
+
+  // Inner subtle border line
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, W - 4, H - 4);
+
+  // Top-left SHTS mini geometric badge & brand label
+  ctx.strokeStyle = '#2563EB';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(42, 16);
+  ctx.lineTo(56, 23);
+  ctx.lineTo(56, 39);
+  ctx.lineTo(42, 46);
+  ctx.lineTo(28, 39);
+  ctx.lineTo(28, 23);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '800 20px "Inter", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SHTS', 66, 32);
+
+  // Center header title
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 25px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(lineTitle, W * 0.52, 32);
+
+  // Iconic bright steel-blue inner shadow field
+  const bx = 22;
+  const by = 58;
+  const bw = W - 44;
+  const bh = H - 80;
+  const grad = ctx.createLinearGradient(bx, by, bx, by + bh);
+  grad.addColorStop(0, '#5596D8');
+  grad.addColorStop(1, '#4B89CC');
+  ctx.fillStyle = grad;
+  ctx.fillRect(bx, by, bw, bh);
+
+  // Top-row metric wrench size labels in crisp white (matching photo)
+  const wrenchSizes = ['19', '17', '15', '14', '13', '26', '23', '19', '14', '1/2"', '1/4"'];
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  wrenchSizes.forEach((sz, idx) => {
+    const x = 68 + idx * 54;
+    ctx.fillText(sz, x, 80);
+  });
+
+  // Dark silhouette shadows painted directly behind every 3D mounted tool
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
+  // Top-row wrench shadows
+  const wrenchLens = [118, 96, 86, 80, 76, 108, 102, 92, 82, 74, 68];
+  wrenchLens.forEach((len, idx) => {
+    const x = 68 + idx * 54;
+    drawRoundedRect(ctx, x - 6, 94, 12, len, 5);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, 98, 11, 0, Math.PI * 2);
+    ctx.arc(x, 94 + len, 11, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // Top-right hex T-keys & Allen set shadows
+  for (let i = 0; i < 6; i++) {
+    const x = 682 + i * 44;
+    drawRoundedRect(ctx, x - 14, 96, 28, 12, 4);
+    ctx.fill();
+    drawRoundedRect(ctx, x - 4, 104, 8, 66 - (i % 3) * 10, 3);
+    ctx.fill();
+  }
+
+  // Middle row shadows: Torque wrench, Hacksaw, Hammers, Tape gun, Screwdrivers, Yellow clamps
+  drawRoundedRect(ctx, 56, 244, 22, 212, 8); // Torque wrench
+  ctx.fill();
+  // Hacksaw D-frame shadow
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.56)';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(126, 248, 76, 146);
+  // Hammers
+  drawRoundedRect(ctx, 250, 246, 56, 22, 6);
+  ctx.fill();
+  drawRoundedRect(ctx, 270, 260, 16, 128, 5);
+  ctx.fill();
+  drawRoundedRect(ctx, 336, 248, 52, 20, 6);
+  ctx.fill();
+  drawRoundedRect(ctx, 355, 260, 14, 122, 5);
+  ctx.fill();
+  // Screwdrivers
+  for (let s = 0; s < 4; s++) {
+    const sx = 508 + s * 36;
+    drawRoundedRect(ctx, sx - 8, 246, 16, 48, 6);
+    ctx.fill();
+    drawRoundedRect(ctx, sx - 3, 290, 6, 82, 2);
+    ctx.fill();
+  }
+  // Right-side yellow rigging & alignment tool shadows
+  drawRoundedRect(ctx, 690, 220, 74, 48, 8);
+  ctx.fill();
+  drawRoundedRect(ctx, 814, 224, 52, 140, 10);
+  ctx.fill();
+
+  // Bottom row shadows: Pliers, Snips, Scraper, Horizontal Extension, Breaker & Pry Bar
+  for (let p = 0; p < 5; p++) {
+    const px = 116 + p * 54;
+    drawRoundedRect(ctx, px - 14, 424, 28, 76, 8);
+    ctx.fill();
+  }
+  drawRoundedRect(ctx, 414, 424, 34, 72, 6);
+  ctx.fill();
+  drawRoundedRect(ctx, 610, 350, 178, 12, 5); // Extension bar
+  ctx.fill();
+  drawRoundedRect(ctx, 608, 392, 184, 18, 6); // Breaker bar
+  ctx.fill();
+  drawRoundedRect(ctx, 600, 444, 204, 16, 6); // Red pry bar
+  ctx.fill();
+
+  // Subtle corner & top/bottom mounting screw dots on white perimeter
+  ctx.fillStyle = '#94A3B8';
+  for (const mx of [18, W * 0.34, W * 0.66, W - 18]) {
+    ctx.beginPath();
+    ctx.arc(mx, 14, 4, 0, Math.PI * 2);
+    ctx.arc(mx, H - 11, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

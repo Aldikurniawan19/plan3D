@@ -7,6 +7,7 @@ import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUt
 import { GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { getFloorDecalTexture, getHazardStripeTexture } from '../../three/textures';
 import { createLightPoolMaterial } from '../../three/lightFx';
+import { ShadowBoardUnit } from './ShadowBoards';
 
 const WIDTH = PLANT.maxX - PLANT.minX; // 44
 const DEPTH = PLANT.maxZ - PLANT.minZ; // 52
@@ -40,23 +41,11 @@ const _lookVec = new THREE.Vector3();
 const BULB_ON_COLOR = new THREE.Color(0xfff8e7);
 const BULB_OFF_COLOR = new THREE.Color(0x475569);
 
-interface WallEntry {
-  key: 'west' | 'east' | 'north' | 'south';
-  label: string;
-  opacity: number;
-  groupRef: React.RefObject<THREE.Group>;
-  mats: THREE.MeshStandardMaterial[];
-}
-
 export const BuildingShell = memo(function BuildingShell() {
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
   const { camera } = useThree();
 
   const roofGroupRef = useRef<THREE.Group>(null);
-  const westGroupRef = useRef<THREE.Group>(null);
-  const eastGroupRef = useRef<THREE.Group>(null);
-  const northGroupRef = useRef<THREE.Group>(null);
-  const southGroupRef = useRef<THREE.Group>(null);
 
   const bulbsInstRef = useRef<THREE.InstancedMesh>(null);
   const poolsInstRef = useRef<THREE.InstancedMesh>(null);
@@ -70,8 +59,6 @@ export const BuildingShell = memo(function BuildingShell() {
         metalness,
         bumpMap: bump ? MATS.corrugatedBumpWall : null,
         bumpScale: bump ? 0.025 : 0,
-        transparent: true,
-        opacity: 1,
         side: THREE.DoubleSide,
       });
     return {
@@ -94,13 +81,6 @@ export const BuildingShell = memo(function BuildingShell() {
       }),
     };
   }, []);
-
-  const wallStatesRef = useRef<WallEntry[]>([
-    { key: 'west', label: 'Barat', opacity: 1, groupRef: westGroupRef, mats: [wallMats.west, wallMats.westDoor] },
-    { key: 'east', label: 'Timur', opacity: 1, groupRef: eastGroupRef, mats: [wallMats.east, wallMats.eastDoor] },
-    { key: 'north', label: 'Utara', opacity: 1, groupRef: northGroupRef, mats: [wallMats.north, wallMats.northDoor] },
-    { key: 'south', label: 'Selatan', opacity: 1, groupRef: southGroupRef, mats: [wallMats.south, wallMats.southDoor] },
-  ]);
 
   const floorDecals = useMemo(
     () => [
@@ -365,59 +345,11 @@ export const BuildingShell = memo(function BuildingShell() {
     const dt = Math.min(rawDelta, 0.05);
     const store = usePlantStore.getState();
 
-    const cx = camera.position.x;
     const cy = camera.position.y;
-    const cz = camera.position.z;
-
     _lookVec.set(0, 0, -1).applyQuaternion(camera.quaternion);
     const downwardness = -_lookVec.y;
-    const openNames: string[] = [];
 
-    for (const w of wallStatesRef.current) {
-      let shouldHide = false;
-      if (store.wallMode === 'open') {
-        shouldHide = true;
-      } else if (store.wallMode === 'closed') {
-        shouldHide = false;
-      } else {
-        if (w.key === 'west' && cx < PLANT.minX + 10.0) shouldHide = true;
-        if (w.key === 'east' && cx > PLANT.maxX - 10.0) shouldHide = true;
-        if (w.key === 'north' && cz < PLANT.minZ + 10.0) shouldHide = true;
-        if (w.key === 'south' && cz > PLANT.maxZ - 10.0) shouldHide = true;
-        if (cy > 11.5) {
-          if (w.key === 'west' && cx < 0) shouldHide = true;
-          if (w.key === 'east' && cx > 0) shouldHide = true;
-          if (w.key === 'north' && cz < -4) shouldHide = true;
-          if (w.key === 'south' && cz > -4) shouldHide = true;
-        }
-        if (downwardness > 0.92) shouldHide = true;
-      }
-
-      const targetOpacity = shouldHide ? 0.0 : 1.0;
-      w.opacity += (targetOpacity - w.opacity) * Math.min(1, dt * 10);
-      if (Math.abs(w.opacity - targetOpacity) < 0.02) w.opacity = targetOpacity;
-
-      if (w.groupRef.current) {
-        w.groupRef.current.visible = w.opacity > 0.03;
-      }
-      for (const m of w.mats) {
-        m.opacity = w.opacity;
-        m.depthWrite = w.opacity > 0.85;
-      }
-
-      if (shouldHide) openNames.push(w.label);
-    }
-
-    const badgeText =
-      store.wallMode === 'closed'
-        ? 'Sisi Terbuka: Tertutup'
-        : openNames.length === 4
-          ? 'Sisi Terbuka: Semua'
-          : openNames.length > 0
-            ? `Sisi Terbuka: ${openNames.join(', ')}`
-            : 'Sisi Terbuka: Dalam';
-    store.setWallCutawayLabel(badgeText);
-
+    // Only the roof can auto-hide / toggle; all 4 walls remain permanently visible
     if (roofGroupRef.current) {
       if (store.roofMode === 'open') {
         roofGroupRef.current.visible = false;
@@ -498,8 +430,8 @@ export const BuildingShell = memo(function BuildingShell() {
       <mesh geometry={merged.structChrome} material={MATS.chromeMetal} />
       <mesh geometry={merged.bollards} material={hazardMat} castShadow />
 
-      {/* 4-SIDED AUTO-CUTAWAY CORRUGATED WALLS */}
-      <group ref={westGroupRef}>
+      {/* 4-SIDED PERMANENT CORRUGATED WALLS (Never auto-hide; only roof toggles) */}
+      <group name="wall-west">
         <mesh position={[PLANT.minX, wallY - 0.6, MID_Z]} material={wallMats.west}>
           <boxGeometry args={[0.22, wallH - 1.2, DEPTH]} />
         </mesh>
@@ -517,7 +449,7 @@ export const BuildingShell = memo(function BuildingShell() {
         />
       </group>
 
-      <group ref={eastGroupRef}>
+      <group name="wall-east">
         <mesh position={[PLANT.maxX, wallY - 0.6, MID_Z]} material={wallMats.east}>
           <boxGeometry args={[0.22, wallH - 1.2, DEPTH]} />
         </mesh>
@@ -535,7 +467,7 @@ export const BuildingShell = memo(function BuildingShell() {
         />
       </group>
 
-      <group ref={northGroupRef}>
+      <group name="wall-north">
         <mesh position={[0, wallY, PLANT.minZ]} material={wallMats.north}>
           <boxGeometry args={[WIDTH, wallH, 0.22]} />
         </mesh>
@@ -545,7 +477,7 @@ export const BuildingShell = memo(function BuildingShell() {
         <mesh position={[0, 4.78 + PLANT.curbH, PLANT.minZ + 0.18]} geometry={merged.doorHeader} material={hazardMat} />
       </group>
 
-      <group ref={southGroupRef}>
+      <group name="wall-south">
         <mesh position={[0, wallY, PLANT.maxZ]} material={wallMats.south}>
           <boxGeometry args={[WIDTH, wallH, 0.22]} />
         </mesh>
@@ -553,6 +485,18 @@ export const BuildingShell = memo(function BuildingShell() {
           <boxGeometry args={[5.6, 4.4, 0.32]} />
         </mesh>
         <mesh position={[0, 4.58 + PLANT.curbH, PLANT.maxZ - 0.18]} geometry={merged.doorHeader} material={hazardMat} />
+
+        {/* Two large 5S Shadow Boards (3.61m x 1.90m) mounted on back South wall behind each line's floor label */}
+        <ShadowBoardUnit
+          position={[-12.0, 2.05, PLANT.maxZ - 0.16]}
+          rotationY={Math.PI}
+          title="5S SHADOW BOARD — LINE COLD HEADING"
+        />
+        <ShadowBoardUnit
+          position={[12.0, 2.05, PLANT.maxZ - 0.16]}
+          rotationY={Math.PI}
+          title="5S SHADOW BOARD — LINE THREAD ROLLING"
+        />
       </group>
 
       {/* MERGED ROOF, TRUSSES & INSTANCED HIGH-BAY FIXTURES */}

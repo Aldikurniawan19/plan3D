@@ -30,7 +30,7 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Lorong',
     subtitle: 'Pandangan utama jalur tengah produksi',
     group: 'overview',
-    pos: [0.4, 5.2, 23.5],
+    pos: [0.4, 5.2, 20.6],
     target: [0.0, 1.5, -4.0],
   },
   {
