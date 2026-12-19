@@ -4,7 +4,11 @@ import * as THREE from 'three';
 import type { MachineConfig } from '../../types/plant';
 import { usePlantStore } from '../../store/usePlantStore';
 import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
-import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
+import {
+  GeometryPart,
+  mergeTransformedGeometries,
+  pushHollowBoltBinParts,
+} from '../../three/geometryUtils';
 import { getBadgeTexture, getRlStationPadTexture } from '../../three/textures';
 import type { MachineAnimRefs } from './ColdHeadingMachine';
 import { RollingOperator } from './RollingOperator';
@@ -164,6 +168,23 @@ function getRollingProcessGeos(): RollingProcessGeos {
   return sharedProcessGeos;
 }
 
+let sharedRlInputToteGeo: THREE.BufferGeometry | null = null;
+function getHollowInputToteGeo(): THREE.BufferGeometry {
+  if (sharedRlInputToteGeo) return sharedRlInputToteGeo;
+  const parts: GeometryPart[] = [];
+  pushHollowBoltBinParts(parts, null, {
+    cx: 0,
+    bottomY: -0.35,
+    cz: 0,
+    w: 1.0,
+    h: 0.7,
+    d: 1.0,
+    includeCornerPockets: false,
+  });
+  sharedRlInputToteGeo = mergeTransformedGeometries(parts);
+  return sharedRlInputToteGeo;
+}
+
 export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config, registerAnimRefs }: Props) {
   const { id, x, z } = config;
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
@@ -214,7 +235,7 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
       flywheelCap: getRlFlywheelCapGeo(),
       proc: getRollingProcessGeos(),
       serviceCover: getRoundedBox(0.82, 0.08, 0.58, 0.03, 2),
-      blankTote: getRoundedBox(1.0, 0.7, 1.0, 0.12, 3),
+      blankTote: getHollowInputToteGeo(),
     }),
     []
   );

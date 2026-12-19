@@ -530,3 +530,32 @@ export function getRlControlPanelTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+export function getPolyboxSignTexture(label: string): THREE.CanvasTexture {
+  const key = `polybox-sign-${label}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 152;
+  const ctx = c.getContext('2d')!;
+
+  // Royal-blue metal placard border + crisp white label face (matching factory photo)
+  ctx.fillStyle = '#1D4ED8';
+  ctx.fillRect(0, 0, 512, 152);
+
+  drawRoundedRect(ctx, 14, 14, 484, 124, 10);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fill();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 40px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 256, 78);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

@@ -9,6 +9,7 @@ import { HandliftDeliveryOperators } from './HandliftDeliveryOperators';
 import { LightingAndEffects } from './LightingAndEffects';
 import { MachinesGrid } from './MachinesGrid';
 import { OverheadCrane } from './OverheadCrane';
+import { PolyboxCornerRacks } from './PolyboxCornerRacks';
 import { RawMaterialRoom } from './RawMaterialRoom';
 import { YellowFence140cm } from './YellowFence140cm';
 
@@ -80,6 +81,7 @@ export function PlantCanvas() {
             <YellowFence140cm />
             <RawMaterialRoom />
             <MachinesGrid />
+            <PolyboxCornerRacks />
             <HandliftDeliveryOperators />
             <OverheadCrane />
             <SceneReadyNotifier />

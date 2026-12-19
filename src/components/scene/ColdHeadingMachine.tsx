@@ -162,7 +162,7 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI, 0]}>
       {/* Elongated Floor Station Pad covering Material Stand + Good Boxes + HD Body + NG Box */}
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-2.15, 0.013, -0.05]}>
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-1.12, 0.013, -0.05]}>
         <primitive object={GEOS.hdBayPadPlane} attach="geometry" />
         <meshBasicMaterial map={stationPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
       </mesh>
@@ -219,11 +219,11 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
       )}
 
       {/* Selection / Hover Rectangular Floor Frames */}
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.026, -0.05]} visible={isSelected}>
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[-1.12, 0.026, -0.05]} visible={isSelected}>
         <primitive object={GEOS.hdSelectionFrame} attach="geometry" />
         <meshBasicMaterial color={0x3b82f6} side={THREE.DoubleSide} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.025, -0.05]} visible={isHovered}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.12, 0.025, -0.05]} visible={isHovered}>
         <primitive object={GEOS.hdHoverFrame} attach="geometry" />
         <meshBasicMaterial color={0x38bdf8} transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
@@ -240,13 +240,13 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
 
       {/* Full-Station Clickable Hitbox */}
       <mesh
-        position={[-2.15, 1.25, -0.05]}
+        position={[-1.12, 1.25, -0.05]}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <boxGeometry args={[16.2, 2.5, 4.3]} />
+        <boxGeometry args={[14.0, 2.5, 4.3]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>

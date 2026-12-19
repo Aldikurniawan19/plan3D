@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { GeometryPart, mergeTransformedGeometries, pushBoltMoundParts } from './geometryUtils';
+import {
+  GeometryPart,
+  mergeTransformedGeometries,
+  pushBoltMoundParts,
+  pushHollowBoltBinParts,
+} from './geometryUtils';
 import { GEOS, getRoundedBox } from './materials';
 
 /**
@@ -28,7 +33,7 @@ export interface MachineStaticPrefab {
 let cachedHD: MachineStaticPrefab | null = null;
 let cachedRL: MachineStaticPrefab | null = null;
 
-function pushYellowFloorFrame(
+function pushFloorFrame(
   target: GeometryPart[],
   cx: number,
   cz: number,
@@ -69,8 +74,6 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
 
   // Direct Machine GOOD Output Box + Stand right under front-North discharge chute
   const directGoodStand = getRoundedBox(0.7, 0.12, 0.7, 0.04, 2);
-  const directGoodBody = getRoundedBox(0.58, 0.44, 0.58, 0.06, 3);
-  const directGoodRim = getRoundedBox(0.62, 0.055, 0.62, 0.022, 2);
   const directGoodHandle = getRoundedBox(0.04, 0.07, 0.22, 0.015, 2);
 
   // Wire Straightener Arm + Rollers (receiving wire from West rolling stand)
@@ -82,19 +85,9 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   const goodChuteSide = getRoundedBox(0.62, 0.14, 0.04, 0.015, 2);
   const ngChute = getRoundedBox(0.42, 0.1, 0.52, 0.035, 2);
 
-  // --- Per-Machine Box Collection Area (3 Blue Boxes in Yellow Frame, circled BLUE in CAD) ---
-  const goodBoxBody = getRoundedBox(0.56, 0.44, 0.76, 0.06, 3);
-  const goodBoxRim = getRoundedBox(0.6, 0.055, 0.8, 0.022, 2);
+  // --- Box Tag Labels (GOOD Blue & NG Red) ---
   const goodTagGeo = new THREE.PlaneGeometry(0.32, 0.14);
-
-  // --- NOT GOOD (NG) Output Box (Red Box on South side of body, circled RED in CAD) ---
-  const ngBoxBody = getRoundedBox(0.82, 0.46, 0.62, 0.065, 3);
-  const ngBoxRim = getRoundedBox(0.86, 0.055, 0.66, 0.022, 2);
   const ngTagGeo = new THREE.PlaneGeometry(0.36, 0.16);
-
-  // --- West Wall Spare Blue 3-Box Row (100cm yellow-framed boxes at bottom of CAD) ---
-  const wallBoxBody = getRoundedBox(0.56, 0.38, 0.42, 0.055, 2);
-  const wallBoxRim = getRoundedBox(0.6, 0.05, 0.46, 0.02, 2);
 
   // --- Material / Rolling Stand (Green Circular 6-Spoke Reel, circled GREEN in CAD) ---
   const rollDisk = new THREE.CylinderGeometry(1.24, 1.3, 0.16, 28);
@@ -160,11 +153,10 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     { geo: louverFin, pos: [2.85, 0.56, 2.0] },
     { geo: louverFin, pos: [2.85, 0.74, 2.0] },
     { geo: louverFin, pos: [2.85, 0.92, 2.0] },
-    // Stand tray & rim/handles for Direct GOOD Output Box at machine discharge mouth
+    // Stand tray & side handles for Direct GOOD Output Box at machine discharge mouth
     { geo: directGoodStand, pos: [-1.88, 0.06, -0.78] },
-    { geo: directGoodRim, pos: [-1.88, 0.555, -0.78] },
-    { geo: directGoodHandle, pos: [-2.18, 0.42, -0.78] },
-    { geo: directGoodHandle, pos: [-1.58, 0.42, -0.78] },
+    { geo: directGoodHandle, pos: [-2.195, 0.42, -0.78] },
+    { geo: directGoodHandle, pos: [-1.565, 0.42, -0.78] },
     // White box top rim
     { geo: whiteBoxRim, pos: [-0.15, 0.54, -1.68] },
     // 6-spoke bars on Material/Rolling stand (3 diametral bars at 0, 60, 120 deg)
@@ -198,67 +190,63 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   const toteBlueParts: GeometryPart[] = [];
   const goodTagParts: GeometryPart[] = [];
 
-  // Direct GOOD Output Box right under the machine discharge chute (-1.88, -0.78)
+  // Direct GOOD Output Box right under the machine discharge chute (-1.88, -0.78) — hollow deep rectangular bin
   const dgX = -1.88;
   const dgZ = -0.78;
-  toteBlueParts.push({ geo: directGoodBody, pos: [dgX, 0.34, dgZ] });
-  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.35, dgZ + 0.296] });
-  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.35, dgZ - 0.296], rot: [0, Math.PI, 0] });
-  goodTagParts.push({ geo: goodTagGeo, pos: [dgX - 0.296, 0.35, dgZ], rot: [0, -Math.PI / 2, 0] });
+  const dgMetrics = pushHollowBoltBinParts(toteBlueParts, darkSteelParts, {
+    cx: dgX,
+    bottomY: 0.12,
+    cz: dgZ,
+    w: 0.58,
+    h: 0.44,
+    d: 0.58,
+  });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.34, dgZ + 0.296] });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX, 0.34, dgZ - 0.296], rot: [0, Math.PI, 0] });
+  goodTagParts.push({ geo: goodTagGeo, pos: [dgX - 0.296, 0.34, dgZ], rot: [0, -Math.PI / 2, 0] });
   pushBoltMoundParts(chromeParts, silverParts, {
     cx: dgX,
-    baseY: 0.54,
+    baseY: 0.36,
     cz: dgZ,
-    w: 0.5,
-    d: 0.5,
-    moundH: 0.16,
-    boltCount: 34,
+    w: dgMetrics.innerW,
+    d: dgMetrics.innerD,
+    moundH: 0.085,
+    boltCount: 44,
     seed: 7,
-    peakOffsetX: 0.05,
-    boltScale: 0.92,
+    peakOffsetX: 0.04,
+    boltScale: 0.88,
+    recessedRect: true,
   });
 
-  // Per-Machine Box Collection Area (3 Blue Boxes in Yellow Frame, circled BLUE in CAD)
+  // Per-Machine Box Collection Area (3 Hollow Deep Blue Boxes in Yellow Frame, circled BLUE in CAD)
   const goodBoxXs = [-4.08, -3.45, -2.82];
   goodBoxXs.forEach((gx, gIdx) => {
     const gz = 0.08;
-    toteBlueParts.push({ geo: goodBoxBody, pos: [gx, 0.24, gz] });
-    darkSteelParts.push({ geo: goodBoxRim, pos: [gx, 0.455, gz] });
-    goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.25, gz + 0.386] });
-    goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.25, gz - 0.386], rot: [0, Math.PI, 0] });
+    const gm = pushHollowBoltBinParts(toteBlueParts, darkSteelParts, {
+      cx: gx,
+      bottomY: 0.02,
+      cz: gz,
+      w: 0.56,
+      h: 0.44,
+      d: 0.76,
+    });
+    goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.24, gz + 0.386] });
+    goodTagParts.push({ geo: goodTagGeo, pos: [gx, 0.24, gz - 0.386], rot: [0, Math.PI, 0] });
     pushBoltMoundParts(chromeParts, silverParts, {
       cx: gx,
-      baseY: 0.44,
+      baseY: 0.26 + (gIdx % 2) * 0.02,
       cz: gz,
-      w: 0.48,
-      d: 0.68,
-      moundH: 0.14 + (gIdx % 2) * 0.025,
-      boltCount: 28,
+      w: gm.innerW,
+      d: gm.innerD,
+      moundH: 0.075,
+      boltCount: 46,
       seed: 19 + gIdx * 11,
-      boltScale: 0.92,
+      boltScale: 0.88,
+      recessedRect: true,
     });
   });
 
-  // 3 Spare Blue Boxes at aisle edge (100cm box row)
-  const wallBoxZs = [-0.46, 0, 0.46];
-  wallBoxZs.forEach((wz, wIdx) => {
-    const wx = -9.55;
-    toteBlueParts.push({ geo: wallBoxBody, pos: [wx, 0.21, wz] });
-    darkSteelParts.push({ geo: wallBoxRim, pos: [wx, 0.395, wz] });
-    pushBoltMoundParts(chromeParts, silverParts, {
-      cx: wx,
-      baseY: 0.385,
-      cz: wz,
-      w: 0.48,
-      d: 0.34,
-      moundH: 0.11,
-      boltCount: 18,
-      seed: 51 + wIdx * 7,
-      boltScale: 0.85,
-    });
-  });
-
-  // NOT GOOD (NG) Red Box on South side of machine body (circled RED in CAD)
+  // NOT GOOD (NG) Hollow Red Box on South side of machine body (circled RED in CAD)
   const ngX = 1.05;
   const ngZ = 1.55;
   const redParts: GeometryPart[] = [
@@ -268,25 +256,31 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     { geo: estopBall, pos: [1.82, 1.66, -0.96] },
     // Short red reject chute leading from machine body into NG Red box
     { geo: ngChute, pos: [ngX, 0.72, 1.18], rot: [0.36, 0, 0] },
-    // NG Red Box body
-    { geo: ngBoxBody, pos: [ngX, 0.25, ngZ] },
   ];
-  darkSteelParts.push({ geo: ngBoxRim, pos: [ngX, 0.475, ngZ] });
+  const ngMetrics = pushHollowBoltBinParts(redParts, darkSteelParts, {
+    cx: ngX,
+    bottomY: 0.02,
+    cz: ngZ,
+    w: 0.82,
+    h: 0.46,
+    d: 0.62,
+  });
   const ngTagParts: GeometryPart[] = [
-    { geo: ngTagGeo, pos: [ngX, 0.26, ngZ + 0.316] },
-    { geo: ngTagGeo, pos: [ngX - 0.416, 0.26, ngZ], rot: [0, -Math.PI / 2, 0] },
+    { geo: ngTagGeo, pos: [ngX, 0.25, ngZ + 0.316] },
+    { geo: ngTagGeo, pos: [ngX - 0.416, 0.25, ngZ], rot: [0, -Math.PI / 2, 0] },
   ];
   pushBoltMoundParts(chromeParts, silverParts, {
     cx: ngX,
-    baseY: 0.46,
+    baseY: 0.27,
     cz: ngZ,
-    w: 0.72,
-    d: 0.52,
-    moundH: 0.14,
-    boltCount: 30,
+    w: ngMetrics.innerW,
+    d: ngMetrics.innerD,
+    moundH: 0.08,
+    boltCount: 48,
     seed: 83,
-    peakOffsetZ: -0.06,
-    boltScale: 0.92,
+    peakOffsetZ: -0.05,
+    boltScale: 0.88,
+    recessedRect: true,
   });
 
   // White Box (59x59) + Rear-Right Rack Slats
@@ -299,18 +293,18 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
     { geo: rackSlat, pos: [4.95, 0.64, 1.49] },
   ];
 
-  // Yellow floor safety frames matching every yellow rectangle in the CAD drawing
+  // Floor safety marker frames (Yellow for GOOD/Output/Utility/Rack zones, Red for NG reject box zone)
   const yellowParts: GeometryPart[] = [];
+  // Frame around Direct Machine GOOD Output Box at discharge mouth
+  pushFloorFrame(yellowParts, -1.9, dgZ, 0.86, 0.88, 0.075);
   // Frame around 3 Good Blue Boxes
-  pushYellowFloorFrame(yellowParts, -3.45, 0.08, 2.16, 1.04, 0.09);
-  // Frame around Red NG Box
-  pushYellowFloorFrame(yellowParts, ngX, ngZ, 1.06, 0.86, 0.085);
+  pushFloorFrame(yellowParts, -3.45, 0.08, 2.16, 1.04, 0.09);
+  // Red floor safety marker frame around Red NG Box
+  pushFloorFrame(redParts, ngX, ngZ, 1.06, 0.86, 0.085);
   // Frame around 59x59 White Box
-  pushYellowFloorFrame(yellowParts, -0.15, -1.68, 0.98, 0.98, 0.085);
-  // Frame around 100cm West-wall Blue Boxes
-  pushYellowFloorFrame(yellowParts, -9.55, 0, 0.84, 1.66, 0.085);
+  pushFloorFrame(yellowParts, -0.15, -1.68, 0.98, 0.98, 0.085);
   // Frame around Rear-Right Rack
-  pushYellowFloorFrame(yellowParts, 4.95, 1.23, 1.44, 0.94, 0.085);
+  pushFloorFrame(yellowParts, 4.95, 1.23, 1.44, 0.94, 0.085);
 
   cachedHD = {
     green: mergeTransformedGeometries(greenParts),
@@ -463,11 +457,9 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
   const panelFacePlane = new THREE.PlaneGeometry(0.9, 0.66);
   const andonPole = new THREE.CylinderGeometry(0.032, 0.032, 0.52, 10);
 
-  // Front-West Output Discharge Chute + Output Finished Bolt Box (-2.65) + Input Blank Stand (+2.65)
+  // Front-West Output Discharge Chute + Input Blank Stand (+2.65)
   const outChuteFloor = getRoundedBox(1.04, 0.085, 0.48, 0.03, 2);
   const outChuteSide = getRoundedBox(1.04, 0.2, 0.048, 0.016, 2);
-  const outBoxBody = getRoundedBox(0.96, 0.52, 0.96, 0.1, 3);
-  const outBoxRim = getRoundedBox(1.02, 0.06, 1.02, 0.025, 2);
   const hopperStand = getRoundedBox(1.12, 0.28, 1.12, 0.08, 3);
   const liftRamp = getRoundedBox(0.84, 0.12, 0.32, 0.035, 2);
   const anchorBolt = new THREE.CylinderGeometry(0.028, 0.028, 0.06, 6);
@@ -490,8 +482,8 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
 
   // Yellow safety frames around Input Blank Tote (+X) and Output Finished Bolt Box (-X)
   const yellowParts: GeometryPart[] = [];
-  pushYellowFloorFrame(yellowParts, 2.65, 0, 1.38, 1.38, 0.085);
-  pushYellowFloorFrame(yellowParts, -2.65, 0, 1.32, 1.32, 0.085);
+  pushFloorFrame(yellowParts, 2.65, 0, 1.38, 1.38, 0.085);
+  pushFloorFrame(yellowParts, -2.65, 0, 1.32, 1.32, 0.085);
 
   // --- Industrial Operator Loading Platform Stairs on North Side of Hopper (x: 1.14..2.50, z: -1.50..-0.82) ---
   const stairDeck = getRoundedBox(0.72, 0.06, 0.68, 0.02, 2);
@@ -578,11 +570,10 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
     { geo: railBed, pos: [0.76, 1.72, 0.0], rot: [0, 0, 0.56] },
     // Tall rear control panel conduit mast
     { geo: panelMast, pos: [-0.36, 1.98, -0.78] },
-    // Front-West output discharge chute + output finished-bolt box
+    // Front-West output discharge chute (hollow green output box appended below)
     { geo: outChuteFloor, pos: [-1.82, 0.88, 0], rot: [0, 0, 0.34] },
     { geo: outChuteSide, pos: [-1.82, 0.96, -0.24], rot: [0, 0, 0.34] },
     { geo: outChuteSide, pos: [-1.82, 0.96, 0.24], rot: [0, 0, 0.34] },
-    { geo: outBoxBody, pos: [-2.65, 0.27, 0] },
   ];
 
   const darkSteelParts: GeometryPart[] = [
@@ -599,9 +590,8 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
     // Rail clamp blocks along inclined feed track
     { geo: railClamp, pos: [0.56, 1.62, 0.0], rot: [0, 0, 0.56] },
     { geo: railClamp, pos: [0.96, 1.88, 0.0], rot: [0, 0, 0.56] },
-    // Input hopper stand, output rim & Andon cap
+    // Input hopper stand & Andon cap
     { geo: hopperStand, pos: [2.65, 0.14, 0] },
-    { geo: outBoxRim, pos: [-2.65, 0.53, 0] },
     { geo: GEOS.andonCap, pos: [0.28, 3.06, -0.78] },
     // Operator Loading Platform Stairs structure (anti-slip deck, 2 ascending steps, stringers, legs & feet)
     { geo: stairDeck, pos: [1.48, 0.66, stZ] },
@@ -655,30 +645,40 @@ export function getThreadRollingPrefab(): MachineStaticPrefab {
   ];
 
   const silverParts: GeometryPart[] = [];
-  // Heaped 3D mound of freshly threaded & polished bolts inside Output Green Box (-2.65)
+  // Hollow deep green Output Finished-Bolt Box (-2.65) with recessed dense 3D bolt pile inside cavity
+  const outBinMetrics = pushHollowBoltBinParts(greenParts, darkSteelParts, {
+    cx: -2.65,
+    bottomY: 0.01,
+    cz: 0,
+    w: 0.96,
+    h: 0.52,
+    d: 0.96,
+  });
   pushBoltMoundParts(chromeParts, silverParts, {
     cx: -2.65,
-    baseY: 0.51,
+    baseY: 0.3,
     cz: 0,
-    w: 0.84,
-    d: 0.84,
-    moundH: 0.2,
-    boltCount: 52,
+    w: outBinMetrics.innerW,
+    d: outBinMetrics.innerD,
+    moundH: 0.095,
+    boltCount: 68,
     seed: 109,
-    peakOffsetX: 0.09,
-    boltScale: 1.0,
+    peakOffsetX: 0.08,
+    boltScale: 0.96,
+    recessedRect: true,
   });
-  // Heaped 3D mound of blank bolts inside Input Blue Tote (+2.65)
+  // Recessed dense 3D mound of blank bolts nested inside the Hollow Input Blue Tote (+2.65, y = 0.27..0.97)
   pushBoltMoundParts(chromeParts, silverParts, {
     cx: 2.65,
-    baseY: 0.94,
+    baseY: 0.65,
     cz: 0,
-    w: 0.84,
-    d: 0.84,
-    moundH: 0.16,
-    boltCount: 44,
+    w: 0.91,
+    d: 0.91,
+    moundH: 0.1,
+    boltCount: 64,
     seed: 137,
-    boltScale: 0.96,
+    boltScale: 0.94,
+    recessedRect: true,
   });
 
   // Empty placeholder for castIron/hmiScreen so MachinesGrid stays clean

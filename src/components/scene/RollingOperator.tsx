@@ -1,6 +1,11 @@
 import { memo, useMemo } from 'react';
 import * as THREE from 'three';
-import { mergeTransformedGeometries, pushBoltMoundParts } from '../../three/geometryUtils';
+import {
+  GeometryPart,
+  mergeTransformedGeometries,
+  pushBoltMoundParts,
+  pushHollowBoltBinParts,
+} from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
 
 export interface RollingOperatorAnimRefs {
@@ -133,34 +138,45 @@ function getRollingOpGeos(): RollingOpGeos {
     { geo: gloveHand, pos: hdR },
   ]);
 
-  // Industrial Bolt-Loading Bucket / Scoop (pivoted at hands [0, 0.02, 0.44] inside armsGroup)
-  const bucketBody = getRoundedBox(0.28, 0.21, 0.25, 0.04, 2);
-  const bucketLip = getRoundedBox(0.24, 0.04, 0.14, 0.015, 2);
-  const bucketRim = getRoundedBox(0.31, 0.032, 0.28, 0.012, 2);
+  // Hollow Industrial Bolt-Loading Bin (pivoted at hands [0, 0.02, 0.44] inside armsGroup)
+  const bucketLip = getRoundedBox(0.24, 0.032, 0.12, 0.012, 2);
   const bucketHandle = getRoundedBox(0.035, 0.05, 0.14, 0.012, 2);
 
-  const bucketBlue = mergeTransformedGeometries([
-    { geo: bucketBody, pos: [0, -0.02, 0.04] },
-    { geo: bucketLip, pos: [0, 0.07, 0.18], rot: [0.35, 0, 0] },
-  ]);
-  const bucketDark = mergeTransformedGeometries([
-    { geo: bucketRim, pos: [0, 0.082, 0.04] },
+  const bucketBlueParts: GeometryPart[] = [
+    { geo: bucketLip, pos: [0, 0.072, 0.175], rot: [0.35, 0, 0] },
+  ];
+  const bucketDarkParts: GeometryPart[] = [
     { geo: bucketHandle, pos: [-0.155, 0.02, 0.01] },
     { geo: bucketHandle, pos: [0.155, 0.02, 0.01] },
-  ]);
+  ];
+  const bucketMetrics = pushHollowBoltBinParts(bucketBlueParts, bucketDarkParts, {
+    cx: 0,
+    bottomY: -0.125,
+    cz: 0.04,
+    w: 0.28,
+    h: 0.21,
+    d: 0.25,
+    wallT: 0.02,
+    flangeOut: 0.014,
+    ribCountX: 1,
+    ribCountZ: 1,
+  });
+  const bucketBlue = mergeTransformedGeometries(bucketBlueParts);
+  const bucketDark = mergeTransformedGeometries(bucketDarkParts);
 
-  const bChrome: Parameters<typeof mergeTransformedGeometries>[0] = [];
-  const bSilver: Parameters<typeof mergeTransformedGeometries>[0] = [];
+  const bChrome: GeometryPart[] = [];
+  const bSilver: GeometryPart[] = [];
   pushBoltMoundParts(bChrome, bSilver, {
     cx: 0,
-    baseY: 0.075,
+    baseY: 0.005,
     cz: 0.04,
-    w: 0.22,
-    d: 0.2,
-    moundH: 0.055,
-    boltCount: 14,
+    w: bucketMetrics.innerW,
+    d: bucketMetrics.innerD,
+    moundH: 0.045,
+    boltCount: 18,
     seed: 211,
-    boltScale: 0.72,
+    boltScale: 0.68,
+    recessedRect: true,
   });
   const bucketBoltsChrome = mergeTransformedGeometries(bChrome);
   const bucketBoltsSilver = mergeTransformedGeometries(bSilver);

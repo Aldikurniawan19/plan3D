@@ -3,7 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { INITIAL_MACHINES } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
-import { GeometryPart, mergeTransformedGeometries, pushBoltMoundParts } from '../../three/geometryUtils';
+import {
+  GeometryPart,
+  mergeTransformedGeometries,
+  pushBoltMoundParts,
+  pushHollowBoltBinParts,
+} from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
 
 const HD_MACHINES = INITIAL_MACHINES.filter((m) => m.type === 'heading');
@@ -270,11 +275,9 @@ function getHandliftDeliveryGeos(): HandliftDeliveryGeos {
   ]);
   const handleDecal = mergeTransformedGeometries([{ geo: handleDecalStrip, pos: [0, 0.78, 0] }]);
 
-  // --- 4. CARRIED PAYLOAD (Mini Wood Pallet + Blue GOOD Output Box with Heaped Bolt Mound) ---
+  // --- 4. CARRIED PAYLOAD (Mini Wood Pallet + Hollow Deep Blue GOOD Box with Recessed Dense Bolts) ---
   const palletSlat = getRoundedBox(0.66, 0.032, 0.17, 0.01, 2);
   const palletRunner = getRoundedBox(0.062, 0.056, 0.66, 0.014, 2);
-  const boxBody = getRoundedBox(0.58, 0.44, 0.68, 0.06, 3);
-  const boxRim = getRoundedBox(0.62, 0.055, 0.72, 0.022, 2);
   const goodTagGeo = new THREE.PlaneGeometry(0.32, 0.14);
 
   const pZ = 0.49;
@@ -285,27 +288,38 @@ function getHandliftDeliveryGeos(): HandliftDeliveryGeos {
     { geo: palletRunner, pos: [-0.305, 0.105, pZ] },
     { geo: palletRunner, pos: [0.305, 0.105, pZ] },
   ]);
-  const payloadBlue = mergeTransformedGeometries([{ geo: boxBody, pos: [0, 0.38, pZ] }]);
-  const payloadDark = mergeTransformedGeometries([{ geo: boxRim, pos: [0, 0.595, pZ] }]);
+  const payloadBlueParts: GeometryPart[] = [];
+  const payloadDarkParts: GeometryPart[] = [];
+  const payloadBin = pushHollowBoltBinParts(payloadBlueParts, payloadDarkParts, {
+    cx: 0,
+    bottomY: 0.16,
+    cz: pZ,
+    w: 0.58,
+    h: 0.44,
+    d: 0.68,
+  });
+  const payloadBlue = mergeTransformedGeometries(payloadBlueParts);
+  const payloadDark = mergeTransformedGeometries(payloadDarkParts);
   const payloadChromeParts: GeometryPart[] = [];
   const payloadSilverParts: GeometryPart[] = [];
   pushBoltMoundParts(payloadChromeParts, payloadSilverParts, {
     cx: 0,
-    baseY: 0.585,
+    baseY: 0.39,
     cz: pZ,
-    w: 0.5,
-    d: 0.6,
-    moundH: 0.15,
-    boltCount: 32,
+    w: payloadBin.innerW,
+    d: payloadBin.innerD,
+    moundH: 0.08,
+    boltCount: 44,
     seed: 173,
-    boltScale: 0.92,
+    boltScale: 0.88,
+    recessedRect: true,
   });
   const payloadSilver = mergeTransformedGeometries(payloadSilverParts);
   const payloadChrome = mergeTransformedGeometries(payloadChromeParts);
   const payloadTag = mergeTransformedGeometries([
-    { geo: goodTagGeo, pos: [-0.296, 0.39, pZ], rot: [0, -Math.PI / 2, 0] },
-    { geo: goodTagGeo, pos: [0.296, 0.39, pZ], rot: [0, Math.PI / 2, 0] },
-    { geo: goodTagGeo, pos: [0, 0.39, pZ + 0.346] },
+    { geo: goodTagGeo, pos: [-0.296, 0.38, pZ], rot: [0, -Math.PI / 2, 0] },
+    { geo: goodTagGeo, pos: [0.296, 0.38, pZ], rot: [0, Math.PI / 2, 0] },
+    { geo: goodTagGeo, pos: [0, 0.38, pZ + 0.346] },
   ]);
 
   // --- 5. WALKING PIXAR DELIVERY OPERATOR (Blue Cap, SHTS Blue Shirt, Lime Safety Vest) ---
