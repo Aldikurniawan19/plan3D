@@ -4,8 +4,17 @@ import * as THREE from 'three';
 import type { MachineConfig } from '../../types/plant';
 import { usePlantStore } from '../../store/usePlantStore';
 import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
-import { mergeTransformedGeometries } from '../../three/geometryUtils';
-import { getBadgeTexture, getHdStationPadTexture } from '../../three/textures';
+import {
+  GeometryPart,
+  mergeTransformedGeometries,
+  pushBoltMoundParts,
+  pushHollowBoltBinParts,
+} from '../../three/geometryUtils';
+import {
+  getAfterHeadingPadTexture,
+  getBadgeTexture,
+  getHdStationPadTexture,
+} from '../../three/textures';
 import { HeadingOperator, OperatorAnimRefs, OperatorPose } from './HeadingOperator';
 import type { RollingOperatorAnimRefs } from './RollingOperator';
 
@@ -66,6 +75,64 @@ function getFlywheelRedGeo(): THREE.BufferGeometry {
   return sharedFlywheelRedGeo;
 }
 
+// Occupied aisle-edge AFTER HEADING slots per HD unit (some units/slots left empty so floor label "AFTER HEADING" is clearly visible)
+const AFTER_HEADING_BOX_SLOTS: Record<string, readonly number[]> = {
+  'HD-1': [],
+  'HD-2': [-0.46, 0.0],
+  'HD-3': [-0.46],
+  'HD-4': [],
+  'HD-5': [-0.46, 0.46],
+  'HD-6': [],
+};
+
+interface AisleStagingBoxGeos {
+  blue: THREE.BufferGeometry;
+  dark: THREE.BufferGeometry;
+  chrome: THREE.BufferGeometry;
+  silver: THREE.BufferGeometry;
+  floorLabelPlane: THREE.BufferGeometry;
+}
+
+let sharedAisleBoxGeos: AisleStagingBoxGeos | null = null;
+function getAisleStagingBoxGeos(): AisleStagingBoxGeos {
+  if (sharedAisleBoxGeos) return sharedAisleBoxGeos;
+
+  const blueParts: GeometryPart[] = [];
+  const darkParts: GeometryPart[] = [];
+  const chromeParts: GeometryPart[] = [];
+  const silverParts: GeometryPart[] = [];
+
+  const m = pushHollowBoltBinParts(blueParts, darkParts, {
+    cx: 0,
+    bottomY: 0.02,
+    cz: 0,
+    w: 0.54,
+    h: 0.38,
+    d: 0.42,
+  });
+  pushBoltMoundParts(chromeParts, silverParts, {
+    cx: 0,
+    baseY: 0.22,
+    cz: 0,
+    w: m.innerW,
+    d: m.innerD,
+    moundH: 0.06,
+    boltCount: 28,
+    seed: 59,
+    boltScale: 0.82,
+    recessedRect: true,
+  });
+
+  sharedAisleBoxGeos = {
+    blue: mergeTransformedGeometries(blueParts),
+    dark: mergeTransformedGeometries(darkParts),
+    chrome: mergeTransformedGeometries(chromeParts),
+    silver: mergeTransformedGeometries(silverParts),
+    floorLabelPlane: new THREE.PlaneGeometry(1.48, 0.66),
+  };
+  return sharedAisleBoxGeos;
+}
+
 let sharedFlywheelHubGeo: THREE.BufferGeometry | null = null;
 function getFlywheelHubGeo(): THREE.BufferGeometry {
   if (sharedFlywheelHubGeo) return sharedFlywheelHubGeo;
@@ -107,6 +174,9 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
 
   const badgeTex = useMemo(() => getBadgeTexture(id, '#34D399'), [id]);
   const stationPadTex = useMemo(() => getHdStationPadTexture(id), [id]);
+  const afterHeadingTex = useMemo(() => getAfterHeadingPadTexture(), []);
+  const aisleBoxGeos = useMemo(() => getAisleStagingBoxGeos(), []);
+  const occupiedAisleSlots = AFTER_HEADING_BOX_SLOTS[id] ?? [];
 
   const geos = useMemo(
     () => ({
@@ -161,11 +231,27 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
 
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI, 0]}>
-      {/* Elongated Floor Station Pad covering Material Stand + Good Boxes + HD Body + NG Box */}
-      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-1.12, 0.013, -0.05]}>
+      {/* Elongated Floor Station Pad covering AFTER HEADING Bay + Material Stand + Good Boxes + HD Body + NG Box */}
+      <mesh rotation={[-Math.PI / 2, 0, Math.PI]} position={[-2.15, 0.013, -0.05]}>
         <primitive object={GEOS.hdBayPadPlane} attach="geometry" />
         <meshBasicMaterial map={stationPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
       </mesh>
+
+      {/* Painted Floor Label "AFTER HEADING" inside the aisle-edge yellow staging frame */}
+      <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 2]} position={[-9.55, 0.017, 0]}>
+        <primitive object={aisleBoxGeos.floorLabelPlane} attach="geometry" />
+        <meshBasicMaterial map={afterHeadingTex} transparent opacity={isDimmed ? 0.35 : 0.95} depthWrite={false} />
+      </mesh>
+
+      {/* Partial Hollow Blue Boxes on select slots (leaving empty bays so "AFTER HEADING" floor label stays visible) */}
+      {occupiedAisleSlots.map((slotZ) => (
+        <group key={`ah-box-${slotZ}`} position={[-9.55, 0, slotZ]}>
+          <mesh geometry={aisleBoxGeos.blue} material={MATS.toteBlue} castShadow receiveShadow />
+          <mesh geometry={aisleBoxGeos.dark} material={MATS.darkSteel} />
+          <mesh geometry={aisleBoxGeos.chrome} material={MATS.chromeMetal} />
+          <mesh geometry={aisleBoxGeos.silver} material={MATS.silverMetal} />
+        </group>
+      ))}
 
       {/* Animated Spoked Red Flywheel at Rear-East End of Machine (matching CAD wheel symbol) */}
       <group position={[3.68, 1.38, 0.42]} rotation={[0, Math.PI / 2, 0]}>
@@ -219,11 +305,11 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
       )}
 
       {/* Selection / Hover Rectangular Floor Frames */}
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[-1.12, 0.026, -0.05]} visible={isSelected}>
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.026, -0.05]} visible={isSelected}>
         <primitive object={GEOS.hdSelectionFrame} attach="geometry" />
         <meshBasicMaterial color={0x3b82f6} side={THREE.DoubleSide} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.12, 0.025, -0.05]} visible={isHovered}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.15, 0.025, -0.05]} visible={isHovered}>
         <primitive object={GEOS.hdHoverFrame} attach="geometry" />
         <meshBasicMaterial color={0x38bdf8} transparent opacity={0.75} side={THREE.DoubleSide} />
       </mesh>
@@ -240,13 +326,13 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
 
       {/* Full-Station Clickable Hitbox */}
       <mesh
-        position={[-1.12, 1.25, -0.05]}
+        position={[-2.15, 1.25, -0.05]}
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <boxGeometry args={[14.0, 2.5, 4.3]} />
+        <boxGeometry args={[16.2, 2.5, 4.3]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>

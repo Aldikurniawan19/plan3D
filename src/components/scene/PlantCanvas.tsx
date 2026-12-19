@@ -11,6 +11,7 @@ import { MachinesGrid } from './MachinesGrid';
 import { OverheadCrane } from './OverheadCrane';
 import { PolyboxCornerRacks } from './PolyboxCornerRacks';
 import { RawMaterialRoom } from './RawMaterialRoom';
+import { WasteBinStations } from './WasteBinStations';
 import { YellowFence140cm } from './YellowFence140cm';
 
 interface ErrorBoundaryState {
@@ -82,6 +83,7 @@ export function PlantCanvas() {
             <RawMaterialRoom />
             <MachinesGrid />
             <PolyboxCornerRacks />
+            <WasteBinStations />
             <HandliftDeliveryOperators />
             <OverheadCrane />
             <SceneReadyNotifier />

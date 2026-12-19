@@ -303,6 +303,8 @@ export function getColdHeadingPrefab(): MachineStaticPrefab {
   pushFloorFrame(redParts, ngX, ngZ, 1.06, 0.86, 0.085);
   // Frame around 59x59 White Box
   pushFloorFrame(yellowParts, -0.15, -1.68, 0.98, 0.98, 0.085);
+  // Frame around aisle-edge AFTER HEADING staging zone (some slots left open so floor label shows clearly)
+  pushFloorFrame(yellowParts, -9.55, 0, 0.84, 1.66, 0.085);
   // Frame around Rear-Right Rack
   pushFloorFrame(yellowParts, 4.95, 1.23, 1.44, 0.94, 0.085);
 

@@ -559,3 +559,144 @@ export function getPolyboxSignTexture(label: string): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+export function getTrashBinLabelTexture(variant: 'b3' | 'recycle'): THREE.CanvasTexture {
+  const key = `trash-bin-label-${variant}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 384;
+  c.height = 384;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 384, 384);
+
+  if (variant === 'b3') {
+    // Subtle circular arrow swoosh behind white B3 sticker (matching factory photo)
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(192, 166, 108, -Math.PI * 0.72, -Math.PI * 0.25);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(192, 166, 108, Math.PI * 0.25, Math.PI * 0.72);
+    ctx.stroke();
+
+    // Crisp white rectangular sticker
+    drawRoundedRect(ctx, 42, 76, 300, 178, 8);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 28px "Inter", sans-serif';
+    ctx.fillText('Bak sampah', 192, 118);
+
+    ctx.font = '800 66px "Inter", sans-serif';
+    ctx.fillText('B3', 192, 174);
+
+    ctx.font = '600 17px "Inter", sans-serif';
+    ctx.fillText('(Bahan Berbahaya dan Beracun)', 192, 224);
+  } else {
+    // Crisp white rectangular RECYCLE sticker
+    drawRoundedRect(ctx, 42, 62, 300, 172, 8);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0F172A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 28px "Inter", sans-serif';
+    ctx.fillText('Bak sampah', 192, 104);
+
+    ctx.font = '800 46px "Inter", sans-serif';
+    ctx.fillText('RECYCLE', 192, 156);
+
+    ctx.font = '600 20px "Inter", sans-serif';
+    ctx.fillText('(Daur ulang)', 192, 200);
+
+    // Classic black tidy-man / bin pictogram below sticker (matching photo)
+    ctx.fillStyle = '#111827';
+    // Bin icon on left
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(116, 266);
+    ctx.lineTo(126, 344);
+    ctx.lineTo(176, 344);
+    ctx.lineTo(186, 266);
+    ctx.closePath();
+    ctx.stroke();
+    for (let lx = 134; lx <= 168; lx += 11) {
+      ctx.beginPath();
+      ctx.moveTo(lx, 272);
+      ctx.lineTo(lx, 340);
+      ctx.stroke();
+    }
+    // Person silhouette on right dropping waste
+    ctx.beginPath();
+    ctx.arc(236, 262, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(222, 280, 26, 40);
+    ctx.beginPath();
+    ctx.moveTo(224, 286);
+    ctx.lineTo(194, 278);
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.fillRect(222, 320, 11, 30);
+    ctx.fillRect(237, 320, 11, 30);
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function getAfterHeadingPadTexture(): THREE.CanvasTexture {
+  const key = 'after-heading-floor-label';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 224;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 512, 224);
+
+  // Subtle floor zone tint inside the yellow perimeter border
+  drawRoundedRect(ctx, 8, 8, 496, 208, 12);
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+  ctx.fill();
+
+  // Subtle 3-slot bay divider lines matching the 3 box footprints
+  ctx.strokeStyle = 'rgba(30, 41, 59, 0.24)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.moveTo(174, 18);
+  ctx.lineTo(174, 206);
+  ctx.moveTo(338, 18);
+  ctx.lineTo(338, 206);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Crisp industrial stencil label "AFTER HEADING" painted on the floor
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '800 50px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AFTER HEADING', 256, 114);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

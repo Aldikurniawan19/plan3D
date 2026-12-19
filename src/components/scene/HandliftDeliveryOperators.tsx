@@ -511,9 +511,9 @@ function createInitialAgents(): DeliveryAgentState[] {
   return HD_MACHINES.map((hd, idx) => {
     const rowNum = idx + 1;
     const zRow = hd.z;
-    const zLane = zRow + 2.7;
+    const zLane = zRow + 2.58;
     const zApproachHD = zRow + 1.56;
-    const zApproachRL = zRow + 1.8;
+    const zApproachRL = zRow + 1.76;
     const st = stagger[idx % stagger.length];
     const targetRlX = st.targetCol === 0 ? RL_COL1_INPUT_X : RL_COL2_INPUT_X;
     const startZ = st.zOffset === 'hd' ? zApproachHD : st.zOffset === 'rl' ? zApproachRL : zLane;

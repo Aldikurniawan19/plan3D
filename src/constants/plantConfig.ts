@@ -48,8 +48,8 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Detail Heading',
     subtitle: 'Unit HD-3, box GOOD/NG & operator',
     group: 'production',
-    pos: [-6.4, 3.2, 4.4],
-    target: [-12.2, 1.0, -1.0],
+    pos: [-6.4, 3.2, 5.4],
+    target: [-12.2, 1.0, 0.0],
   },
   {
     key: 'rlArea',
@@ -58,7 +58,7 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     subtitle: 'Lini mesin Thread Rolling',
     group: 'production',
     pos: [2.4, 6.4, 16.5],
-    target: [11.8, 1.2, -1.5],
+    target: [11.8, 1.2, -0.5],
   },
   {
     key: 'rlDetail',
@@ -66,8 +66,8 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Detail Rolling',
     subtitle: 'Flat-die, cutting oil, flywheel & hopper',
     group: 'production',
-    pos: [5.4, 2.35, 1.85],
-    target: [7.25, 1.44, -0.98],
+    pos: [5.4, 2.35, 2.85],
+    target: [7.25, 1.44, 0.02],
   },
   {
     key: 'handlift',
@@ -145,13 +145,13 @@ export const CAM_PRESETS: Record<
   {} as Record<CamPresetKey, { pos: [number, number, number]; target: [number, number, number] }>
 );
 
-// 1x6 elongated Cold Heading stations (HD-1 .. HD-6) rotated 180 deg so Material/Rolling stand is next to the center aisle
+// 1x6 elongated Cold Heading stations (HD-1 .. HD-6) shifted slightly South to leave clean trash-bin space along cross-road
 const HD_CENTER_X = -13.8;
-const HD_Z_ROWS = [-11.8, -6.4, -1.0, 4.4, 9.8, 15.2] as const;
+const HD_Z_ROWS = [-10.3, -5.15, 0.0, 5.15, 10.3, 15.45] as const;
 
 // 2x6 elongated Thread Rolling stations (RL-11 .. RL-26) on East side of main aisle
 const RL_COLS = [7.2, 16.4] as const;
-const RL_Z_ROWS = [-11.8, -6.4, -1.0, 4.4, 9.8, 15.2] as const;
+const RL_Z_ROWS = [-10.3, -5.15, 0.0, 5.15, 10.3, 15.45] as const;
 
 const STANDBY_SET = new Set(['HD-4', 'RL-14', 'RL-22']);
 const MAINT_SET = new Set(['HD-6', 'RL-25']);
@@ -267,10 +267,10 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Wire rod dari stand material diluruskan, dipotong, dan ditempa dingin membentuk kepala blank baut, lalu dipisahkan ke box GOOD dan box NG.',
     duration: 6.8,
-    startPos: [-4.8, 3.45, 3.7],
-    endPos: [-9.2, 2.85, 3.35],
-    startTarget: [-8.0, 0.95, -0.85],
-    endTarget: [-13.3, 1.15, -0.95],
+    startPos: [-4.8, 3.45, 4.7],
+    endPos: [-9.2, 2.85, 4.35],
+    startTarget: [-8.0, 0.95, 0.15],
+    endTarget: [-13.3, 1.15, 0.05],
   },
   {
     id: 'handlift',
@@ -280,10 +280,10 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Operator pengantar mengangkat box output GOOD dari area pengumpulan Cold Heading menggunakan handlift hidrolik dan membawanya melintasi jalur tengah ke tote input Rolling.',
     duration: 7.6,
-    startPos: [-7.2, 2.75, 5.45],
-    endPos: [4.2, 2.75, 5.1],
-    startTarget: [-3.2, 0.95, 1.55],
-    endTarget: [4.8, 0.95, 1.4],
+    startPos: [-7.2, 2.75, 6.45],
+    endPos: [4.2, 2.75, 6.1],
+    startTarget: [-3.2, 0.95, 2.55],
+    endTarget: [4.8, 0.95, 2.4],
     trackHandlift: true,
   },
   {
@@ -294,10 +294,10 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Operator berdiri di atas platform tangga pengaman di sisi mesin Thread Rolling, lalu menuangkan blank baut dari wadah langsung ke dalam vibratory bowl feeder.',
     duration: 6.6,
-    startPos: [10.6, 2.85, 0.6],
-    endPos: [9.95, 2.55, -3.5],
-    startTarget: [8.65, 1.85, -1.45],
-    endTarget: [8.62, 1.9, -1.1],
+    startPos: [10.6, 2.85, 1.6],
+    endPos: [9.95, 2.55, -2.5],
+    startTarget: [8.65, 1.85, -0.45],
+    endTarget: [8.62, 1.9, -0.1],
   },
   {
     id: 'feed-oil',
@@ -307,10 +307,10 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Vibratory bowl mengorientasikan blank baut meluncur menyusuri guide rail kembar menuju celah die, sementara cutting oil mengalir untuk pelumasan dan pendinginan.',
     duration: 6.5,
-    startPos: [8.45, 2.38, 0.85],
-    endPos: [6.45, 2.06, 0.92],
-    startTarget: [8.15, 1.82, -1.02],
-    endTarget: [7.38, 1.44, -0.96],
+    startPos: [8.45, 2.38, 1.85],
+    endPos: [6.45, 2.06, 1.92],
+    startTarget: [8.15, 1.82, -0.02],
+    endTarget: [7.38, 1.44, 0.04],
     slowMoMachineId: 'RL-13',
   },
   {
@@ -321,10 +321,10 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Moving flat-die bergerak translasi terhadap stationary die, memutar blank baut bertekanan tinggi membentuk profil ulir presisi sekaligus menghaluskan permukaan.',
     duration: 6.8,
-    startPos: [5.95, 1.98, 0.78],
-    endPos: [7.38, 1.94, 0.96],
-    startTarget: [7.08, 1.38, -0.98],
-    endTarget: [7.18, 1.36, -0.96],
+    startPos: [5.95, 1.98, 1.78],
+    endPos: [7.38, 1.94, 1.96],
+    startTarget: [7.08, 1.38, 0.02],
+    endTarget: [7.18, 1.36, 0.04],
     slowMoMachineId: 'RL-13',
   },
   {
@@ -335,9 +335,9 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Baut berulir jadi terlepas dari jepitan die, meluncur keluar melalui discharge chute, dan terkumpul sebagai tumpukan produk akhir siap inspeksi.',
     duration: 6.4,
-    startPos: [4.85, 1.72, 0.88],
-    endPos: [3.15, 2.68, 2.38],
-    startTarget: [4.8, 0.78, -1.0],
-    endTarget: [5.55, 0.95, -1.0],
+    startPos: [4.85, 1.72, 1.88],
+    endPos: [3.15, 2.68, 3.38],
+    startTarget: [4.8, 0.78, 0.0],
+    endTarget: [5.55, 0.95, 0.0],
   },
 ];
