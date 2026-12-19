@@ -84,17 +84,16 @@ export const MATS = {
     metalness: 0.88,
   }),
   wireCoil: new THREE.MeshStandardMaterial({
-    color: 0xb0bcc9,
-    roughness: 0.26,
-    metalness: 0.76,
+    color: 0xc9d4e0,
+    roughness: 0.22,
+    metalness: 0.78,
   }),
-  // Grade 45K (Left zone): deeper high-carbon drawn steel wire rod
+  // Unified bright drawn steel wire rod color (matching Grade 35K material finish across all coils)
   wireCoil45k: new THREE.MeshStandardMaterial({
-    color: 0x8b99ab,
-    roughness: 0.28,
-    metalness: 0.82,
+    color: 0xc9d4e0,
+    roughness: 0.22,
+    metalness: 0.78,
   }),
-  // Grade 35K (Right zone): brighter medium-carbon drawn steel wire rod
   wireCoil35k: new THREE.MeshStandardMaterial({
     color: 0xc9d4e0,
     roughness: 0.22,

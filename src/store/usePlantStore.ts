@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import * as THREE from 'three';
-import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES, PRODUCTION_FLOW_STEPS } from '../constants/plantConfig';
+import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES, PLANT, PRODUCTION_FLOW_STEPS } from '../constants/plantConfig';
 import type {
   CamPresetKey,
   CranePhase,
@@ -261,11 +261,13 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     }));
 
     if (focusCam) {
+      // Flip viewing side to North when machine is near the South wall so camera stays comfortably in front of the wall
+      const zSign = m.z > 11.5 ? -1 : 1;
       if (m.type === 'heading') {
         const cx = m.x + 2.15;
-        simRuntime.cameraControlBridge.moveTo?.([cx + 7.5, 6.4, m.z + 9.2], [cx, 0.9, m.z]);
+        simRuntime.cameraControlBridge.moveTo?.([cx + 7.5, 6.4, m.z + 8.6 * zSign], [cx, 0.9, m.z]);
       } else {
-        simRuntime.cameraControlBridge.moveTo?.([m.x - 5.2, 4.4, m.z + 6.4], [m.x, 1.0, m.z]);
+        simRuntime.cameraControlBridge.moveTo?.([m.x - 5.2, 4.4, m.z + 6.0 * zSign], [m.x, 1.0, m.z]);
       }
     }
   },
@@ -529,17 +531,18 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     const m = simRuntime.machines.get(id);
     if (!m) return;
     set({ followCrane: false, tourActive: false });
+    const zSign = m.z > 11.5 ? -1 : 1;
     if (m.type === 'heading') {
       const cx = m.x + 2.15;
       const dx = close ? 6.8 : 7.8;
       const dy = close ? 5.6 : 6.4;
-      const dz = close ? 8.2 : 9.4;
+      const dz = (close ? 7.8 : 8.8) * zSign;
       simRuntime.cameraControlBridge.moveTo?.([cx + dx, dy, m.z + dz], [cx, 0.9, m.z]);
       return;
     }
     const distX = close ? 4.8 : 5.4;
     const distY = close ? 3.8 : 4.4;
-    const distZ = close ? 5.6 : 6.4;
+    const distZ = (close ? 5.4 : 6.0) * zSign;
     simRuntime.cameraControlBridge.moveTo?.(
       [m.x - distX, distY, m.z + distZ],
       [m.x, 1.0, m.z]
@@ -588,8 +591,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       };
     });
 
-    const zPct = Math.max(2, Math.min(95, ((simRuntime.crane.z - -30) / (22 - -30)) * 92 + 3));
-    const xPct = Math.max(4, Math.min(96, ((simRuntime.crane.x - -22) / (22 - -22)) * 90 + 5));
+    const zPct = Math.max(2, Math.min(95, ((simRuntime.crane.z - PLANT.minZ) / (PLANT.maxZ - PLANT.minZ)) * 92 + 3));
+    const xPct = Math.max(4, Math.min(96, ((simRuntime.crane.x - PLANT.minX) / (PLANT.maxX - PLANT.minX)) * 90 + 5));
 
     const rollingStageMap: Record<string, number> = {};
     simRuntime.rollingCyclePhase.forEach((p, id) => {

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { usePlantStore } from '../../store/usePlantStore';
 
 const NIGHT_BG = '#0E172A';
-const AISLE_LIGHT_Z = [-22, -4, 11] as const;
+const AISLE_LIGHT_Z = [-40, -22, -4, 11] as const;
 
 export function LightingAndEffects() {
   const ambientRef = useRef<THREE.AmbientLight>(null);
@@ -41,7 +41,7 @@ export function LightingAndEffects() {
   return (
     <>
       <color attach="background" args={[NIGHT_BG]} />
-      <fog attach="fog" args={[NIGHT_BG, 72, 185]} />
+      <fog attach="fog" args={[NIGHT_BG, 92, 225]} />
 
       {/* Night-shift studio & skylight IBL for silky specular wrap on rounded bevels */}
       <Environment resolution={256} frames={1}>
@@ -102,11 +102,11 @@ export function LightingAndEffects() {
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={5}
-        shadow-camera-far={110}
-        shadow-camera-left={-38}
-        shadow-camera-right={38}
-        shadow-camera-top={38}
-        shadow-camera-bottom={-38}
+        shadow-camera-far={135}
+        shadow-camera-left={-52}
+        shadow-camera-right={52}
+        shadow-camera-top={52}
+        shadow-camera-bottom={-52}
         shadow-bias={-0.0004}
         shadow-radius={3}
       />

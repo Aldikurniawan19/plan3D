@@ -3,14 +3,14 @@ import type { CamPresetKey, MachineConfig, MachineStatus } from '../types/plant'
 export const PLANT = {
   minX: -22,
   maxX: 22,
-  minZ: -30, // North wall (Raw Material Room rear)
+  minZ: -50, // North wall (Expanded Raw Material Room fitting 5x10 wire rod coils per grade)
   maxZ: 22, // South wall (Production front)
   fenceZ: -16.5, // Yellow 140cm fence separating Raw Material & Production
   wallH: 9.2,
   curbH: 0.28,
   craneY: 7.45,
   zoomMinDist: 1.8,
-  zoomMaxDist: 78.0,
+  zoomMaxDist: 115.0,
 } as const;
 
 export interface CamPresetInfo {
@@ -91,28 +91,28 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     key: 'raw',
     label: 'Ruang Bahan Baku',
     shortLabel: 'Ruang Bahan',
-    subtitle: 'Penyimpanan Wire Rod 45K & 35K',
+    subtitle: 'Penyimpanan Wire Rod 45K & 35K (5×10)',
     group: 'material',
-    pos: [0.0, 8.8, -11.5],
-    target: [0.0, 1.2, -23.5],
+    pos: [0.0, 12.5, -14.5],
+    target: [0.0, 1.2, -34.0],
   },
   {
     key: 'raw45k',
     label: 'Wire Rod Grade 45K',
     shortLabel: 'Grade 45K',
-    subtitle: 'Gulungan wire rod 45K & timbangan',
+    subtitle: 'Gulungan wire rod 45K (5×10) & timbangan',
     group: 'material',
-    pos: [-6.8, 3.8, -17.6],
-    target: [-13.2, 1.15, -24.5],
+    pos: [-4.8, 5.4, -18.5],
+    target: [-13.5, 1.15, -32.0],
   },
   {
     key: 'raw35k',
     label: 'Wire Rod Grade 35K',
     shortLabel: 'Grade 35K',
-    subtitle: 'Gulungan wire rod 35K & meja QC',
+    subtitle: 'Gulungan wire rod 35K (5×10) & meja QC',
     group: 'material',
-    pos: [6.8, 3.8, -17.6],
-    target: [13.2, 1.15, -24.5],
+    pos: [4.8, 5.4, -18.5],
+    target: [13.5, 1.15, -32.0],
   },
   {
     key: 'iso',
@@ -120,8 +120,8 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Isometrik',
     subtitle: 'Sudut 3D menyeluruh gedung Plan 2',
     group: 'overview',
-    pos: [-34.0, 28.0, 29.0],
-    target: [0.0, 1.0, -3.5],
+    pos: [-44.0, 34.0, 28.0],
+    target: [0.0, 1.0, -12.0],
   },
   {
     key: 'top90',
@@ -129,8 +129,8 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Tampak Atas',
     subtitle: 'Tampilan denah penuh dari atas',
     group: 'overview',
-    pos: [0.0, 56.0, -3.95],
-    target: [0.0, 0.0, -4.0],
+    pos: [0.0, 74.0, -13.95],
+    target: [0.0, 0.0, -14.0],
   },
 ];
 

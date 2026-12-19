@@ -106,7 +106,7 @@ export function getConcreteFloorTexture(): THREE.CanvasTexture {
   ctx.lineTo(512, 256);
   ctx.stroke();
 
-  const tex = finalizeTexture(c, 7, 3, true);
+  const tex = finalizeTexture(c, 7, 6, true);
   textureCache.set(key, tex);
   return tex;
 }

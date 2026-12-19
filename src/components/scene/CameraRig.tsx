@@ -18,6 +18,67 @@ const _cinPosB = new THREE.Vector3();
 const _cinTgtA = new THREE.Vector3();
 const _cinTgtB = new THREE.Vector3();
 
+// Safe interior wall clearance margins so preview cameras never sit behind any of the 4 permanent walls
+const WALL_PAD = 1.15;
+const INNER_MIN_X = PLANT.minX + WALL_PAD; // -20.85
+const INNER_MAX_X = PLANT.maxX - WALL_PAD; // +20.85
+const INNER_MIN_Z = PLANT.minZ + WALL_PAD; // -28.85
+const INNER_MAX_Z = PLANT.maxZ - WALL_PAD; // +20.85
+const WALL_CLEAR_Y = PLANT.wallH + 0.65;   // 9.05 m (clears 8.4m wall top cleanly)
+
+/**
+ * If the camera is behind any of the 4 permanent walls while viewing a target inside the building
+ * and the line of sight intersects a wall below wall height, pulls `pos` automatically to the clean
+ * unobstructed spot right IN FRONT of that wall. High overhead angles (Isometrik / Top) pass untouched.
+ */
+function resolveCameraWallOcclusion(pos: THREE.Vector3, target: THREE.Vector3): boolean {
+  // Only guard when target is inside (or near) the building footprint
+  if (
+    target.x < PLANT.minX - 1 ||
+    target.x > PLANT.maxX + 1 ||
+    target.z < PLANT.minZ - 1 ||
+    target.z > PLANT.maxZ + 1
+  ) {
+    return false;
+  }
+
+  const tx = THREE.MathUtils.clamp(target.x, INNER_MIN_X + 0.2, INNER_MAX_X - 0.2);
+  const tz = THREE.MathUtils.clamp(target.z, INNER_MIN_Z + 0.2, INNER_MAX_Z - 0.2);
+  const dx = pos.x - tx;
+  const dy = pos.y - target.y;
+  const dz = pos.z - tz;
+
+  let tHit = 1.0;
+
+  if (pos.x < INNER_MIN_X && dx < -1e-4) {
+    tHit = Math.min(tHit, (INNER_MIN_X - tx) / dx);
+  } else if (pos.x > INNER_MAX_X && dx > 1e-4) {
+    tHit = Math.min(tHit, (INNER_MAX_X - tx) / dx);
+  }
+
+  if (pos.z < INNER_MIN_Z && dz < -1e-4) {
+    tHit = Math.min(tHit, (INNER_MIN_Z - tz) / dz);
+  } else if (pos.z > INNER_MAX_Z && dz > 1e-4) {
+    tHit = Math.min(tHit, (INNER_MAX_Z - tz) / dz);
+  }
+
+  if (tHit >= 1.0) return false;
+
+  // Check if the ray crosses the wall plane BELOW the top of the wall
+  const yAtWall = target.y + dy * tHit;
+  if (yAtWall >= WALL_CLEAR_Y) {
+    // High overhead view looking cleanly OVER the wall into the open roof — allow freely
+    return false;
+  }
+
+  // Pull camera automatically to the unobstructed spot in front of the wall while keeping comfortable height
+  const safeT = Math.max(0.08, tHit);
+  pos.x = THREE.MathUtils.clamp(tx + dx * safeT, INNER_MIN_X, INNER_MAX_X);
+  pos.z = THREE.MathUtils.clamp(tz + dz * safeT, INNER_MIN_Z, INNER_MAX_Z);
+  pos.y = Math.max(1.25, target.y + dy * safeT);
+  return true;
+}
+
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -148,6 +209,7 @@ export function CameraRig() {
       if (_tmpOffset.lengthSq() < 0.0001) _tmpOffset.set(0, 1, 0.01);
       _tmpOffset.setLength(clamped);
       camera.position.copy(ctrl.target).add(_tmpOffset);
+      resolveCameraWallOcclusion(camera.position, ctrl.target);
       ctrl.update();
       syncZoomFromCamera();
     };
@@ -176,6 +238,7 @@ export function CameraRig() {
       lerp.endPos.set(pos[0], pos[1], pos[2]);
       lerp.startTarget.copy(ctrl.target);
       lerp.endTarget.set(target[0], target[1], target[2]);
+      resolveCameraWallOcclusion(lerp.endPos, lerp.endTarget);
       lerp.progress = 0;
       lerp.duration = duration;
     };
@@ -246,8 +309,8 @@ export function CameraRig() {
       if (fwdIn !== 0) _tmpMove.addScaledVector(_tmpForward, fwdIn * moveSpeed);
       if (strafeIn !== 0) _tmpMove.addScaledVector(_tmpRight, strafeIn * moveSpeed);
 
-      const nextTargetX = THREE.MathUtils.clamp(ctrl.target.x + _tmpMove.x, PLANT.minX - 3, PLANT.maxX + 3);
-      const nextTargetZ = THREE.MathUtils.clamp(ctrl.target.z + _tmpMove.z, PLANT.minZ - 3, PLANT.maxZ + 3);
+      const nextTargetX = THREE.MathUtils.clamp(ctrl.target.x + _tmpMove.x, INNER_MIN_X + 0.4, INNER_MAX_X - 0.4);
+      const nextTargetZ = THREE.MathUtils.clamp(ctrl.target.z + _tmpMove.z, INNER_MIN_Z + 0.4, INNER_MAX_Z - 0.4);
       const dx = nextTargetX - ctrl.target.x;
       const dz = nextTargetZ - ctrl.target.z;
 
@@ -261,6 +324,7 @@ export function CameraRig() {
         camera.position.y = THREE.MathUtils.clamp(camera.position.y + dy, 1.15, 60);
       }
 
+      resolveCameraWallOcclusion(camera.position, ctrl.target);
       ctrl.update();
       syncZoomFromCamera();
     }
@@ -355,28 +419,36 @@ export function CameraRig() {
       }
     }
 
-    // Follow Crane Mode
+    // Follow Crane Mode (automatically stays in front of permanent walls)
     if (store.followCrane && !lerp.active) {
       const c = simRuntime.crane;
       _tmpHookWorld.set(c.x, Math.max(1.5, c.hookY - 0.6), c.z);
       _tmpDesiredPos.set(c.x + 11.5, 9.2, c.z + 12.5);
+      resolveCameraWallOcclusion(_tmpDesiredPos, _tmpHookWorld);
       ctrl.target.lerp(_tmpHookWorld, Math.min(1, dt * 4));
       camera.position.lerp(_tmpDesiredPos, Math.min(1, dt * 2.5));
       ctrl.update();
       syncZoomFromCamera();
     }
 
-    // Automated Plant Tour
+    // Automated Plant Tour (high enough to clear all 4 permanent walls smoothly)
     if (store.tourActive && !lerp.active) {
       tourAngleRef.current += dt * 0.22;
       const ang = tourAngleRef.current;
       const radius = 34;
       camera.position.set(
         Math.cos(ang) * radius,
-        16.5 + Math.sin(ang * 2) * 3.5,
+        20.5 + Math.sin(ang * 2) * 3.0,
         -4 + Math.sin(ang) * radius
       );
       ctrl.target.set(0, 1.5, -4);
+      ctrl.update();
+      syncZoomFromCamera();
+    }
+
+    // Universal real-time guard: if any preview or manual orbit puts camera behind a wall at wall height,
+    // immediately keep it cleanly in front of the wall so walls never block the preview.
+    if (resolveCameraWallOcclusion(camera.position, ctrl.target)) {
       ctrl.update();
       syncZoomFromCamera();
     }

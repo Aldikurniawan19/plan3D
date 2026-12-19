@@ -5,6 +5,7 @@ import { CAM_PRESETS } from '../../constants/plantConfig';
 import { usePlantStore } from '../../store/usePlantStore';
 import { BuildingShell } from './BuildingShell';
 import { CameraRig } from './CameraRig';
+import { FireExtinguisherStations } from './FireExtinguisherStations';
 import { HandliftDeliveryOperators } from './HandliftDeliveryOperators';
 import { LightingAndEffects } from './LightingAndEffects';
 import { MachinesGrid } from './MachinesGrid';
@@ -84,6 +85,7 @@ export function PlantCanvas() {
             <MachinesGrid />
             <PolyboxCornerRacks />
             <WasteBinStations />
+            <FireExtinguisherStations />
             <HandliftDeliveryOperators />
             <OverheadCrane />
             <SceneReadyNotifier />

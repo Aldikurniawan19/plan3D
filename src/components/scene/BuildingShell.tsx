@@ -25,11 +25,13 @@ const CROSS_SOUTH_Z = CROSS_Z + CROSS_W / 2; // -14.10
 const SIDE_EDGE_X = PLANT.maxX - 0.2; // 21.80
 const LINE_THICK = 0.18;
 
+// Anchored to production columns (13.0, 4.6, -3.8, -12.2) and extending cleanly North across expanded Raw Material Room
 const TRUSS_Z_POSITIONS = (() => {
   const arr: number[] = [];
-  for (let z = PLANT.minZ + 1; z <= PLANT.maxZ - 1; z += 8.4) {
+  for (let z = 13.0; z >= PLANT.minZ + 1.5; z -= 8.4) {
     arr.push(Number(z.toFixed(2)));
   }
+  arr.reverse();
   return arr;
 })();
 
