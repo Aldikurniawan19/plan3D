@@ -107,6 +107,7 @@ interface PlantUIState {
   processViewId: string | null;
   processSubFocus: 'die' | 'hopper' | 'chute';
   processSlowMo: boolean;
+  shadowBoardId: 'heading' | 'rolling' | null;
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
@@ -146,6 +147,8 @@ interface PlantUIState {
   setHoveredProcessId: (id: string | null) => void;
   openRollingProcess: (id: string, subFocus?: 'die' | 'hopper' | 'chute') => void;
   closeRollingProcess: () => void;
+  openShadowBoard: (id: 'heading' | 'rolling') => void;
+  closeShadowBoard: () => void;
   toggleProcessSlowMo: () => void;
   toggleMachineOil: (id: string) => void;
   cycleWallMode: () => void;
@@ -207,6 +210,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   processViewId: null,
   processSubFocus: 'die',
   processSlowMo: false,
+  shadowBoardId: null,
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
@@ -256,6 +260,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     set((s) => ({
       selectedId: id,
       processViewId: m.type === 'rolling' && s.processViewId === id ? id : null,
+      shadowBoardId: null,
       panels: { ...s.panels, rightHidden: false },
       ...(focusCam ? { followCrane: false, tourActive: false } : {}),
     }));
@@ -319,6 +324,30 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   },
 
   closeRollingProcess: () => set({ processViewId: null, processSlowMo: false }),
+
+  openShadowBoard: (id) => {
+    const boardX = id === 'heading' ? -12.0 : 12.0;
+    const boardY = 2.05;
+    const boardZ = PLANT.maxZ - 0.16;
+    // Slight horizontal offset keeps the entire 3.61m board clear on the left while the explanation modal sits on the right
+    const viewX = boardX + 0.85;
+    set({
+      shadowBoardId: id,
+      selectedId: null,
+      processViewId: null,
+      followCrane: false,
+      tourActive: false,
+      cinematicActive: false,
+      cinematicPaused: false,
+    });
+    simRuntime.cameraControlBridge.moveTo?.(
+      [viewX, boardY + 0.04, boardZ - 4.1],
+      [viewX, boardY, boardZ],
+      0.85
+    );
+  },
+
+  closeShadowBoard: () => set({ shadowBoardId: null }),
 
   toggleProcessSlowMo: () => set((s) => ({ processSlowMo: !s.processSlowMo })),
 
@@ -426,6 +455,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       followCrane: false,
       tourActive: false,
       cinematicActive: false,
+      shadowBoardId: null,
       activeCamPreset: preset,
     });
     simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target);
@@ -485,6 +515,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       isPaused: false,
       selectedId: null,
       processViewId: null,
+      shadowBoardId: null,
       activeCamPreset: 'cinematic',
     });
     get().syncHudSnapshot();

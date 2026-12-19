@@ -1,5 +1,7 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
+import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import { usePlantStore } from '../../store/usePlantStore';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
 import { getShadowBoardTexture } from '../../three/textures';
@@ -18,6 +20,7 @@ const pxH = (h: number) => (h / 540) * BOARD_H;
 interface ShadowBoardGeos {
   backingWhite: THREE.BufferGeometry;
   facePlane: THREE.BufferGeometry;
+  highlightFrame: THREE.BufferGeometry;
   toolsChrome: THREE.BufferGeometry;
   toolsDark: THREE.BufferGeometry;
   toolsRed: THREE.BufferGeometry;
@@ -204,13 +207,23 @@ function getShadowBoardGeos(): ShadowBoardGeos {
     rot: [0, 0, 0.07],
   });
 
-  // 4. Clean White Board Backing + Front Graphic Face Plane
+  // 4. Clean White Board Backing + Front Graphic Face Plane + Hover/Active Frame
   const backingBox = getRoundedBox(BOARD_W, BOARD_H, BOARD_DEPTH, 0.014 * S, 2);
   const rawFacePlane = new THREE.PlaneGeometry(BOARD_W - 0.02, BOARD_H - 0.02);
+  const fThick = 0.055;
+  const fBarH = getRoundedBox(BOARD_W + fThick * 2, fThick, 0.022, 0.008, 1);
+  const fBarV = getRoundedBox(fThick, BOARD_H, 0.022, 0.008, 1);
+  const highlightFrame = mergeTransformedGeometries([
+    { geo: fBarH, pos: [0, BOARD_H / 2 + fThick / 2, faceZ + 0.004] },
+    { geo: fBarH, pos: [0, -(BOARD_H / 2 + fThick / 2), faceZ + 0.004] },
+    { geo: fBarV, pos: [-(BOARD_W / 2 + fThick / 2), 0, faceZ + 0.004] },
+    { geo: fBarV, pos: [BOARD_W / 2 + fThick / 2, 0, faceZ + 0.004] },
+  ]);
 
   cachedBoardGeos = {
     backingWhite: mergeTransformedGeometries([{ geo: backingBox }]),
     facePlane: mergeTransformedGeometries([{ geo: rawFacePlane, pos: [0, 0, faceZ + 0.0025] }]),
+    highlightFrame,
     toolsChrome: mergeTransformedGeometries(chromeParts),
     toolsDark: mergeTransformedGeometries(darkParts),
     toolsRed: mergeTransformedGeometries(redParts),
@@ -230,21 +243,49 @@ function getShadowBoardGeos(): ShadowBoardGeos {
 }
 
 interface SingleShadowBoardProps {
+  id: 'heading' | 'rolling';
   position: [number, number, number];
   rotationY?: number;
   title: string;
 }
 
 export const ShadowBoardUnit = memo(function ShadowBoardUnit({
+  id,
   position,
   rotationY = Math.PI,
   title,
 }: SingleShadowBoardProps) {
+  const [hovered, setHovered] = useState(false);
+  const isActive = usePlantStore((s) => s.shadowBoardId === id);
+  const openShadowBoard = usePlantStore((s) => s.openShadowBoard);
+
   const geos = useMemo(() => getShadowBoardGeos(), []);
   const faceTex = useMemo(() => getShadowBoardTexture(title), [title]);
 
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    openShadowBoard(id);
+  };
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setHovered(true);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const handlePointerOut = () => {
+    setHovered(false);
+    document.body.style.cursor = 'auto';
+  };
+
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group
+      position={position}
+      rotation={[0, rotationY, 0]}
+      onClick={handleClick}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
+    >
       {/* Solid white board chassis mounted cleanly against wall */}
       <mesh geometry={geos.backingWhite} material={MATS.panelWhite} castShadow receiveShadow />
 
@@ -253,12 +294,25 @@ export const ShadowBoardUnit = memo(function ShadowBoardUnit({
         <meshStandardMaterial map={faceTex} roughness={0.34} metalness={0.04} />
       </mesh>
 
+      {/* Subtle hover / active outline border */}
+      {(hovered || isActive) && (
+        <mesh geometry={geos.highlightFrame}>
+          <meshBasicMaterial color={isActive ? 0xf59e0b : 0x38bdf8} transparent opacity={0.95} />
+        </mesh>
+      )}
+
       {/* 3D Sculpted Tools hanging directly over their painted silhouettes */}
       <mesh geometry={geos.toolsChrome} material={MATS.chromeMetal} castShadow />
       <mesh geometry={geos.toolsDark} material={MATS.darkSteel} castShadow />
       <mesh geometry={geos.toolsRed} material={MATS.accentRed} castShadow />
       <mesh geometry={geos.toolsYellow} material={MATS.safetyYellow} castShadow />
       <mesh geometry={geos.toolsWood} material={MATS.woodPallet} castShadow />
+
+      {/* Generous invisible hitbox so clicking any part of the board or tools opens smoothly */}
+      <mesh position={[0, 0, BOARD_DEPTH * 0.5 + 0.04]}>
+        <boxGeometry args={[BOARD_W + 0.14, BOARD_H + 0.14, 0.14]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
     </group>
   );
 });

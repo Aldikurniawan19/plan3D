@@ -472,13 +472,15 @@ export const BuildingShell = memo(function BuildingShell() {
         </mesh>
         <mesh position={[0, 4.58 + PLANT.curbH, PLANT.maxZ - 0.18]} geometry={merged.doorHeader} material={hazardMat} />
 
-        {/* Two large 5S Shadow Boards (3.61m x 1.90m) mounted on back South wall behind each line's floor label */}
+        {/* Two large clickable 5S Shadow Boards (3.61m x 1.90m) mounted on back South wall behind each line's floor label */}
         <ShadowBoardUnit
+          id="heading"
           position={[-12.0, 2.05, PLANT.maxZ - 0.16]}
           rotationY={Math.PI}
           title="5S SHADOW BOARD — LINE COLD HEADING"
         />
         <ShadowBoardUnit
+          id="rolling"
           position={[12.0, 2.05, PLANT.maxZ - 0.16]}
           rotationY={Math.PI}
           title="5S SHADOW BOARD — LINE THREAD ROLLING"

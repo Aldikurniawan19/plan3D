@@ -5,6 +5,7 @@ import { EdgeRestoreTabs } from './components/hud/EdgeRestoreTabs';
 import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
 import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
+import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
 import { PlantCanvas } from './components/scene/PlantCanvas';
@@ -56,6 +57,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         const st = usePlantStore.getState();
         if (st.cinematicActive) st.stopCinematicFlow();
+        else if (st.shadowBoardId) st.closeShadowBoard();
         else st.selectMachine(null);
       }
     };
@@ -72,6 +74,7 @@ export function App() {
       <TopBar />
       <LeftMapPanel />
       <RightInspectorDrawer />
+      <ShadowBoardModal />
       <BottomDock />
       <CinematicFlowOverlay />
       <SplashCurtain />
