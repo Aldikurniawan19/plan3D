@@ -890,3 +890,131 @@ export function getShadowBoardTexture(lineTitle: string): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Photorealistic wrapped Grade 35K wire rod coil texture mapped to LatheGeometry
+ * where v = 0/1 is the inner bore bottom and v = 0.5 is dead-center along the outer equator.
+ * Features white crepe stretch-wrap pleats, warm kraft-brown equatorial packing tape belt,
+ * and crisp industrial white+red "35K" shipping tag stickers right on the outer tape band.
+ */
+export function getWrappedCoil35kTexture(): THREE.CanvasTexture {
+  const key = 'wrapped-coil-35k-kraft';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 512;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // 1. Off-white crepe paper / woven stretch-wrap base
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+  baseGrad.addColorStop(0.0, '#c8c7c1');
+  baseGrad.addColorStop(0.18, '#e8e7e2');
+  baseGrad.addColorStop(0.36, '#f4f3ef');
+  baseGrad.addColorStop(0.5, '#f0efea');
+  baseGrad.addColorStop(0.64, '#f3f2ee');
+  baseGrad.addColorStop(0.82, '#e4e3de');
+  baseGrad.addColorStop(1.0, '#c4c3bd');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Tight radial wrapping pleats & overlapping paper seams around the circumference
+  for (let i = 0; i < 160; i++) {
+    const x = (i / 160) * W;
+    const hVal = Math.sin(i * 19.37 + 3.1) * 43758.5453;
+    const f = hVal - Math.floor(hVal);
+    const tilt = (f - 0.5) * 16;
+    ctx.strokeStyle =
+      i % 3 === 0 ? 'rgba(130, 128, 120, 0.22)' : 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = i % 5 === 0 ? 2.4 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + tilt, H);
+    ctx.stroke();
+  }
+
+  // Subtle horizontal stretch-film overlap bands on upper & lower shoulders
+  ctx.strokeStyle = 'rgba(148, 146, 138, 0.18)';
+  ctx.lineWidth = 2;
+  for (const hy of [0.22 * H, 0.3 * H, 0.7 * H, 0.78 * H]) {
+    ctx.beginPath();
+    ctx.moveTo(0, hy);
+    ctx.lineTo(W, hy);
+    ctx.stroke();
+  }
+
+  // 3. Warm kraft-brown packing tape belt hugging the outer equator (v = 0.40 .. 0.60)
+  const tapeTop = Math.round(H * 0.40);
+  const tapeH = Math.round(H * 0.20);
+  const tapeGrad = ctx.createLinearGradient(0, tapeTop, 0, tapeTop + tapeH);
+  tapeGrad.addColorStop(0.0, '#b58359');
+  tapeGrad.addColorStop(0.15, '#c9986d');
+  tapeGrad.addColorStop(0.5, '#cf9f74');
+  tapeGrad.addColorStop(0.85, '#c49166');
+  tapeGrad.addColorStop(1.0, '#aa7951');
+  ctx.fillStyle = tapeGrad;
+  ctx.fillRect(0, tapeTop, W, tapeH);
+
+  ctx.fillStyle = 'rgba(71, 46, 26, 0.24)';
+  ctx.fillRect(0, tapeTop - 2, W, 3);
+  ctx.fillRect(0, tapeTop + tapeH - 1, W, 3);
+
+  for (let t = 0; t < 24; t++) {
+    const tx = (t / 24) * W;
+    ctx.strokeStyle = t % 6 === 0 ? 'rgba(92, 60, 34, 0.22)' : 'rgba(255, 238, 214, 0.12)';
+    ctx.lineWidth = t % 6 === 0 ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(tx, tapeTop);
+    ctx.lineTo(tx, tapeTop + tapeH);
+    ctx.stroke();
+  }
+
+  // 4. Crisp white & red industrial shipping label stickers ("35K") on the outer equatorial tape band
+  for (const lx of [W * 0.24, W * 0.74]) {
+    const lw = 86;
+    const lh = tapeH + 8;
+    const ly = tapeTop - 4;
+
+    ctx.fillStyle = 'rgba(30, 24, 18, 0.22)';
+    ctx.fillRect(lx - lw / 2 + 2, ly + 2, lw, lh);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx - lw / 2, ly, lw * 0.62, lh);
+
+    // Mini QR square & fine spec lines on white ticket
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(lx - lw / 2 + 7, ly + 10, 14, 14);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx - lw / 2 + 10, ly + 13, 8, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(lx - lw / 2 + 11, ly + 14, 6, 6);
+
+    ctx.fillStyle = '#475569';
+    for (let r = 0; r < 6; r++) {
+      ctx.fillRect(lx - lw / 2 + 7, ly + 32 + r * 11, r % 2 === 0 ? 38 : 28, 3);
+    }
+
+    // Crimson-red grade stripe ("35K")
+    ctx.fillStyle = '#C81E2B';
+    ctx.fillRect(lx - lw / 2 + lw * 0.62, ly, lw * 0.38, lh);
+
+    ctx.save();
+    ctx.translate(lx + lw * 0.31, ly + lh * 0.5);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 22px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('35K', 0, 0);
+    ctx.restore();
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  textureCache.set(key, tex);
+  return tex;
+}

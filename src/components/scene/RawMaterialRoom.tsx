@@ -10,15 +10,63 @@ const COLS_45K = [-18.8, -16.15, -13.5, -10.85, -8.2] as const;
 const COLS_35K = [8.2, 10.85, 13.5, 16.15, 18.8] as const;
 const RAW_ROWS_Z = Array.from({ length: 10 }, (_, r) => Number((-22.2 - r * 2.65).toFixed(2)));
 
-const GRADE_45K_PALLETS: [number, number][] = RAW_ROWS_Z.flatMap((z) =>
+const GRADE_45K_SPOTS: [number, number][] = RAW_ROWS_Z.flatMap((z) =>
   COLS_45K.map((x): [number, number] => [x, z])
 );
 
-const GRADE_35K_PALLETS: [number, number][] = RAW_ROWS_Z.flatMap((z) =>
+const GRADE_35K_SPOTS: [number, number][] = RAW_ROWS_Z.flatMap((z) =>
   COLS_35K.map((x): [number, number] => [x, z])
 );
 
-const ALL_PALLETS: [number, number][] = [...GRADE_45K_PALLETS, ...GRADE_35K_PALLETS];
+const ALL_CARRIERS: [number, number][] = [...GRADE_45K_SPOTS, ...GRADE_35K_SPOTS];
+
+// Realistic hand-curated stock counts (row 0 = front aisle side -> row 9 = rear wall)
+// Shows full stacks alongside partially depleted, low (1-2), and a few empty carriers
+const STOCK_COUNTS_45K: number[] = [
+  // row 0 (front corridor view — clear contrast between full, low, and half-used)
+  4, 2, 5, 1, 3,
+  // row 1
+  3, 5, 0, 4, 2,
+  // row 2
+  5, 3, 2, 5, 1,
+  // row 3
+  2, 4, 3, 2, 4,
+  // row 4
+  4, 1, 5, 3, 5,
+  // row 5
+  1, 5, 4, 0, 3,
+  // row 6
+  5, 2, 3, 4, 2,
+  // row 7
+  3, 4, 1, 5, 4,
+  // row 8
+  2, 5, 4, 3, 1,
+  // row 9 (rear wall)
+  5, 3, 5, 2, 4,
+];
+
+const STOCK_COUNTS_35K: number[] = [
+  // row 0 (front corridor — hero full 7-coil wrapped stack beside 5, 2, 4, 1 like reference photo)
+  7, 5, 2, 6, 3,
+  // row 1
+  4, 2, 7, 1, 5,
+  // row 2
+  6, 0, 5, 3, 7,
+  // row 3
+  2, 6, 4, 7, 4,
+  // row 4
+  5, 3, 6, 2, 6,
+  // row 5
+  7, 4, 1, 5, 3,
+  // row 6
+  3, 7, 5, 0, 6,
+  // row 7
+  6, 2, 7, 4, 5,
+  // row 8
+  4, 6, 3, 7, 2,
+  // row 9 (rear wall)
+  7, 5, 6, 4, 7,
+];
 
 interface CoilInstanceSpec {
   pos: [number, number, number];
@@ -26,30 +74,71 @@ interface CoilInstanceSpec {
   scale: [number, number, number];
 }
 
-function buildZoneCoilInstances(
-  pallets: [number, number][],
-  seedOffset: number
-): CoilInstanceSpec[] {
-  const list: CoilInstanceSpec[] = [];
+function detHash(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
 
-  // 3 stacked multi-strand wire rod coil bundles per wooden pallet (5 x 10 x 3 = 150 bundles per grade)
-  pallets.forEach(([x, z], pIdx) => {
-    const tierYs = [0.39, 0.87, 1.35];
-    tierYs.forEach((y, tier) => {
-      const hash = pIdx * 7 + tier * 3 + seedOffset;
-      const dx = ((hash % 5) - 2) * 0.016;
-      const dz = (((hash * 3) % 5) - 2) * 0.016;
-      const rotY = (hash * 0.55) % (Math.PI * 2);
-      const tiltX = tier === 2 ? (((hash % 3) - 1) * 0.022) : 0;
-      const tiltZ = tier === 2 ? ((((hash + 1) % 3) - 1) * 0.022) : 0;
+/**
+ * Unwrapped multi-strand steel wire rod bundles (Grade 45K, left zone) stacked inside carriers.
+ * Max 5 bundles per carrier; bottom rests on carrier spoke top at y = 0.088 m.
+ */
+function buildRaw45kCoilInstances(spots: [number, number][], counts: number[]): CoilInstanceSpec[] {
+  const list: CoilInstanceSpec[] = [];
+  spots.forEach(([x, z], sIdx) => {
+    const count = counts[sIdx] ?? 3;
+    for (let tier = 0; tier < count; tier++) {
+      const h1 = detHash(sIdx * 13 + tier * 7 + 1);
+      const h2 = detHash(sIdx * 13 + tier * 7 + 2);
+      const h3 = detHash(sIdx * 13 + tier * 7 + 3);
+      const dx = (h1 - 0.5) * 0.036;
+      const dz = (h2 - 0.5) * 0.036;
+      const rotY = h3 * Math.PI * 2;
+      const tiltX = tier > 0 ? (h1 - 0.5) * 0.024 : 0;
+      const tiltZ = tier > 0 ? (h2 - 0.5) * 0.024 : 0;
+      const y = 0.283 + tier * 0.388;
       list.push({
         pos: [x + dx, y, z + dz],
         rot: [tiltX, rotY, tiltZ],
         scale: [1, 1, 1],
       });
-    });
+    }
   });
+  return list;
+}
 
+/**
+ * Wrapped white-crepe + kraft-brown-tape Grade 35K wire rod coils (right zone) stacked inside carriers.
+ * Max 7 plump wrapped coils per carrier matching the factory photo; top coil on full stacks is slightly slimmer.
+ */
+function buildWrapped35kCoilInstances(spots: [number, number][], counts: number[]): CoilInstanceSpec[] {
+  const list: CoilInstanceSpec[] = [];
+  spots.forEach(([x, z], sIdx) => {
+    const count = counts[sIdx] ?? 4;
+    let curTopY = 0.088; // rests flush atop carrier base ring spokes
+    for (let tier = 0; tier < count; tier++) {
+      const h1 = detHash(sIdx * 17 + tier * 11 + 51);
+      const h2 = detHash(sIdx * 17 + tier * 11 + 52);
+      const h3 = detHash(sIdx * 17 + tier * 11 + 53);
+      const isSlimTop = count === 7 && tier === 6;
+      const scaleY = isSlimTop ? 0.78 : 0.94 + h3 * 0.1;
+      const scaleXZ = isSlimTop ? 0.96 : 0.98 + h1 * 0.035;
+      const coilH = 0.3 * scaleY;
+      const dx = (h1 - 0.5) * 0.038;
+      const dz = (h2 - 0.5) * 0.038;
+      // Gently align shipping labels generally outward toward the center aisle/corridor with natural variation
+      const rotY = -Math.PI * 0.5 + (h3 - 0.5) * 0.65;
+      const tiltX = tier > 0 ? (h1 - 0.5) * 0.018 : 0;
+      const tiltZ = tier > 0 ? (h2 - 0.5) * 0.018 : 0;
+
+      list.push({
+        pos: [x + dx, curTopY + coilH * 0.5, z + dz],
+        rot: [tiltX, rotY, tiltZ],
+        scale: [scaleXZ, scaleY, scaleXZ],
+      });
+      curTopY += coilH - 0.008;
+    }
+  });
   return list;
 }
 
@@ -71,14 +160,15 @@ function pushFloorFrame(
 }
 
 export const RawMaterialRoom = memo(function RawMaterialRoom() {
-  const palletInstRef = useRef<THREE.InstancedMesh>(null);
+  const carrier45kRef = useRef<THREE.InstancedMesh>(null);
+  const carrier35kRef = useRef<THREE.InstancedMesh>(null);
+  const archCapRef = useRef<THREE.InstancedMesh>(null);
   const coil45kRef = useRef<THREE.InstancedMesh>(null);
   const strap45kRef = useRef<THREE.InstancedMesh>(null);
   const coil35kRef = useRef<THREE.InstancedMesh>(null);
-  const strap35kRef = useRef<THREE.InstancedMesh>(null);
 
-  const coils45k = useMemo(() => buildZoneCoilInstances(GRADE_45K_PALLETS, 1), []);
-  const coils35k = useMemo(() => buildZoneCoilInstances(GRADE_35K_PALLETS, 11), []);
+  const coils45k = useMemo(() => buildRaw45kCoilInstances(GRADE_45K_SPOTS, STOCK_COUNTS_45K), []);
+  const coils35k = useMemo(() => buildWrapped35kCoilInstances(GRADE_35K_SPOTS, STOCK_COUNTS_35K), []);
 
   const sign45kTex = useMemo(
     () => getSignTexture('GRADE 45K', 'WIRE ROD — HEADING', '#1E3A8A', '#FDE047'),
@@ -88,26 +178,6 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     () => getSignTexture('GRADE 35K', 'WIRE ROD — HEADING', '#0F766E', '#A7F3D0'),
     []
   );
-
-  // Single instanced wooden pallet + separator dunnage battens geometry (shared across all 100 stacks)
-  const singlePalletGeo = useMemo(() => {
-    const stringer = getRoundedBox(0.15, 0.11, 2.2, 0.03, 1);
-    const slat = getRoundedBox(2.22, 0.065, 0.28, 0.02, 1);
-    const dunnageBatten = getRoundedBox(1.86, 0.032, 0.12, 0.01, 1);
-    const parts: GeometryPart[] = [];
-
-    for (const sx of [-0.9, 0, 0.9]) {
-      parts.push({ geo: stringer, pos: [sx, 0.055, 0] });
-    }
-    for (const dz of [-0.86, -0.43, 0, 0.43, 0.86]) {
-      parts.push({ geo: slat, pos: [0, 0.135, dz] });
-    }
-    for (const dy of [0.632, 1.112]) {
-      parts.push({ geo: dunnageBatten, pos: [0, dy, -0.56] });
-      parts.push({ geo: dunnageBatten, pos: [0, dy, 0.56] });
-    }
-    return mergeTransformedGeometries(parts);
-  }, []);
 
   const merged = useMemo(() => {
     const scalePad = getRoundedBox(2.24, 0.14, 2.24, 0.05, 2);
@@ -132,7 +202,8 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     const extCapGeo = new THREE.SphereGeometry(0.055, 10, 8);
     const scaleScreenGeo = new THREE.PlaneGeometry(0.34, 0.18);
     const monScreenGeo = new THREE.PlaneGeometry(0.52, 0.3);
-    const gradeTagGeo = new THREE.PlaneGeometry(0.46, 0.22);
+    // Hanging ID tag card attached right under each carrier's top lifting arch (never floats even on empty carriers)
+    const carrierTagGeo = new THREE.PlaneGeometry(0.32, 0.15);
 
     const darkSteelParts: GeometryPart[] = [];
     const chromeParts: GeometryPart[] = [];
@@ -143,31 +214,22 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     const band45kParts: GeometryPart[] = [];
     const band35kParts: GeometryPart[] = [];
 
-    // Grade identification tags on front row and center-aisle-facing columns of both 5x10 storage blocks
-    for (const x of COLS_45K) {
-      tag45kParts.push({ geo: gradeTagGeo, pos: [x, 0.87, RAW_ROWS_Z[0] + 0.96] });
-    }
-    for (const z of RAW_ROWS_Z) {
-      tag45kParts.push({
-        geo: gradeTagGeo,
-        pos: [COLS_45K[COLS_45K.length - 1] + 0.96, 0.87, z],
-        rot: [0, Math.PI / 2, 0],
-      });
+    for (const [x, z] of GRADE_45K_SPOTS) {
+      tag45kParts.push(
+        { geo: carrierTagGeo, pos: [x, 2.33, z + 0.375] },
+        { geo: carrierTagGeo, pos: [x + 0.375, 2.33, z], rot: [0, Math.PI / 2, 0] }
+      );
     }
 
-    for (const x of COLS_35K) {
-      tag35kParts.push({ geo: gradeTagGeo, pos: [x, 0.87, RAW_ROWS_Z[0] + 0.96] });
-    }
-    for (const z of RAW_ROWS_Z) {
-      tag35kParts.push({
-        geo: gradeTagGeo,
-        pos: [COLS_35K[0] - 0.96, 0.87, z],
-        rot: [0, -Math.PI / 2, 0],
-      });
+    for (const [x, z] of GRADE_35K_SPOTS) {
+      tag35kParts.push(
+        { geo: carrierTagGeo, pos: [x, 2.33, z + 0.375] },
+        { geo: carrierTagGeo, pos: [x - 0.375, 2.33, z], rot: [0, -Math.PI / 2, 0] }
+      );
     }
 
-    // Color-coded floor bay outlines enclosing full 5x10 wire rod grids (Left 45K = blue, Right 35K = emerald)
-    const gridCenterZ = (RAW_ROWS_Z[0] + RAW_ROWS_Z[RAW_ROWS_Z.length - 1]) / 2; // -34.125
+    // Color-coded floor bay outlines enclosing full 5x10 wire rod carrier grids
+    const gridCenterZ = (RAW_ROWS_Z[0] + RAW_ROWS_Z[RAW_ROWS_Z.length - 1]) / 2;
     pushFloorFrame(band45kParts, -13.5, gridCenterZ, 13.4, 26.8, 0.14);
     pushFloorFrame(band35kParts, 13.5, gridCenterZ, 13.4, 26.8, 0.14);
     // Center yellow divider line separating Left 45K and Right 35K zones
@@ -230,25 +292,28 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     extCapGeo.dispose();
     scaleScreenGeo.dispose();
     monScreenGeo.dispose();
-    gradeTagGeo.dispose();
+    carrierTagGeo.dispose();
 
     return out;
   }, []);
 
-  // Populate instanced matrices for all 100 pallets + 300 stacked multi-strand wire rod coil bundles & radial straps
+  // Populate instanced matrices for all 100 tubular coil carriers & realistically varied coils
   useEffect(() => {
     const dummy = new THREE.Object3D();
 
-    if (palletInstRef.current) {
-      ALL_PALLETS.forEach(([x, z], idx) => {
+    const fillSpots = (mesh: THREE.InstancedMesh | null, spots: [number, number][]) => {
+      if (!mesh) return;
+      spots.forEach(([x, z], idx) => {
+        // Keep arches aligned strictly with X/Z (0 or 90 deg) so hanging ID tags sit flush on the stem pipes
+        const yaw = (idx % 2) * (Math.PI / 2);
         dummy.position.set(x, 0, z);
-        dummy.rotation.set(0, 0, 0);
+        dummy.rotation.set(0, yaw, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
-        palletInstRef.current!.setMatrixAt(idx, dummy.matrix);
+        mesh.setMatrixAt(idx, dummy.matrix);
       });
-      palletInstRef.current.instanceMatrix.needsUpdate = true;
-    }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
 
     const fillInst = (mesh: THREE.InstancedMesh | null, items: CoilInstanceSpec[]) => {
       if (!mesh) return;
@@ -262,21 +327,16 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       mesh.instanceMatrix.needsUpdate = true;
     };
 
+    fillSpots(carrier45kRef.current, GRADE_45K_SPOTS);
+    fillSpots(carrier35kRef.current, GRADE_35K_SPOTS);
+    fillSpots(archCapRef.current, ALL_CARRIERS);
     fillInst(coil45kRef.current, coils45k);
     fillInst(strap45kRef.current, coils45k);
     fillInst(coil35kRef.current, coils35k);
-    fillInst(strap35kRef.current, coils35k);
   }, [coils45k, coils35k]);
 
   return (
     <group name="raw-material-room">
-      {/* Instanced Dark Wooden Pallets + Dunnage Battens (100 Stacks, 1 Draw Call) */}
-      <instancedMesh
-        ref={palletInstRef}
-        args={[singlePalletGeo, MATS.palletWoodDark, ALL_PALLETS.length]}
-        receiveShadow
-      />
-
       {/* Utility Equipment, Grade Tags & Color-Coded Floor Frames */}
       <mesh geometry={merged.darkSteel} material={MATS.darkSteel} />
       <mesh geometry={merged.chrome} material={MATS.chromeMetal} />
@@ -291,7 +351,26 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       <mesh geometry={merged.hmiGreen} material={MATS.hmiGreen} />
       <mesh geometry={merged.hmiBlue} material={MATS.hmiBlue} />
 
-      {/* LEFT ZONE — GRADE 45K Wire Rod Coils: 5 Wide x 10 Deep x 3 High = 150 Bundles (2 Draw Calls) */}
+      {/* Tubular Steel Coil Carriers ("Kerir") — Yellow for 45K, Industrial Green for 35K */}
+      <instancedMesh
+        ref={carrier45kRef}
+        args={[GEOS.coilCarrier, MATS.carrierYellow, GRADE_45K_SPOTS.length]}
+        castShadow
+        receiveShadow
+      />
+      <instancedMesh
+        ref={carrier35kRef}
+        args={[GEOS.coilCarrier, MATS.carrierGreen, GRADE_35K_SPOTS.length]}
+        castShadow
+        receiveShadow
+      />
+      {/* Dark Crane-Hook Wear Cap Sleeves on Top Arches of All 100 Carriers */}
+      <instancedMesh
+        ref={archCapRef}
+        args={[GEOS.carrierArchCap, MATS.carrierTopArch, ALL_CARRIERS.length]}
+      />
+
+      {/* LEFT ZONE — GRADE 45K Unwrapped Wire Rod Bundles (varied 0-5 tiers inside yellow carriers) */}
       <instancedMesh
         ref={coil45kRef}
         args={[GEOS.rawWireCoilBundle, MATS.wireCoil45k, coils45k.length]}
@@ -302,18 +381,15 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
         args={[GEOS.rawWireCoilStraps, MATS.grade45kBand, coils45k.length]}
       />
 
-      {/* RIGHT ZONE — GRADE 35K Wire Rod Coils: 5 Wide x 10 Deep x 3 High = 150 Bundles (2 Draw Calls) */}
+      {/* RIGHT ZONE — GRADE 35K Wrapped Coils (white crepe wrap + kraft tape + red 35K label, varied 0-7 tiers) */}
       <instancedMesh
         ref={coil35kRef}
-        args={[GEOS.rawWireCoilBundle, MATS.wireCoil35k, coils35k.length]}
+        args={[GEOS.wrappedCoil35k, MATS.wrappedCoil35k, coils35k.length]}
+        castShadow
         receiveShadow
       />
-      <instancedMesh
-        ref={strap35kRef}
-        args={[GEOS.rawWireCoilStraps, MATS.grade35kBand, coils35k.length]}
-      />
 
-      {/* Wall-Mounted Grade Identification Signboards on Expanded North Wall (no racks) */}
+      {/* Wall-Mounted Grade Identification Signboards on Expanded North Wall */}
       <mesh position={[-13.5, 4.3, PLANT.minZ + 0.18]} geometry={merged.signBoard}>
         <meshPhysicalMaterial map={sign45kTex} roughness={0.34} clearcoat={0.42} />
       </mesh>

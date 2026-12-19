@@ -9,6 +9,7 @@ import {
   getHazardStripeTexture,
   getHmiScreenTexture,
   getRlControlPanelTexture,
+  getWrappedCoil35kTexture,
 } from './textures';
 
 /**
@@ -98,6 +99,32 @@ export const MATS = {
     color: 0xc9d4e0,
     roughness: 0.22,
     metalness: 0.78,
+  }),
+  // Wrapped Grade 35K coil (white crepe stretch wrap + warm kraft tape belt + red 35K tag)
+  wrappedCoil35k: new THREE.MeshStandardMaterial({
+    map: getWrappedCoil35kTexture(),
+    roughness: 0.64,
+    metalness: 0.04,
+  }),
+  // Tubular steel coil carrier ("kerir") industrial green & worn yellow finishes matching factory photo
+  carrierGreen: new THREE.MeshPhysicalMaterial({
+    color: 0x3a6e38,
+    roughness: 0.44,
+    metalness: 0.34,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.36,
+  }),
+  carrierYellow: new THREE.MeshPhysicalMaterial({
+    color: 0xc9a028,
+    roughness: 0.44,
+    metalness: 0.3,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.36,
+  }),
+  carrierTopArch: new THREE.MeshStandardMaterial({
+    color: 0x2a312c,
+    roughness: 0.5,
+    metalness: 0.52,
   }),
   grade45kBand: new THREE.MeshPhysicalMaterial({
     color: 0x2563eb,
@@ -576,6 +603,111 @@ function createCoilStrapsGeometry(midR: number, bundleHalfWidth: number, bundleH
   return merged;
 }
 
+/**
+ * Industrial tubular steel coil carrier ("kerir") matching the factory photo:
+ * circular base ring, 4 radial spoke bars, inner hub ring, and 2 crossing
+ * inverted-U tubular lifting arches rising cleanly inside the coil bore.
+ * Bottom sits strictly at y = 0; top arches peak at y = 2.60 m.
+ */
+function createCoilCarrierGeometry(): THREE.BufferGeometry {
+  const parts: GeometryPart[] = [];
+  const tempGeos: THREE.BufferGeometry[] = [];
+
+  const baseRing = new THREE.TorusGeometry(0.98, 0.044, 8, 28);
+  const innerRing = new THREE.TorusGeometry(0.34, 0.036, 8, 18);
+  const spokeBar = new THREE.CylinderGeometry(0.034, 0.034, 0.66, 8);
+  tempGeos.push(baseRing, innerRing, spokeBar);
+
+  parts.push(
+    { geo: baseRing, pos: [0, 0.044, 0], rot: [Math.PI / 2, 0, 0] },
+    { geo: innerRing, pos: [0, 0.048, 0], rot: [Math.PI / 2, 0, 0] }
+  );
+
+  // 4 radial spoke arms joining inner stem ring (r=0.34) to outer base ring (r=0.98)
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2;
+    const midR = 0.66;
+    parts.push({
+      geo: spokeBar,
+      pos: [Math.cos(ang) * midR, 0.048, Math.sin(ang) * midR],
+      rot: [0, -ang, Math.PI / 2],
+    });
+  }
+
+  // 2 crossing inverted-U tubular steel lifting arches (4 vertical stems inside coil bore)
+  const makeArch = (alongZ: boolean, peakY: number): THREE.TubeGeometry => {
+    const r = 0.34;
+    const shoulderY = peakY - r;
+    const pts: THREE.Vector3[] = [
+      new THREE.Vector3(alongZ ? 0 : -r, 0.048, alongZ ? -r : 0),
+      new THREE.Vector3(alongZ ? 0 : -r, shoulderY * 0.5, alongZ ? -r : 0),
+      new THREE.Vector3(alongZ ? 0 : -r, shoulderY, alongZ ? -r : 0),
+    ];
+    for (let s = 1; s <= 7; s++) {
+      const a = Math.PI - (s / 8) * Math.PI;
+      const d = Math.cos(a) * r;
+      const y = shoulderY + Math.sin(a) * r;
+      pts.push(new THREE.Vector3(alongZ ? 0 : d, y, alongZ ? d : 0));
+    }
+    pts.push(
+      new THREE.Vector3(alongZ ? 0 : r, shoulderY, alongZ ? r : 0),
+      new THREE.Vector3(alongZ ? 0 : r, shoulderY * 0.5, alongZ ? r : 0),
+      new THREE.Vector3(alongZ ? 0 : r, 0.048, alongZ ? r : 0)
+    );
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.TubeGeometry(curve, 28, 0.038, 8, false);
+  };
+
+  const archX = makeArch(false, 2.6);
+  const archZ = makeArch(true, 2.58);
+  tempGeos.push(archX, archZ);
+  parts.push({ geo: archX }, { geo: archZ });
+
+  const merged = mergeTransformedGeometries(parts);
+  for (const g of tempGeos) g.dispose();
+  return merged;
+}
+
+/**
+ * Dark worn top arch saddle sleeve where the overhead crane hook lifts the carrier.
+ */
+function createCarrierArchCapGeometry(): THREE.BufferGeometry {
+  const cap = new THREE.TorusGeometry(0.11, 0.042, 6, 12, Math.PI);
+  const merged = mergeTransformedGeometries([
+    { geo: cap, pos: [0, 2.51, 0], rot: [0, 0, 0] },
+    { geo: cap, pos: [0, 2.49, 0], rot: [0, Math.PI / 2, 0] },
+  ]);
+  cap.dispose();
+  return merged;
+}
+
+/**
+ * Plump pillowy wrapped Grade 35K wire rod coil with symmetrical LatheGeometry UVs
+ * so v = 0.5 sits strictly centered along the outer equator (for kraft tape + red 35K label).
+ * Height = 0.30m (-0.15 .. +0.15), innerR = 0.50m (clears carrier stems), outerR = 0.94m.
+ */
+function createWrappedCoil35kGeometry(): THREE.BufferGeometry {
+  // 13 evenly spaced profile vertices around the coil cross-section (index 6 = outer equator v = 0.5)
+  const pts = [
+    new THREE.Vector2(0.495, 0.0),    // 0 (v=0.00): inner bore seam
+    new THREE.Vector2(0.525, -0.115), // 1 (v=0.08): inner lower curve
+    new THREE.Vector2(0.62, -0.148),  // 2 (v=0.17): bottom inner
+    new THREE.Vector2(0.76, -0.15),   // 3 (v=0.25): bottom flat
+    new THREE.Vector2(0.885, -0.128), // 4 (v=0.33): outer lower bevel
+    new THREE.Vector2(0.932, -0.068), // 5 (v=0.42): tape lower edge
+    new THREE.Vector2(0.945, 0.0),    // 6 (v=0.50): OUTER EQUATOR
+    new THREE.Vector2(0.932, 0.068),  // 7 (v=0.58): tape upper edge
+    new THREE.Vector2(0.885, 0.128),  // 8 (v=0.67): outer upper bevel
+    new THREE.Vector2(0.76, 0.15),    // 9 (v=0.75): top flat
+    new THREE.Vector2(0.62, 0.148),   // 10 (v=0.83): top inner
+    new THREE.Vector2(0.525, 0.115),  // 11 (v=0.92): inner upper curve
+    new THREE.Vector2(0.495, 0.0),    // 12 (v=1.00): inner bore seam
+  ];
+  const geo = new THREE.LatheGeometry(pts, 32);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export const GEOS = {
   hdBase: getRoundedBox(2.62, 0.44, 1.66, 0.11, 3),
   hdBody: getRoundedBox(2.44, 1.2, 1.5, 0.18, 3),
@@ -610,6 +742,10 @@ export const GEOS = {
   rawWireCoilBundle: createCoiledWireBundleGeometry(0.64, 0.77, 0.9, 0.048, 4, 0.098, false),
   rawWireCoilStraps: createCoilStrapsGeometry(0.77, 0.195, 0.235),
   hdWireCoilBundle: createCoiledWireBundleGeometry(0.6, 0.74, 0.88, 0.046, 6, 0.095, true),
+  // Tubular steel coil carrier ("kerir") & wrapped Grade 35K coil (white wrap + kraft tape + red 35K tag)
+  coilCarrier: createCoilCarrierGeometry(),
+  carrierArchCap: createCarrierArchCapGeometry(),
+  wrappedCoil35k: createWrappedCoil35kGeometry(),
   andonSeg: new THREE.CapsuleGeometry(0.085, 0.06, 6, 12),
   andonCap: new THREE.SphereGeometry(0.095, 12, 10),
 };
