@@ -8,6 +8,7 @@ import { GEOS, MATS, getRoundedBox } from '../../three/materials';
 import { getFloorDecalTexture, getHazardStripeTexture } from '../../three/textures';
 import { createLightPoolMaterial } from '../../three/lightFx';
 import { ShadowBoardUnit } from './ShadowBoards';
+import { WallSafetyPosters } from './WallSafetyPosters';
 
 const WIDTH = PLANT.maxX - PLANT.minX; // 44
 const DEPTH = PLANT.maxZ - PLANT.minZ; // 52
@@ -485,6 +486,9 @@ export const BuildingShell = memo(function BuildingShell() {
           rotationY={Math.PI}
           title="5S SHADOW BOARD — LINE THREAD ROLLING"
         />
+
+        {/* 3 Framed 5S & Safety Posters per Line mounted above the Shadow Boards on South wall */}
+        <WallSafetyPosters />
       </group>
 
       {/* MERGED ROOF, TRUSSES & INSTANCED HIGH-BAY FIXTURES */}

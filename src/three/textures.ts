@@ -1046,3 +1046,425 @@ export function getWrappedCoil35kTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Clean vector industrial safety & 5S wall posters (zero watermarks) matching the bold
+ * yellow/black rounded industrial placard aesthetic provided by the user.
+ */
+export function getWallPosterTexture(variant: 'safetyFirst' | 'fiveS' | 'ppe'): THREE.CanvasTexture {
+  const key = `wall-poster-${variant}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 768;
+  const H = 544;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (variant === 'safetyFirst') {
+    // Exact clean vector recreation of "SAFETY FIRST ALWAYS" poster (no watermark)
+    // Outer white rounded frame
+    drawRoundedRect(ctx, 0, 0, W, H, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    // Split inner rounded graphic: left half black, right half safety yellow
+    ctx.save();
+    drawRoundedRect(ctx, 16, 16, W - 32, H - 32, 30);
+    ctx.clip();
+
+    ctx.fillStyle = '#0B0F14';
+    ctx.fillRect(0, 0, W * 0.52, H);
+
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(W * 0.52, 0, W * 0.48, H);
+
+    // Top & bottom diagonal black hazard stripes on right yellow half
+    const drawHazardBand = (y: number, h: number) => {
+      ctx.fillStyle = '#0B0F14';
+      for (let hx = W * 0.52 - 48; hx < W + 48; hx += 46) {
+        ctx.beginPath();
+        ctx.moveTo(hx, y + h);
+        ctx.lineTo(hx + 22, y + h);
+        ctx.lineTo(hx + 44, y);
+        ctx.lineTo(hx + 22, y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+    drawHazardBand(36, 48);
+    drawHazardBand(H - 84, 48);
+
+    ctx.restore();
+
+    // Crisp matching split outer border stroke
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W * 0.52, H);
+    ctx.clip();
+    drawRoundedRect(ctx, 8, 8, W - 16, H - 16, 36);
+    ctx.strokeStyle = '#0B0F14';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(W * 0.52, 0, W * 0.48, H);
+    ctx.clip();
+    drawRoundedRect(ctx, 8, 8, W - 16, H - 16, 36);
+    ctx.strokeStyle = '#FACC15';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.restore();
+
+    // Left Half: Green Safety Cross inside white ring
+    const cx = W * 0.285;
+    const cy = H * 0.635;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 118, 0, Math.PI * 2);
+    ctx.fillStyle = '#15803D';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 108, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 86, 0, Math.PI * 2);
+    ctx.fillStyle = '#16A34A';
+    ctx.fill();
+
+    // Crisp white cross
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cx - 22, cy - 56, 44, 112);
+    ctx.fillRect(cx - 56, cy - 22, 112, 44);
+
+    // Yellow Industrial Safety Hard Hat perched over the cross badge
+    ctx.save();
+    // Inner dark grey ratchet strap peeking beneath brim
+    ctx.fillStyle = '#64748B';
+    ctx.beginPath();
+    ctx.moveTo(cx + 35, cy - 66);
+    ctx.lineTo(cx + 122, cy - 58);
+    ctx.lineTo(cx + 114, cy - 36);
+    ctx.lineTo(cx + 52, cy - 42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hard hat dome
+    const hatGrad = ctx.createLinearGradient(cx - 100, cy - 210, cx + 100, cy - 55);
+    hatGrad.addColorStop(0, '#FDE047');
+    hatGrad.addColorStop(0.55, '#FACC15');
+    hatGrad.addColorStop(1, '#EAB308');
+    ctx.fillStyle = hatGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - 128, cy - 82);
+    ctx.bezierCurveTo(cx - 126, cy - 208, cx + 110, cy - 210, cx + 132, cy - 80);
+    ctx.closePath();
+    ctx.fill();
+
+    // Top central stiffening crest ridge
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.moveTo(cx - 48, cy - 186);
+    ctx.quadraticCurveTo(cx + 12, cy - 218, cx + 68, cy - 168);
+    ctx.lineTo(cx + 52, cy - 156);
+    ctx.quadraticCurveTo(cx + 6, cy - 190, cx - 44, cy - 170);
+    ctx.closePath();
+    ctx.fill();
+
+    // Highlight sheen on dome
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 28, cy - 135, 62, 34, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Forward visor brim
+    ctx.fillStyle = '#FACC15';
+    ctx.beginPath();
+    ctx.moveTo(cx - 128, cy - 86);
+    ctx.lineTo(cx - 188, cy - 56);
+    ctx.quadraticCurveTo(cx - 180, cy - 42, cx - 104, cy - 54);
+    ctx.lineTo(cx + 138, cy - 68);
+    ctx.quadraticCurveTo(cx + 148, cy - 78, cx + 132, cy - 88);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lower rim shadow line
+    ctx.strokeStyle = '#CA8A04';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 180, cy - 50);
+    ctx.quadraticCurveTo(cx - 80, cy - 52, cx + 136, cy - 74);
+    ctx.stroke();
+
+    // Small ear-muff attachment slot rectangles on hat band
+    ctx.strokeStyle = '#CA8A04';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(cx - 32, cy - 104, 24, 20);
+    ctx.strokeRect(cx + 42, cy - 102, 24, 20);
+    ctx.restore();
+
+    // Right Half: Bold stacked "SAFETY / FIRST / ALWAYS"
+    ctx.fillStyle = '#0B0F14';
+    ctx.font = '900 72px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const tx = W * 0.545;
+    ctx.fillText('SAFETY', tx, H * 0.37);
+    ctx.fillText('FIRST', tx, H * 0.51);
+    ctx.fillText('ALWAYS', tx, H * 0.65);
+  } else if (variant === 'fiveS') {
+    // Clean vector recreation of the uploaded "Terapkan 5R di tempat kerja" poster
+    // (no unrelated agency logos or background virus watermarks)
+    drawRoundedRect(ctx, 0, 0, W, H, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    ctx.save();
+    drawRoundedRect(ctx, 14, 14, W - 28, H - 28, 30);
+    ctx.clip();
+
+    // Warm cream background matching the uploaded 5R poster
+    ctx.fillStyle = '#FAF3D3';
+    ctx.fillRect(0, 0, W, H);
+
+    // --- LEFT COLUMN: "Terapkan" magenta pill + Red "5R di tempat kerja" + Green banner + Open Hand ---
+    // Magenta pill "Terapkan"
+    drawRoundedRect(ctx, 42, 42, 168, 48, 24);
+    ctx.fillStyle = '#E6007E';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 30px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Terapkan', 126, 67);
+
+    // Green speech banner "agar SEHAT, SELAMAT dan PRODUKTIF"
+    drawRoundedRect(ctx, 206, 78, 198, 96, 26);
+    ctx.fillStyle = '#38A83B';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 22px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('agar SEHAT,', 224, 102);
+    ctx.fillText('SELAMAT dan', 224, 128);
+    ctx.fillText('PRODUKTIF', 224, 154);
+
+    // Big red badge "5R di tempat kerja"
+    drawRoundedRect(ctx, 30, 92, 192, 150, 32);
+    ctx.fillStyle = '#DC141C';
+    ctx.fill();
+    ctx.fillStyle = '#FAF3D3';
+    ctx.textAlign = 'center';
+    ctx.font = '900 126px "Inter", sans-serif';
+    ctx.fillText('5', 86, 174);
+    ctx.font = '900 66px "Inter", sans-serif';
+    ctx.fillText('R', 166, 140);
+    ctx.font = '700 20px "Inter", sans-serif';
+    ctx.fillText('di tempat', 166, 190);
+    ctx.fillText('kerja', 166, 213);
+
+    // Bold-outlined stylized open 5-finger hand with white "5R" on palm
+    ctx.save();
+    ctx.translate(226, 396);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = '#F7C9B0';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 10;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Palm base
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 74, 68, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 5 spread rounded fingers (thumb left -> pinky right)
+    const fingers = [
+      { x: -72, y: -6, w: 30, h: 78, rot: -0.95 },
+      { x: -46, y: -58, w: 28, h: 98, rot: -0.32 },
+      { x: -8, y: -76, w: 29, h: 112, rot: -0.02 },
+      { x: 30, y: -66, w: 27, h: 100, rot: 0.25 },
+      { x: 64, y: -38, w: 24, h: 80, rot: 0.52 },
+    ];
+    for (const fg of fingers) {
+      ctx.save();
+      ctx.translate(fg.x, fg.y);
+      ctx.rotate(fg.rot);
+      ctx.beginPath();
+      ctx.roundRect(-fg.w / 2, -fg.h / 2, fg.w, fg.h, fg.w / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Re-fill inner palm seamlessly over finger base outlines
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 68, 62, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp dark crease lines + bold white "5R" stamped inside palm
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 74px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('5R', 2, 22);
+    ctx.restore();
+
+    // --- RIGHT COLUMN: 5 Colored Rounded Pill Cards (1..5 RINGKAS, RAPI, RESIK, RAWAT, RAJIN) ---
+    const pills = [
+      { num: '1', title: 'RINGKAS', desc1: 'Pilah dan pisahkan', desc2: 'barang yang tidak perlu', bg: '#C81E2B', fg: '#FFFFFF', numCol: '#FFFFFF' },
+      { num: '2', title: 'RAPI', desc1: 'Lakukan penataan', desc2: 'di tempat kerja', bg: '#0E9F9A', fg: '#FFFFFF', numCol: '#FFFFFF' },
+      { num: '3', title: 'RESIK', desc1: 'Jaga kebersihan', desc2: 'di tempat kerja', bg: '#FBBF24', fg: '#0F172A', numCol: '#0F172A' },
+      { num: '4', title: 'RAWAT', desc1: 'Pelihara kondisi ringkas,', desc2: 'rapi, resik di tempat kerja', bg: '#1DA1E2', fg: '#FFFFFF', numCol: '#FFFFFF' },
+      { num: '5', title: 'RAJIN', desc1: 'Biasakan ringkas, rapi,', desc2: 'resik di tempat kerja', bg: '#6B2D8B', fg: '#FFFFFF', numCol: '#FFFFFF' },
+    ];
+
+    const px = 428;
+    const pw = 310;
+    const ph = 78;
+    pills.forEach((p, idx) => {
+      const py = 54 + idx * 90;
+      drawRoundedRect(ctx, px, py, pw, ph, 18);
+      ctx.fillStyle = p.bg;
+      ctx.fill();
+
+      // Thin large numeral on left matching photo
+      ctx.fillStyle = p.numCol;
+      ctx.font = '300 54px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.num, px + 34, py + ph / 2 + 2);
+
+      // Bold title + 2-line description
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.fg;
+      ctx.font = '800 26px "Inter", sans-serif';
+      ctx.fillText(p.title, px + 66, py + 24);
+      ctx.font = '500 15.5px "Inter", sans-serif';
+      ctx.fillText(p.desc1, px + 66, py + 47);
+      ctx.fillText(p.desc2, px + 66, py + 64);
+    });
+
+    ctx.restore();
+
+    drawRoundedRect(ctx, 8, 8, W - 16, H - 16, 36);
+    ctx.strokeStyle = '#DC141C';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+  } else {
+    // Cohesive K3 / Wajib APD (Personal Protective Equipment) poster matching Safety First palette
+    drawRoundedRect(ctx, 0, 0, W, H, 42);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    ctx.save();
+    drawRoundedRect(ctx, 16, 16, W - 32, H - 32, 30);
+    ctx.clip();
+
+    ctx.fillStyle = '#FACC15';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top dark hazard banner
+    ctx.fillStyle = '#0B0F14';
+    ctx.fillRect(0, 0, W, 118);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 46px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('WAJIB GUNAKAN APD', W / 2, 64);
+
+    // 4 bold blue K3 mandatory circular badges
+    const items = [
+      { label: 'HELM SAFETY', cx: 120 },
+      { label: 'KACAMATA', cx: 296 },
+      { label: 'SEPATU K3', cx: 472 },
+      { label: 'SARUNG TANGAN', cx: 648 },
+    ];
+    const badgeY = 278;
+
+    items.forEach((it, idx) => {
+      ctx.beginPath();
+      ctx.arc(it.cx, badgeY, 72, 0, Math.PI * 2);
+      ctx.fillStyle = '#1D4ED8';
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.stroke();
+
+      // Simple crisp white vector pictogram per PPE item
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#FFFFFF';
+      if (idx === 0) {
+        // Hard hat
+        ctx.beginPath();
+        ctx.arc(it.cx, badgeY + 12, 36, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(it.cx - 46, badgeY + 10, 92, 10);
+      } else if (idx === 1) {
+        // Safety glasses
+        ctx.lineWidth = 7;
+        ctx.strokeRect(it.cx - 38, badgeY - 14, 32, 26);
+        ctx.strokeRect(it.cx + 6, badgeY - 14, 32, 26);
+        ctx.beginPath();
+        ctx.moveTo(it.cx - 6, badgeY - 2);
+        ctx.lineTo(it.cx + 6, badgeY - 2);
+        ctx.stroke();
+      } else if (idx === 2) {
+        // Safety boot
+        ctx.beginPath();
+        ctx.moveTo(it.cx - 24, badgeY - 30);
+        ctx.lineTo(it.cx + 4, badgeY - 30);
+        ctx.lineTo(it.cx + 6, badgeY + 2);
+        ctx.lineTo(it.cx + 38, badgeY + 8);
+        ctx.lineTo(it.cx + 38, badgeY + 28);
+        ctx.lineTo(it.cx - 24, badgeY + 28);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Gloves
+        ctx.beginPath();
+        ctx.roundRect(it.cx - 24, badgeY - 6, 48, 38, 10);
+        ctx.fill();
+        for (const fx of [-18, -6, 6, 18]) {
+          ctx.beginPath();
+          ctx.roundRect(it.cx + fx - 5, badgeY - 34, 10, 32, 5);
+          ctx.fill();
+        }
+      }
+
+      // Bold black caption pill underneath
+      drawRoundedRect(ctx, it.cx - 76, badgeY + 90, 152, 42, 10);
+      ctx.fillStyle = '#0B0F14';
+      ctx.fill();
+      ctx.fillStyle = '#FDE047';
+      ctx.font = '800 17px "Inter", sans-serif';
+      ctx.fillText(it.label, it.cx, badgeY + 111);
+    });
+
+    // Bottom dark footer stripe
+    ctx.fillStyle = '#0B0F14';
+    ctx.fillRect(0, H - 72, W, 72);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 28px "Inter", sans-serif';
+    ctx.fillText('ZERO ACCIDENT • UTAMAKAN KESELAMATAN KERJA', W / 2, H - 35);
+
+    ctx.restore();
+
+    drawRoundedRect(ctx, 8, 8, W - 16, H - 16, 36);
+    ctx.strokeStyle = '#0B0F14';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
