@@ -369,6 +369,39 @@ export function getSignTexture(
   return tex;
 }
 
+export function getFenceAreaLabelTexture(letter: string): THREE.CanvasTexture {
+  const key = `fence-area-label-${letter}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 192;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 256, 192);
+  drawRoundedRect(ctx, 8, 8, 240, 176, 24);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 32px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AREA', 128, 56);
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '800 88px "JetBrains Mono", monospace';
+  ctx.fillText(letter, 128, 124);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
 export function getLightPoolTexture(): THREE.CanvasTexture {
   const key = 'light-pool';
   const existing = textureCache.get(key);

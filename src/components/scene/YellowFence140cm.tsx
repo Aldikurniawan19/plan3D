@@ -3,12 +3,26 @@ import * as THREE from 'three';
 import { PLANT } from '../../constants/plantConfig';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
-import { getSignTexture } from '../../three/textures';
+import { getFenceAreaLabelTexture, getSignTexture } from '../../three/textures';
 
 const H = 1.4; // Exact 140 cm height
 const Z = PLANT.fenceZ; // -16.5
 const FENCE_X1 = -21.8;
 const FENCE_X2 = 21.8;
+
+// Aligned dead-center with all 10 straight lengthwise material lanes (5 left + 5 right)
+const MATERIAL_AREA_LABELS: ReadonlyArray<{ letter: string; x: number }> = [
+  { letter: 'A', x: -18.8 },
+  { letter: 'B', x: -16.15 },
+  { letter: 'C', x: -13.5 },
+  { letter: 'D', x: -10.85 },
+  { letter: 'E', x: -8.2 },
+  { letter: 'F', x: 8.2 },
+  { letter: 'G', x: 10.85 },
+  { letter: 'H', x: 13.5 },
+  { letter: 'I', x: 16.15 },
+  { letter: 'J', x: 18.8 },
+];
 
 export const YellowFence140cm = memo(function YellowFence140cm() {
   const barsRef = useRef<THREE.InstancedMesh>(null);
@@ -53,6 +67,8 @@ export const YellowFence140cm = memo(function YellowFence140cm() {
         yellowFrame: mergeTransformedGeometries(yellowParts),
         basePlates: mergeTransformedGeometries(baseParts),
         signBoard: getRoundedBox(1.58, 0.56, 0.07, 0.03, 2),
+        areaPlate: getRoundedBox(0.96, 0.68, 0.06, 0.025, 2),
+        areaFacePlane: new THREE.PlaneGeometry(0.9, 0.64),
       },
     };
 
@@ -67,6 +83,10 @@ export const YellowFence140cm = memo(function YellowFence140cm() {
   );
   const signRightTex = useMemo(
     () => getSignTexture('PEMBATAS AMAN', 'AREA PRODUKSI', '#1E242E', '#FACC15'),
+    []
+  );
+  const areaLabelTextures = useMemo(
+    () => MATERIAL_AREA_LABELS.map((item) => ({ ...item, tex: getFenceAreaLabelTexture(item.letter) })),
     []
   );
 
@@ -103,6 +123,21 @@ export const YellowFence140cm = memo(function YellowFence140cm() {
       <mesh position={[3.7, 1.05, Z + 0.08]} geometry={merged.signBoard}>
         <meshPhysicalMaterial map={signRightTex} roughness={0.35} clearcoat={0.4} />
       </mesh>
+
+      {/* Double-Sided Material Lane Labels (AREA A .. AREA J) mounted straight on the fence */}
+      {areaLabelTextures.map(({ letter, x, tex }) => (
+        <group key={`fence-area-${letter}`} position={[x, 1.06, Z]}>
+          <mesh geometry={merged.areaPlate} material={MATS.darkSteel} castShadow />
+          {/* Front face (visible from production hall & cross-road) */}
+          <mesh position={[0, 0, 0.033]} geometry={merged.areaFacePlane}>
+            <meshPhysicalMaterial map={tex} roughness={0.34} clearcoat={0.36} />
+          </mesh>
+          {/* Back face (visible from inside raw material room) */}
+          <mesh position={[0, 0, -0.033]} rotation={[0, Math.PI, 0]} geometry={merged.areaFacePlane}>
+            <meshPhysicalMaterial map={tex} roughness={0.34} clearcoat={0.36} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 });
