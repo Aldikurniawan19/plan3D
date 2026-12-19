@@ -211,8 +211,6 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
     const safetyYellowParts: GeometryPart[] = [];
     const tag45kParts: GeometryPart[] = [];
     const tag35kParts: GeometryPart[] = [];
-    const band45kParts: GeometryPart[] = [];
-    const band35kParts: GeometryPart[] = [];
 
     for (const [x, z] of GRADE_45K_SPOTS) {
       tag45kParts.push(
@@ -228,10 +226,27 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       );
     }
 
-    // Color-coded floor bay outlines enclosing full 5x10 wire rod carrier grids
+    // Yellow floor marking lines enclosing both 5x10 wire rod zones with 5 equal lengthwise lane partitions each
     const gridCenterZ = (RAW_ROWS_Z[0] + RAW_ROWS_Z[RAW_ROWS_Z.length - 1]) / 2;
-    pushFloorFrame(band45kParts, -13.5, gridCenterZ, 13.4, 26.8, 0.14);
-    pushFloorFrame(band35kParts, 13.5, gridCenterZ, 13.4, 26.8, 0.14);
+    const zoneW = 5 * 2.65; // 13.25 m (5 equal 2.65 m lengthwise bays)
+    const zoneD = 26.8;
+    const lineThick = 0.14;
+    const laneDividerGeo = getRoundedBox(lineThick, 0.024, zoneD - lineThick * 2, 0.008, 1);
+
+    // Left Zone (Grade 45K): outer yellow frame + 4 inner lengthwise lane dividers
+    pushFloorFrame(safetyYellowParts, -13.5, gridCenterZ, zoneW, zoneD, lineThick);
+    for (let i = 0; i < COLS_45K.length - 1; i++) {
+      const divX = (COLS_45K[i] + COLS_45K[i + 1]) / 2;
+      safetyYellowParts.push({ geo: laneDividerGeo, pos: [divX, 0.012, gridCenterZ] });
+    }
+
+    // Right Zone (Grade 35K): outer yellow frame + 4 inner lengthwise lane dividers
+    pushFloorFrame(safetyYellowParts, 13.5, gridCenterZ, zoneW, zoneD, lineThick);
+    for (let i = 0; i < COLS_35K.length - 1; i++) {
+      const divX = (COLS_35K[i] + COLS_35K[i + 1]) / 2;
+      safetyYellowParts.push({ geo: laneDividerGeo, pos: [divX, 0.012, gridCenterZ] });
+    }
+
     // Center yellow divider line separating Left 45K and Right 35K zones
     safetyYellowParts.push({ geo: centerDivider, pos: [0, 0.012, -33.2] });
 
@@ -266,8 +281,6 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       chrome: mergeTransformedGeometries(chromeParts),
       steelBlue: mergeTransformedGeometries(steelBlueParts),
       safetyYellow: mergeTransformedGeometries(safetyYellowParts),
-      band45k: mergeTransformedGeometries(band45kParts),
-      band35k: mergeTransformedGeometries(band35kParts),
       tag45k: mergeTransformedGeometries(tag45kParts),
       tag35k: mergeTransformedGeometries(tag35kParts),
       deskTop: mergeTransformedGeometries([{ geo: deskTop, pos: [4.1, 0.98, -25.2] }]),
@@ -337,13 +350,11 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
 
   return (
     <group name="raw-material-room">
-      {/* Utility Equipment, Grade Tags & Color-Coded Floor Frames */}
+      {/* Utility Equipment, Grade Tags & Yellow Lengthwise Lane Floor Markings */}
       <mesh geometry={merged.darkSteel} material={MATS.darkSteel} />
       <mesh geometry={merged.chrome} material={MATS.chromeMetal} />
       <mesh geometry={merged.steelBlue} material={MATS.steelBlue} castShadow />
       <mesh geometry={merged.safetyYellow} material={MATS.safetyYellow} />
-      <mesh geometry={merged.band45k} material={MATS.grade45kBand} />
-      <mesh geometry={merged.band35k} material={MATS.grade35kBand} />
       <mesh geometry={merged.tag45k} material={MATS.grade45kTag} />
       <mesh geometry={merged.tag35k} material={MATS.grade35kTag} />
       <mesh geometry={merged.deskTop} material={MATS.panelWhite} />
