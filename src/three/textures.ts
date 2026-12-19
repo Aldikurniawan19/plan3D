@@ -700,3 +700,44 @@ export function getAfterHeadingPadTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+export function getAfterRollingPadTexture(): THREE.CanvasTexture {
+  const key = 'after-rolling-floor-label';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 224;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 512, 224);
+
+  // Subtle floor zone tint inside the yellow perimeter border
+  drawRoundedRect(ctx, 8, 8, 496, 208, 12);
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+  ctx.fill();
+
+  // Subtle 3-slot bay divider lines matching the 3 lengthwise (membujur) box footprints
+  ctx.strokeStyle = 'rgba(30, 41, 59, 0.24)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.moveTo(174, 18);
+  ctx.lineTo(174, 206);
+  ctx.moveTo(338, 18);
+  ctx.lineTo(338, 206);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Crisp industrial stencil label "AFTER ROLLING" painted on the floor
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '800 50px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AFTER ROLLING', 256, 114);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

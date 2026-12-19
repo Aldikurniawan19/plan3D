@@ -197,18 +197,18 @@ export function MachinesGrid() {
                 }
               }
 
-              // Stage 4: 2 Freshly Polished Threaded Bolts sliding & tumbling down West output chute
+              // Stage 4: 2 Freshly Polished Threaded Bolts sliding & tumbling down slim West output chute into compact aluminum box
               for (let c = 0; c < rp.chuteBolts.length; c++) {
                 const cb = rp.chuteBolts[c];
                 if (!cb) continue;
                 const ct = (p + 0.28 + c * 0.5) % 1;
                 cb.visible = true;
                 cb.position.set(
-                  -1.32 - ct * 1.1,
-                  1.1 - ct * 0.38 - ct * ct * 0.08,
-                  (c === 0 ? -0.06 : 0.06) + Math.sin(ct * 8) * 0.03
+                  -1.38 - ct * 0.98,
+                  0.98 - ct * 0.4 - ct * ct * 0.14,
+                  (c === 0 ? -0.028 : 0.028) + Math.sin(ct * 8) * 0.014
                 );
-                cb.rotation.set(ct * 5.2, ct * 3.1, Math.PI / 2 - 0.34);
+                cb.rotation.set(ct * 5.2, ct * 3.1, Math.PI / 2 - 0.38);
               }
             }
           }
@@ -391,6 +391,8 @@ export function MachinesGrid() {
             <instancedMesh ref={setRef(10)} args={[hdPrefab.goodTag!, MATS.goodTag, HD_MACHINES.length]} />
             <instancedMesh ref={setRef(11)} args={[hdPrefab.ngTag!, MATS.ngTag, HD_MACHINES.length]} />
             <instancedMesh ref={setRef(12)} args={[hdPrefab.hmiScreen, MATS.hmiGreen, HD_MACHINES.length]} />
+            <instancedMesh ref={setRef(13)} args={[hdPrefab.aluminum!, MATS.aluminumBox, HD_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(14)} args={[hdPrefab.woodPallet!, MATS.palletWoodDark, HD_MACHINES.length]} castShadow receiveShadow />
           </>
         )}
       </InstancedStaticGroup>
@@ -407,6 +409,8 @@ export function MachinesGrid() {
             <instancedMesh ref={setRef(5)} args={[rlPrefab.coolantBlue!, MATS.coolantBlue, RL_MACHINES.length]} />
             <instancedMesh ref={setRef(6)} args={[rlPrefab.yellow!, MATS.safetyYellow, RL_MACHINES.length]} />
             <instancedMesh ref={setRef(7)} args={[rlPrefab.controlFace!, MATS.rlControlFace, RL_MACHINES.length]} />
+            <instancedMesh ref={setRef(8)} args={[rlPrefab.aluminum!, MATS.aluminumBox, RL_MACHINES.length]} castShadow receiveShadow />
+            <instancedMesh ref={setRef(9)} args={[rlPrefab.woodPallet!, MATS.palletWoodDark, RL_MACHINES.length]} castShadow receiveShadow />
           </>
         )}
       </InstancedStaticGroup>

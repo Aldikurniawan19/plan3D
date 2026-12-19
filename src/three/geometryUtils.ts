@@ -238,6 +238,91 @@ export function pushHollowBoltBinParts(
   };
 }
 
+export interface WoodPalletOptions {
+  cx: number;
+  bottomY?: number;
+  cz: number;
+  w: number;
+  d: number;
+  h?: number;
+  /** Which horizontal axis the top deck slats run along ('x' or 'z'). Defaults to the longer dimension. */
+  slatAxis?: 'x' | 'z';
+  slatCount?: number;
+}
+
+/**
+ * Appends a realistic open slatted dark wooden industrial pallet (bottom runners,
+ * 3 support stringer beams leaving open fork pockets underneath, and evenly spaced
+ * top deck planks matching the factory photo). Returns the top deck Y surface height.
+ */
+export function pushWoodPalletParts(target: GeometryPart[], opts: WoodPalletOptions): number {
+  const {
+    cx,
+    bottomY = 0.012,
+    cz,
+    w,
+    d,
+    h = 0.125,
+    slatAxis = w >= d ? 'x' : 'z',
+    slatCount,
+  } = opts;
+
+  const plankH = Math.min(0.026, h * 0.22);
+  const baseH = Math.min(0.022, h * 0.18);
+  const stringerH = Math.max(0.03, h - plankH - baseH);
+  const topPlankY = bottomY + h - plankH * 0.5;
+  const stringerY = bottomY + baseH + stringerH * 0.5;
+  const baseRunnerY = bottomY + baseH * 0.5;
+
+  const spanLen = slatAxis === 'x' ? w : d;
+  const crossLen = slatAxis === 'x' ? d : w;
+  const count = slatCount ?? (crossLen >= 0.85 ? 5 : crossLen >= 0.58 ? 4 : 3);
+  const gap = Math.min(0.042, crossLen * 0.055);
+  const slatW = Math.max(0.04, (crossLen - gap * (count - 1)) / count);
+  const runnerT = Math.min(0.068, Math.max(0.04, spanLen * 0.08));
+
+  // 1. Top deck wooden slats with crisp dark gaps between boards
+  const slatGeo =
+    slatAxis === 'x'
+      ? getBinBoxGeo(w, plankH, slatW, 0.005, 1)
+      : getBinBoxGeo(slatW, plankH, d, 0.005, 1);
+
+  for (let i = 0; i < count; i++) {
+    const offset = -crossLen * 0.5 + slatW * 0.5 + i * (slatW + gap);
+    target.push({
+      geo: slatGeo,
+      pos: slatAxis === 'x' ? [cx, topPlankY, cz + offset] : [cx + offset, topPlankY, cz],
+    });
+  }
+
+  // 2. Three transverse stringer beams & bottom base runners (forming real forklift openings)
+  const stringerGeo =
+    slatAxis === 'x'
+      ? getBinBoxGeo(runnerT, stringerH, d * 0.96, 0.005, 1)
+      : getBinBoxGeo(w * 0.96, stringerH, runnerT, 0.005, 1);
+  const baseRunnerGeo =
+    slatAxis === 'x'
+      ? getBinBoxGeo(runnerT * 1.15, baseH, d, 0.005, 1)
+      : getBinBoxGeo(w, baseH, runnerT * 1.15, 0.005, 1);
+
+  const edgeOff = spanLen * 0.5 - runnerT * 0.58;
+  const beamOffsets = spanLen >= 0.65 ? [-edgeOff, 0, edgeOff] : [-edgeOff, edgeOff];
+  for (const bo of beamOffsets) {
+    target.push(
+      {
+        geo: stringerGeo,
+        pos: slatAxis === 'x' ? [cx + bo, stringerY, cz] : [cx, stringerY, cz + bo],
+      },
+      {
+        geo: baseRunnerGeo,
+        pos: slatAxis === 'x' ? [cx + bo, baseRunnerY, cz] : [cx, baseRunnerY, cz + bo],
+      }
+    );
+  }
+
+  return bottomY + h;
+}
+
 function getSingleHexBoltGeo(): THREE.BufferGeometry {
   if (cachedSingleHexBoltGeo) return cachedSingleHexBoltGeo;
   const head = new THREE.CylinderGeometry(0.036, 0.036, 0.026, 6);

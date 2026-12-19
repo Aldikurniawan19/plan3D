@@ -9,6 +9,7 @@ import {
   mergeTransformedGeometries,
   pushBoltMoundParts,
   pushHollowBoltBinParts,
+  pushWoodPalletParts,
 } from '../../three/geometryUtils';
 import {
   getAfterHeadingPadTexture,
@@ -86,6 +87,7 @@ const AFTER_HEADING_BOX_SLOTS: Record<string, readonly number[]> = {
 };
 
 interface AisleStagingBoxGeos {
+  fullPalletWood: THREE.BufferGeometry;
   blue: THREE.BufferGeometry;
   dark: THREE.BufferGeometry;
   chrome: THREE.BufferGeometry;
@@ -97,14 +99,25 @@ let sharedAisleBoxGeos: AisleStagingBoxGeos | null = null;
 function getAisleStagingBoxGeos(): AisleStagingBoxGeos {
   if (sharedAisleBoxGeos) return sharedAisleBoxGeos;
 
+  const woodParts: GeometryPart[] = [];
   const blueParts: GeometryPart[] = [];
   const darkParts: GeometryPart[] = [];
   const chromeParts: GeometryPart[] = [];
   const silverParts: GeometryPart[] = [];
 
+  // Single full-length wooden pallet spanning the entire yellow AFTER HEADING bay (even if only 1 box sits on it)
+  const deckY = pushWoodPalletParts(woodParts, {
+    cx: 0,
+    cz: 0,
+    w: 0.64,
+    d: 1.44,
+    h: 0.125,
+    slatAxis: 'z',
+    slatCount: 4,
+  });
   const m = pushHollowBoltBinParts(blueParts, darkParts, {
     cx: 0,
-    bottomY: 0.02,
+    bottomY: deckY,
     cz: 0,
     w: 0.54,
     h: 0.38,
@@ -112,7 +125,7 @@ function getAisleStagingBoxGeos(): AisleStagingBoxGeos {
   });
   pushBoltMoundParts(chromeParts, silverParts, {
     cx: 0,
-    baseY: 0.22,
+    baseY: deckY + 0.2,
     cz: 0,
     w: m.innerW,
     d: m.innerD,
@@ -124,6 +137,7 @@ function getAisleStagingBoxGeos(): AisleStagingBoxGeos {
   });
 
   sharedAisleBoxGeos = {
+    fullPalletWood: mergeTransformedGeometries(woodParts),
     blue: mergeTransformedGeometries(blueParts),
     dark: mergeTransformedGeometries(darkParts),
     chrome: mergeTransformedGeometries(chromeParts),
@@ -243,7 +257,18 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         <meshBasicMaterial map={afterHeadingTex} transparent opacity={isDimmed ? 0.35 : 0.95} depthWrite={false} />
       </mesh>
 
-      {/* Partial Hollow Blue Boxes on select slots (leaving empty bays so "AFTER HEADING" floor label stays visible) */}
+      {/* Full-length Dark Wooden Pallet spanning the entire yellow bay whenever 1+ box is staged (matches factory photo) */}
+      {occupiedAisleSlots.length > 0 && (
+        <mesh
+          position={[-9.55, 0, 0]}
+          geometry={aisleBoxGeos.fullPalletWood}
+          material={MATS.palletWoodDark}
+          castShadow
+          receiveShadow
+        />
+      )}
+
+      {/* Partial Hollow Blue Boxes seated atop the full wooden pallet (empty bays keep floor label "AFTER HEADING" visible) */}
       {occupiedAisleSlots.map((slotZ) => (
         <group key={`ah-box-${slotZ}`} position={[-9.55, 0, slotZ]}>
           <mesh geometry={aisleBoxGeos.blue} material={MATS.toteBlue} castShadow receiveShadow />

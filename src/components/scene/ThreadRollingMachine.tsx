@@ -7,9 +7,15 @@ import { ANDON_MATS, GEOS, MATS, getRoundedBox } from '../../three/materials';
 import {
   GeometryPart,
   mergeTransformedGeometries,
+  pushBoltMoundParts,
   pushHollowBoltBinParts,
+  pushWoodPalletParts,
 } from '../../three/geometryUtils';
-import { getBadgeTexture, getRlStationPadTexture } from '../../three/textures';
+import {
+  getAfterRollingPadTexture,
+  getBadgeTexture,
+  getRlStationPadTexture,
+} from '../../three/textures';
 import type { MachineAnimRefs } from './ColdHeadingMachine';
 import { RollingOperator } from './RollingOperator';
 
@@ -185,6 +191,83 @@ function getHollowInputToteGeo(): THREE.BufferGeometry {
   return sharedRlInputToteGeo;
 }
 
+// Occupied lengthwise AFTER ROLLING staging slots (local X) beside each RL output box; back edge aligns flush with output box (-2.06)
+const AFTER_ROLLING_BOX_SLOTS: Record<string, readonly number[]> = {
+  'RL-11': [],
+  'RL-12': [-3.37, -2.89],
+  'RL-13': [-3.37],
+  'RL-14': [],
+  'RL-15': [-3.37, -2.41],
+  'RL-16': [],
+  'RL-21': [-2.41],
+  'RL-22': [],
+  'RL-23': [-3.37, -2.89],
+  'RL-24': [],
+  'RL-25': [],
+  'RL-26': [-2.89],
+};
+
+interface RlAfterStagingGeos {
+  fullPalletWood: THREE.BufferGeometry;
+  green: THREE.BufferGeometry;
+  dark: THREE.BufferGeometry;
+  chrome: THREE.BufferGeometry;
+  silver: THREE.BufferGeometry;
+  floorLabelPlane: THREE.BufferGeometry;
+}
+
+let sharedRlAfterGeos: RlAfterStagingGeos | null = null;
+function getRlAfterStagingGeos(): RlAfterStagingGeos {
+  if (sharedRlAfterGeos) return sharedRlAfterGeos;
+
+  const woodParts: GeometryPart[] = [];
+  const greenParts: GeometryPart[] = [];
+  const darkParts: GeometryPart[] = [];
+  const chromeParts: GeometryPart[] = [];
+  const silverParts: GeometryPart[] = [];
+
+  // Single full-length wooden pallet spanning the entire lengthwise AFTER ROLLING yellow bay (even when only 1 box is placed)
+  const deckY = pushWoodPalletParts(woodParts, {
+    cx: 0,
+    cz: 0,
+    w: 1.46,
+    d: 0.62,
+    h: 0.125,
+    slatAxis: 'x',
+    slatCount: 4,
+  });
+  const m = pushHollowBoltBinParts(greenParts, darkParts, {
+    cx: 0,
+    bottomY: deckY,
+    cz: 0,
+    w: 0.42,
+    h: 0.36,
+    d: 0.54,
+  });
+  pushBoltMoundParts(chromeParts, silverParts, {
+    cx: 0,
+    baseY: deckY + 0.19,
+    cz: 0,
+    w: m.innerW,
+    d: m.innerD,
+    moundH: 0.055,
+    boltCount: 28,
+    seed: 193,
+    boltScale: 0.82,
+    recessedRect: true,
+  });
+
+  sharedRlAfterGeos = {
+    fullPalletWood: mergeTransformedGeometries(woodParts),
+    green: mergeTransformedGeometries(greenParts),
+    dark: mergeTransformedGeometries(darkParts),
+    chrome: mergeTransformedGeometries(chromeParts),
+    silver: mergeTransformedGeometries(silverParts),
+    floorLabelPlane: new THREE.PlaneGeometry(1.5, 0.66),
+  };
+  return sharedRlAfterGeos;
+}
+
 export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config, registerAnimRefs }: Props) {
   const { id, x, z } = config;
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
@@ -227,6 +310,9 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
 
   const badgeTex = useMemo(() => getBadgeTexture(id, '#60A5FA'), [id]);
   const stationPadTex = useMemo(() => getRlStationPadTexture(id), [id]);
+  const afterRollingTex = useMemo(() => getAfterRollingPadTexture(), []);
+  const afterRollingGeos = useMemo(() => getRlAfterStagingGeos(), []);
+  const occupiedAfterSlots = AFTER_ROLLING_BOX_SLOTS[id] ?? [];
 
   const geos = useMemo(
     () => ({
@@ -318,6 +404,33 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         <primitive object={GEOS.rlBayPadPlane} attach="geometry" />
         <meshBasicMaterial map={stationPadTex} transparent opacity={isDimmed ? 0.25 : 0.85} depthWrite={false} />
       </mesh>
+
+      {/* Painted Floor Label "AFTER ROLLING" inside the lengthwise (membujur) yellow bay beside output box */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-2.89, 0.017, 0.99]}>
+        <primitive object={afterRollingGeos.floorLabelPlane} attach="geometry" />
+        <meshBasicMaterial map={afterRollingTex} transparent opacity={isDimmed ? 0.35 : 0.95} depthWrite={false} />
+      </mesh>
+
+      {/* Full-length Dark Wooden Pallet spanning the entire yellow bay whenever 1+ box is staged */}
+      {occupiedAfterSlots.length > 0 && (
+        <mesh
+          position={[-2.89, 0, 0.99]}
+          geometry={afterRollingGeos.fullPalletWood}
+          material={MATS.palletWoodDark}
+          castShadow
+          receiveShadow
+        />
+      )}
+
+      {/* Partial Hollow Green Boxes seated atop the full wooden pallet (empty bays keep floor label "AFTER ROLLING" visible) */}
+      {occupiedAfterSlots.map((slotX) => (
+        <group key={`ar-box-${slotX}`} position={[slotX, 0, 0.99]}>
+          <mesh geometry={afterRollingGeos.green} material={MATS.rlGreen} castShadow receiveShadow />
+          <mesh geometry={afterRollingGeos.dark} material={MATS.darkSteel} />
+          <mesh geometry={afterRollingGeos.chrome} material={MATS.chromeMetal} />
+          <mesh geometry={afterRollingGeos.silver} material={MATS.silverMetal} />
+        </group>
+      ))}
 
       {/* Exposed Spinning Bright-Orange 5-Spoked Flywheel inside Curved Green Belt-Guard */}
       <group ref={flywheelRef} position={[-0.98, 1.66, -0.44]}>
@@ -435,8 +548,8 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         <mesh position={[0, 0.03, 0]} geometry={GEOS.andonSeg} material={status === 'running' ? ANDON_MATS.greenOn : ANDON_MATS.off} />
       </group>
 
-      {/* Input Blank Baut Blue Tote (+X side) */}
-      <mesh ref={stockMeshRef} position={[2.65, 0.62, 0]} geometry={geos.blankTote} material={MATS.toteBlue} castShadow />
+      {/* Input Blank Baut Blue Tote (+X side, seated directly atop its dark wooden pallet) */}
+      <mesh ref={stockMeshRef} position={[2.65, 0.522, 0]} geometry={geos.blankTote} material={MATS.toteBlue} castShadow />
 
       {/* Pixar Rolling Operator standing atop the North Loading Stairs pouring blank bolts into hopper */}
       <RollingOperator

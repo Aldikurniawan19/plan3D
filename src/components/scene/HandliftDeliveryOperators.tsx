@@ -910,7 +910,7 @@ export const HandliftDeliveryOperators = memo(function HandliftDeliveryOperators
               }}
               visible={agent.hasLoad}
             >
-              <mesh geometry={geos.payloadWood} material={MATS.woodPallet} />
+              <mesh geometry={geos.payloadWood} material={MATS.palletWoodDark} />
               <mesh geometry={geos.payloadBlue} material={MATS.toteBlue} castShadow />
               <mesh geometry={geos.payloadDark} material={MATS.darkSteel} />
               <mesh geometry={geos.payloadSilver} material={MATS.silverMetal} />

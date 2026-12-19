@@ -241,6 +241,20 @@ export const MATS = {
     roughness: 0.38,
     metalness: 0.08,
   }),
+  // Dark weathered industrial slatted wooden pallet (matching factory photo)
+  palletWoodDark: new THREE.MeshStandardMaterial({
+    color: 0x4b3b30,
+    roughness: 0.82,
+    metalness: 0.03,
+  }),
+  // Satin brushed industrial aluminum catch box for direct machine outputs (except NG)
+  aluminumBox: new THREE.MeshPhysicalMaterial({
+    color: 0xd8dfe8,
+    roughness: 0.26,
+    metalness: 0.86,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.26,
+  }),
   goodTag: new THREE.MeshStandardMaterial({
     map: getBoxTagTexture('GOOD', '#1D4ED8', '#FFFFFF'),
     roughness: 0.35,
