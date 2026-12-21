@@ -19,6 +19,8 @@ export type CamPresetKey =
   | 'postersRl'
   | 'aparHd'
   | 'aparRl'
+  | 'wasteHd'
+  | 'wasteRl'
   | 'iso'
   | 'top90';
 export type FilterMode = 'all' | 'heading' | 'rolling';

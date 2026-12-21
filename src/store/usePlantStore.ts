@@ -371,6 +371,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       tourActive: false,
       cinematicActive: false,
       cinematicPaused: false,
+      activeCamPreset: stationId === 'waste-hd' ? 'wasteHd' : 'wasteRl',
     });
     simRuntime.cameraControlBridge.moveTo?.(
       [stationX + offsetX, 1.04, stationZ - 2.38],
@@ -488,6 +489,14 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     }
     if (preset === 'sbRolling') {
       get().openShadowBoard('rolling');
+      return;
+    }
+    if (preset === 'wasteHd') {
+      get().openWasteBin('waste-hd', 'b3');
+      return;
+    }
+    if (preset === 'wasteRl') {
+      get().openWasteBin('waste-rl1', 'b3');
       return;
     }
     const cfg = CAM_PRESETS[preset];
