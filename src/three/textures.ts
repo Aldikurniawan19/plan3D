@@ -1468,3 +1468,366 @@ export function getWallPosterTexture(variant: 'safetyFirst' | 'fiveS' | 'ppe'): 
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Blue corrugated PP backboard ("impraboard") texture for each machine's Kaizen/5S workstation desk:
+ * - Subtle horizontal PP fluting ribs
+ * - Top-left yellow "KANBAN" tape label
+ * - Lower-right upper "PIC" label + 2 operator ID portrait cards (GRUP A & GRUP B)
+ * - Lower-right lower "LABEL WIRE" label + laminated wire tag card inside clear sleeve
+ */
+export function getWorkstationBackboardTexture(): THREE.CanvasTexture {
+  const key = 'ws-backboard-blue-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 768;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Royal industrial blue impraboard base
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#2563c9');
+  grad.addColorStop(0.5, '#1e54b3');
+  grad.addColorStop(1, '#184699');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Fine horizontal corrugated PP fluting lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.065)';
+  ctx.lineWidth = 1.5;
+  for (let y = 4; y < H; y += 7) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(10, 25, 64, 0.16)';
+  for (let y = 7; y < H; y += 7) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Horizontal & vertical white divider tape separating lower PIC / LABEL WIRE zone from top Kanban section
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+  ctx.fillRect(0, 388, W, 3);
+  ctx.fillRect(284, 388, 3, H - 388);
+  ctx.fillRect(284, 578, W - 284, 3);
+
+  // Helper: small yellow label sticker
+  const drawTapeLabel = (x: number, y: number, w: number, h: number, label: string) => {
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#111827';
+    ctx.font = '800 15px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+  };
+
+  // Top-left KANBAN label (pocket mesh sits directly below this in 3D)
+  drawTapeLabel(48, 178, 96, 24, 'KANBAN');
+
+  // Subtle corner mounting screws
+  ctx.fillStyle = '#cbd5e1';
+  for (const [sx, sy] of [
+    [16, 16],
+    [W - 16, 16],
+    [16, 376],
+    [W - 16, 376],
+    [W - 16, H - 16],
+    [16, H - 16],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Right-middle: PIC section with 2 operator ID photo cards
+  drawTapeLabel(360, 404, 72, 22, 'PIC');
+
+  const drawPicCard = (cx: number, y: number, groupLabel: string, hairColor: string) => {
+    const cw = 82;
+    const ch = 122;
+    ctx.fillStyle = '#f8fafc';
+    drawRoundedRect(ctx, cx - cw / 2, y, cw, ch, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Red-blue portrait backdrop inside card
+    ctx.fillStyle = '#3b82f6';
+    ctx.fillRect(cx - cw / 2 + 6, y + 6, cw - 12, 80);
+
+    // Operator uniform shoulders (blue polo)
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.ellipse(cx, y + 86, 26, 22, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Face & hair
+    ctx.fillStyle = '#eab68a';
+    ctx.beginPath();
+    ctx.arc(cx, y + 42, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hairColor;
+    ctx.beginPath();
+    ctx.arc(cx, y + 36, 16, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Name lines & group bar
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(cx - 26, y + 95, 52, 5);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 10px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(groupLabel, cx, y + 111);
+  };
+
+  drawPicCard(348, 438, 'GRUP A', '#1f2937');
+  drawPicCard(446, 438, 'GRUP B', '#292524');
+
+  // Right-bottom: LABEL WIRE section with clear sleeve + coil specification tag card
+  drawTapeLabel(334, 594, 128, 22, 'LABEL WIRE');
+  // Clear pocket backing
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.fillRect(326, 626, 144, 114);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(326, 626, 144, 114);
+
+  // White & green laminated wire coil tag card inside sleeve
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(344, 636, 108, 92);
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(344, 636, 108, 18);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 11px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('WIRE TAG', 398, 645);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(354, 666, 88, 5);
+  ctx.fillRect(354, 678, 62, 4);
+  ctx.fillRect(354, 690, 74, 4);
+  // Small barcode bars
+  ctx.fillStyle = '#0f172a';
+  for (let b = 0; b < 14; b++) {
+    ctx.fillRect(356 + b * 6, 703, b % 3 === 0 ? 3.5 : 1.8, 16);
+  }
+
+  // Outer subtle border frame
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Vertical portrait Operator Log / MES tablet UI displayed inside the silver frame on the left half of the desk backboard.
+ */
+export function getWorkstationMonitorTexture(): THREE.CanvasTexture {
+  const key = 'ws-monitor-mes-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 256;
+  const H = 448;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Clean light MES application screen
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top app header bar
+  ctx.fillStyle = '#1e3a8a';
+  ctx.fillRect(0, 0, W, 38);
+  ctx.fillStyle = '#e0f2fe';
+  ctx.font = '700 13px "Inter", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('OPERATOR LOG SHEET', 14, 19);
+
+  // Sub-header card
+  ctx.fillStyle = '#ffffff';
+  drawRoundedRect(ctx, 12, 50, 178, 86, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Blue primary action button inside card
+  ctx.fillStyle = '#2563eb';
+  drawRoundedRect(ctx, 24, 96, 88, 26, 6);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 11px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('INPUT DATA', 68, 109);
+
+  // Form lines inside top card
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(24, 66, 118, 6);
+  ctx.fillRect(24, 79, 86, 5);
+
+  // Main table/log panel
+  ctx.fillStyle = '#ffffff';
+  drawRoundedRect(ctx, 12, 148, 178, 282, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Table row entries
+  for (let r = 0; r < 11; r++) {
+    const ry = 166 + r * 23;
+    ctx.fillStyle = r % 2 === 0 ? '#f8fafc' : '#ffffff';
+    ctx.fillRect(18, ry - 8, 166, 20);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(24, ry, 58, 4);
+    ctx.fillStyle = r === 2 || r === 6 ? '#22c55e' : '#94a3b8';
+    ctx.fillRect(148, ry - 2, 26, 8);
+  }
+
+  // Right-side yellow/amber status buttons column (matching operator tablet photo)
+  for (let b = 0; b < 9; b++) {
+    const by = 60 + b * 40;
+    ctx.fillStyle = b === 0 ? '#22c55e' : '#eab308';
+    drawRoundedRect(ctx, 202, by, 42, 26, 5);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(210, by + 11, 26, 4);
+  }
+
+  // Subtle diagonal glass glare
+  const glare = ctx.createLinearGradient(0, 0, W, H * 0.7);
+  glare.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+  glare.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)');
+  glare.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = glare;
+  ctx.fillRect(0, 0, W, H);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Middle-shelf front identification plate: white rectangle with yellow safety border "ATK, ALAT BANTU, DLL".
+ */
+export function getWorkstationAtkSignTexture(): THREE.CanvasTexture {
+  const key = 'ws-atk-sign-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 128;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(10, 10, W - 20, H - 20);
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '800 38px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ATK, ALAT BANTU, DLL', W / 2, H / 2 + 2);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Top desk mat texture with dark base, left zebra black-white sample gauge strip, and white/green checksheets.
+ */
+export function getWorkstationChecksheetTexture(): THREE.CanvasTexture {
+  const key = 'ws-checksheet-mat-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 384;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Dark slate worktop surface
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(0, 0, W, H);
+
+  // Left-side black/white striped bolt sample ruler chart under monitor
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(18, 22, 232, 336);
+  for (let i = 0; i < 12; i++) {
+    const sy = 44 + i * 25;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(28, sy, 98, 12);
+    ctx.fillRect(142, sy, 98, 12);
+  }
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '700 12px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('SAMPLE', 134, 34);
+
+  // Light green checksheet pad (right-front)
+  ctx.save();
+  ctx.translate(382, 240);
+  ctx.rotate(0.05);
+  ctx.fillStyle = '#bbf7d0';
+  ctx.fillRect(-108, -76, 216, 152);
+  ctx.strokeStyle = '#16a34a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-98, -66, 196, 132);
+  for (let r = 0; r < 6; r++) {
+    ctx.beginPath();
+    ctx.moveTo(-98, -42 + r * 20);
+    ctx.lineTo(98, -42 + r * 20);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Slightly skewed crisp white inspection log sheet overlapping left-center
+  ctx.save();
+  ctx.translate(282, 218);
+  ctx.rotate(-0.14);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-102, -78, 204, 156);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-102, -78, 204, 156);
+  ctx.fillStyle = '#64748b';
+  for (let r = 0; r < 8; r++) {
+    ctx.fillRect(-88, -62 + r * 17, 176, 2.5);
+  }
+  ctx.restore();
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

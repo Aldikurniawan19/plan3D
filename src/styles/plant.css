@@ -968,7 +968,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
   gap: 6px;
   width: fit-content;
-  max-width: calc(100vw - 384px);
+  max-width: calc(100vw - 24px);
   box-sizing: border-box;
   transition: transform var(--transition-ui), opacity var(--transition-ui);
 }
@@ -1551,26 +1551,7 @@ input[type='range']::-moz-range-thumb {
   gap: 8px;
 }
 
-/* Bottom-Right Copyright Pill (Preset "Mirip Apple" — Blur 5px, Tint 1%) */
-.copyright-badge {
-  position: fixed;
-  overflow: hidden;
-  bottom: 12px;
-  right: 12px;
-  z-index: 32;
-  padding: 9px 18px;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.015em;
-  color: #ffffff;
-  text-shadow:
-    0 1px 4px rgba(2, 6, 23, 0.92),
-    0 0 10px rgba(2, 6, 23, 0.65);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-/* Laptop / medium desktop: keep all 10 buttons visible on 1 row without overlapping copyright */
+/* Laptop / medium desktop: slightly tighter padding so all 10 buttons fit cleanly on 1 row */
 @media (max-width: 1380px) {
   .cam-row {
     gap: 3px;
@@ -1589,27 +1570,13 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-/* Small desktop / tablet: dock moves above copyright badge and uses full width */
+/* Small desktop / tablet */
 @media (max-width: 1199px) {
-  #bottom-dock {
-    bottom: 48px;
-    max-width: calc(100vw - 24px);
-  }
-  #bottom-dock.collapsed {
-    transform: translate(-50%, calc(100% + 68px));
-  }
   .cinematic-overlay {
-    bottom: 50px;
     width: min(740px, calc(100vw - 24px));
   }
   .hover-pill {
-    bottom: 148px;
     max-width: calc(100vw - 24px);
-  }
-  .copyright-badge {
-    bottom: 10px;
-    font-size: 10.5px;
-    padding: 6px 13px;
   }
 }
 
@@ -1635,14 +1602,14 @@ input[type='range']::-moz-range-thumb {
     gap: 4px;
   }
   .hover-pill {
-    bottom: 184px;
+    bottom: 144px;
   }
 }
 
 /* Phone / small window: compact zoom bar + wrapped cam buttons + clean popover */
 @media (max-width: 640px) {
   #bottom-dock {
-    bottom: 44px;
+    bottom: 6px;
     max-width: calc(100vw - 16px);
     gap: 5px;
   }
@@ -1696,7 +1663,7 @@ input[type='range']::-moz-range-thumb {
   .detail-nav-popover {
     width: min(920px, calc(100vw - 16px));
     padding: 10px 10px 8px;
-    max-height: calc(100vh - 190px);
+    max-height: calc(100vh - 155px);
     overflow-y: auto;
   }
   .detail-nav-head-actions {
@@ -1704,35 +1671,20 @@ input[type='range']::-moz-range-thumb {
     justify-content: flex-end;
   }
   .hover-pill {
-    bottom: 206px;
+    bottom: 168px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 
-/* Very small phones: avoid badge collision with spot count or restore tab */
+/* Very small phones */
 @media (max-width: 460px) {
   .spot-count {
     display: none;
   }
   .spot-pill {
     max-width: 96px;
-  }
-  #tab-bottom {
-    left: 10px;
-    transform: translate(0, 120%);
-    padding: 6px 11px;
-    font-size: 11px;
-  }
-  #tab-bottom.visible {
-    transform: translate(0, 0);
-  }
-  .copyright-badge {
-    bottom: 8px;
-    right: 10px;
-    font-size: 10px;
-    padding: 5px 10px;
   }
 }
 

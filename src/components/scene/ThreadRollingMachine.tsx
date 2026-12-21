@@ -17,6 +17,7 @@ import {
   getRlStationPadTexture,
 } from '../../three/textures';
 import type { MachineAnimRefs } from './ColdHeadingMachine';
+import { MachineWorkstationDesk } from './MachineWorkstationDesk';
 import { RollingOperator } from './RollingOperator';
 
 interface Props {
@@ -560,6 +561,9 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         bucketPivotRef={rlOpBucketRef}
         pourBoltsRef={rlOpPourBoltsRef}
       />
+
+      {/* Kaizen/5S Operator Workstation Desk (facing South +Z beside machine & input tote) */}
+      <MachineWorkstationDesk position={[1.28, 0, 1.34]} rotationY={0} />
 
       {/* Top-Facing Rounded Code Badge (RL-11 .. RL-26) */}
       {labelsVisible && (

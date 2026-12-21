@@ -79,10 +79,6 @@ export function App() {
       <CinematicFlowOverlay />
       <SplashCurtain />
 
-      <div className="copyright-badge liquid-glass pill" aria-label="Hak Cipta">
-        &copy; {new Date().getFullYear()} Aldi Kurniawan
-      </div>
-
       {!cleanMode && hoveredMeta && (
         <div className="panel hover-pill">
           <span className="mono" style={{ fontWeight: 700 }}>

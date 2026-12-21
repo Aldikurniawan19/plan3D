@@ -361,7 +361,7 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Vibratory bowl mengorientasikan blank baut meluncur menyusuri guide rail kembar menuju celah die, sementara cutting oil mengalir untuk pelumasan dan pendinginan.',
     duration: 6.5,
-    startPos: [8.45, 2.38, 1.85],
+    startPos: [7.78, 2.32, 1.56],
     endPos: [6.45, 2.06, 1.92],
     startTarget: [8.15, 1.82, -0.02],
     endTarget: [7.38, 1.44, 0.04],
