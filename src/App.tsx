@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BottomDock } from './components/hud/BottomDock';
 import { CinematicFlowOverlay } from './components/hud/CinematicFlowOverlay';
 import { EdgeRestoreTabs } from './components/hud/EdgeRestoreTabs';
+import { FmdsBoardModal } from './components/hud/FmdsBoardModal';
 import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
 import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
@@ -59,6 +60,7 @@ export function App() {
         const st = usePlantStore.getState();
         if (st.cinematicActive) st.stopCinematicFlow();
         else if (st.wasteBinSelection) st.closeWasteBin();
+        else if (st.fmdsBoardId) st.closeFmdsBoard();
         else if (st.shadowBoardId) st.closeShadowBoard();
         else st.selectMachine(null);
       }
@@ -77,6 +79,7 @@ export function App() {
       <LeftMapPanel />
       <RightInspectorDrawer />
       <ShadowBoardModal />
+      <FmdsBoardModal />
       <WasteBinModal />
       <BottomDock />
       <CinematicFlowOverlay />

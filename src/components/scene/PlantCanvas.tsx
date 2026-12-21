@@ -6,6 +6,7 @@ import { usePlantStore } from '../../store/usePlantStore';
 import { BuildingShell } from './BuildingShell';
 import { CameraRig } from './CameraRig';
 import { FireExtinguisherStations } from './FireExtinguisherStations';
+import { FmdsBoards } from './FmdsBoards';
 import { HandliftDeliveryOperators } from './HandliftDeliveryOperators';
 import { LightingAndEffects } from './LightingAndEffects';
 import { MachinesGrid } from './MachinesGrid';
@@ -84,6 +85,7 @@ export function PlantCanvas() {
             <RawMaterialRoom />
             <MachinesGrid />
             <PolyboxCornerRacks />
+            <FmdsBoards />
             <WasteBinStations />
             <FireExtinguisherStations />
             <HandliftDeliveryOperators />

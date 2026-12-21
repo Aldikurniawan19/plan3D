@@ -108,6 +108,7 @@ interface PlantUIState {
   processSubFocus: 'die' | 'hopper' | 'chute';
   processSlowMo: boolean;
   shadowBoardId: 'heading' | 'rolling' | null;
+  fmdsBoardId: 'heading' | 'rolling' | null;
   wasteBinSelection: { stationId: 'waste-hd' | 'waste-rl1'; bin: 'b3' | 'recycle' } | null;
   wallMode: WallMode;
   roofMode: RoofMode;
@@ -150,6 +151,8 @@ interface PlantUIState {
   closeRollingProcess: () => void;
   openShadowBoard: (id: 'heading' | 'rolling') => void;
   closeShadowBoard: () => void;
+  openFmdsBoard: (id: 'heading' | 'rolling') => void;
+  closeFmdsBoard: () => void;
   openWasteBin: (stationId: 'waste-hd' | 'waste-rl1', bin?: 'b3' | 'recycle') => void;
   closeWasteBin: () => void;
   toggleProcessSlowMo: () => void;
@@ -214,6 +217,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   processSubFocus: 'die',
   processSlowMo: false,
   shadowBoardId: null,
+  fmdsBoardId: null,
   wasteBinSelection: null,
   wallMode: 'auto',
   roofMode: 'auto',
@@ -265,6 +269,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       selectedId: id,
       processViewId: m.type === 'rolling' && s.processViewId === id ? id : null,
       shadowBoardId: null,
+      fmdsBoardId: null,
       wasteBinSelection: null,
       panels: { ...s.panels, rightHidden: false },
       ...(focusCam ? { followCrane: false, tourActive: false } : {}),
@@ -338,6 +343,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     const viewX = boardX + 0.85;
     set({
       shadowBoardId: id,
+      fmdsBoardId: null,
       wasteBinSelection: null,
       selectedId: null,
       processViewId: null,
@@ -356,6 +362,34 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
   closeShadowBoard: () => set({ shadowBoardId: null }),
 
+  openFmdsBoard: (id) => {
+    const boardX = id === 'heading' ? -6.75 : 6.75;
+    const boardY = 1.62;
+    const boardZ = 19.92;
+    // Slight horizontal offset keeps the entire 3.2m Mieruka board visible on the left beside the right-hand modal
+    // Camera sits cleanly in the walkway at z = 16.95 (clear of HD-6 reel & RL-16 desk/tote)
+    const viewX = boardX + 0.72;
+    set({
+      fmdsBoardId: id,
+      shadowBoardId: null,
+      wasteBinSelection: null,
+      selectedId: null,
+      processViewId: null,
+      followCrane: false,
+      tourActive: false,
+      cinematicActive: false,
+      cinematicPaused: false,
+      activeCamPreset: id === 'heading' ? 'fmdsHd' : 'fmdsRl',
+    });
+    simRuntime.cameraControlBridge.moveTo?.(
+      [viewX, boardY + 0.1, boardZ - 2.97],
+      [viewX, boardY, boardZ],
+      0.85
+    );
+  },
+
+  closeFmdsBoard: () => set({ fmdsBoardId: null }),
+
   openWasteBin: (stationId, bin = 'b3') => {
     const stationX = stationId === 'waste-hd' ? -10.35 : 4.55;
     const stationZ = -13.36;
@@ -365,6 +399,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     set({
       wasteBinSelection: { stationId, bin },
       shadowBoardId: null,
+      fmdsBoardId: null,
       selectedId: null,
       processViewId: null,
       followCrane: false,
@@ -499,12 +534,21 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       get().openWasteBin('waste-rl1', 'b3');
       return;
     }
+    if (preset === 'fmdsHd') {
+      get().openFmdsBoard('heading');
+      return;
+    }
+    if (preset === 'fmdsRl') {
+      get().openFmdsBoard('rolling');
+      return;
+    }
     const cfg = CAM_PRESETS[preset];
     set({
       followCrane: false,
       tourActive: false,
       cinematicActive: false,
       shadowBoardId: null,
+      fmdsBoardId: null,
       wasteBinSelection: null,
       activeCamPreset: preset,
     });

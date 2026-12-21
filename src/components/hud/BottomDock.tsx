@@ -21,12 +21,41 @@ import { CAM_PRESET_LIST } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 import type { CamPresetKey } from '../../types/plant';
 
-const GROUP_META = [
-  { key: 'production', title: 'Detail Produksi & Mesin' },
-  { key: 'material', title: 'Ruang Bahan & Akses' },
-  { key: 'safety', title: '5S, Poster, APAR & Tong' },
-  { key: 'overview', title: 'Ringkasan Plan 2' },
-] as const;
+const NAV_COLUMNS: Array<
+  Array<{ title: string; keys: readonly CamPresetKey[] }>
+> = [
+  [
+    {
+      title: 'Produksi & Mesin',
+      keys: ['hdArea', 'hdDetail', 'rlArea', 'rlDetail', 'handlift'],
+    },
+  ],
+  [
+    {
+      title: 'Ruang Bahan & Akses',
+      keys: ['crossRoad', 'raw', 'raw45k', 'raw35k'],
+    },
+    {
+      title: 'Ringkasan Plan 2',
+      keys: ['aisle', 'iso', 'top90'],
+    },
+  ],
+  [
+    {
+      title: 'Papan 5S, FMDS & Poster',
+      keys: ['sbHeading', 'sbRolling', 'fmdsHd', 'fmdsRl', 'postersHd', 'postersRl'],
+    },
+  ],
+  [
+    {
+      title: 'APAR & Tong Sampah',
+      keys: ['aparHd', 'aparRl', 'wasteHd', 'wasteRl'],
+    },
+  ],
+];
+
+const PRESET_MAP = new Map(CAM_PRESET_LIST.map((item) => [item.key, item]));
+const PRESET_INDEX_MAP = new Map(CAM_PRESET_LIST.map((item, idx) => [item.key, idx + 1]));
 
 export function BottomDock() {
   const cleanMode = usePlantStore((s) => s.cleanMode);
@@ -143,29 +172,41 @@ export function BottomDock() {
           </div>
 
           <div className="detail-nav-groups">
-            {GROUP_META.map((grp) => (
-              <div key={grp.key} className="detail-nav-col">
-                <div className="detail-nav-group-label">{grp.title}</div>
-                <div className="detail-nav-list">
-                  {CAM_PRESET_LIST.filter((item) => item.group === grp.key).map((item) => {
-                    const globalNum = CAM_PRESET_LIST.findIndex((p) => p.key === item.key) + 1;
-                    const isActive = activeCamPreset === item.key;
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        className={`detail-nav-item ${isActive ? 'active' : ''}`}
-                        onClick={() => handleSelectPreset(item.key)}
-                      >
-                        <div className="detail-nav-item-top">
-                          <span className="detail-nav-item-name">{item.label}</span>
-                          {globalNum <= 9 && <span className="detail-kbd mono">{globalNum}</span>}
-                        </div>
-                        <span className="detail-nav-item-sub">{item.subtitle}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+            {NAV_COLUMNS.map((sections, colIdx) => (
+              <div key={colIdx} className="detail-nav-col">
+                {sections.map((sec, secIdx) => (
+                  <div
+                    key={sec.title}
+                    className={`detail-nav-section ${secIdx > 0 ? 'detail-nav-section-gap' : ''}`}
+                  >
+                    <div className="detail-nav-group-label">{sec.title}</div>
+                    <div className="detail-nav-list">
+                      {sec.keys.map((key) => {
+                        const item = PRESET_MAP.get(key);
+                        if (!item) return null;
+                        const globalNum = PRESET_INDEX_MAP.get(key) ?? 99;
+                        const isActive = activeCamPreset === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            className={`detail-nav-item ${isActive ? 'active' : ''}`}
+                            onClick={() => handleSelectPreset(item.key)}
+                            title={`${item.label} — ${item.subtitle}`}
+                          >
+                            <div className="detail-nav-item-top">
+                              <span className="detail-nav-item-name">{item.label}</span>
+                              {globalNum <= 9 && (
+                                <span className="detail-kbd mono">{globalNum}</span>
+                              )}
+                            </div>
+                            <span className="detail-nav-item-sub">{item.subtitle}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>

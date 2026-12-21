@@ -1831,3 +1831,236 @@ export function getWorkstationChecksheetTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * High-resolution FMDS / Mieruka Board texture matching the uploaded reference diagram:
+ * - Solid cobalt blue panel with underlined "Dept / Line :" header + centered white "Mieruka board" placard
+ * - 6 columns: Safety | Quality | Cost | Delivery | Morale | Env
+ * - 4 rows of white KPI cards including the Safety Calendar cross grid, exact labels, and clean typography
+ */
+export function getFmdsBoardTexture(deptLine: string): THREE.CanvasTexture {
+  const key = `fmds-mieruka-board-${deptLine}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1600;
+  const H = 900;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // 1. Industrial royal-blue board face
+  ctx.fillStyle = '#006DB7';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle top-to-bottom lighting gradient so the board reads naturally in 3D
+  const sheen = ctx.createLinearGradient(0, 0, 0, H);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+  sheen.addColorStop(1, 'rgba(0, 0, 0, 0.12)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer crisp dark border
+  ctx.strokeStyle = '#0B3A5E';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  // 2. Top-left underlined "Dept / Line :" + dynamic line name
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 32px "Inter", "Segoe UI", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const deptLabel = 'Dept / Line :';
+  ctx.fillText(deptLabel, 42, 62);
+  const deptMetrics = ctx.measureText(deptLabel);
+  ctx.fillRect(42, 68, deptMetrics.width, 3);
+  if (deptLine) {
+    ctx.font = '700 30px "Inter", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillText(deptLine, 54 + deptMetrics.width, 62);
+  }
+
+  // 3. Centered white title placard "Mieruka board" (without spellcheck squiggly)
+  const titleW = 300;
+  const titleH = 56;
+  const titleX = (W - titleW) / 2;
+  const titleY = 18;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(titleX, titleY, titleW, titleH);
+  ctx.restore();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(titleX, titleY, titleW, titleH);
+  ctx.fillStyle = '#111827';
+  ctx.font = '700 32px "Inter", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Mieruka board', W / 2, titleY + titleH / 2 + 2);
+
+  // 4. Column headers (6 columns)
+  const COLS = ['Safety', 'Quality', 'Cost', 'Delivery', 'Morale', 'Env'];
+  const padX = 28;
+  const colGap = 24;
+  const rowGap = 22;
+  const gridTop = 128;
+  const gridBot = H - 30;
+  const cardW = (W - padX * 2 - colGap * (COLS.length - 1)) / COLS.length;
+  const cardH = (gridBot - gridTop - rowGap * 3) / 4;
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '600 32px "Inter", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  COLS.forEach((colName, ci) => {
+    const cx = padX + ci * (cardW + colGap) + cardW / 2;
+    ctx.fillText(colName, cx, 102);
+  });
+
+  // Helper to draw a crisp Safety Calendar cross-grid inside Row 0, Col 0
+  const drawSafetyCalendar = (x: number, y: number, w: number, h: number) => {
+    // Mini title
+    ctx.fillStyle = '#111827';
+    ctx.font = '700 10px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Safety Calendar', x + w * 0.36, y + 12);
+
+    // Month / Target mini boxes on top-right
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + w * 0.56, y + 18, w * 0.38, 22);
+    ctx.strokeRect(x + w * 0.56, y + 44, w * 0.38, 32);
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 9px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Month :', x + w * 0.58, y + 29);
+    ctx.fillText('Target :', x + w * 0.58, y + 54);
+
+    // Cross grid cell sizing
+    const cs = 17;
+    const gx0 = x + 18;
+    const gy0 = y + 20;
+    const drawCell = (col: number, row: number, fill: string, text?: string) => {
+      const cx = gx0 + col * cs;
+      const cy = gy0 + row * cs;
+      ctx.fillStyle = fill;
+      ctx.fillRect(cx, cy, cs, cs);
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 0.85;
+      ctx.strokeRect(cx, cy, cs, cs);
+      if (text) {
+        ctx.fillStyle = fill === '#FFFFFF' ? '#334155' : '#0F172A';
+        ctx.font = '600 8px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, cx + cs / 2, cy + cs / 2 + 0.5);
+      }
+    };
+
+    // Vertical top bar of cross (cols 2 & 3, rows 0..3)
+    drawCell(2, 0, '#16A34A');
+    drawCell(3, 0, '#FFFFFF', '31');
+    drawCell(2, 1, '#16A34A');
+    drawCell(3, 1, '#FFFFFF', '30');
+    drawCell(2, 2, '#16A34A');
+    drawCell(3, 2, '#FFFFFF', '29');
+    drawCell(2, 3, '#16A34A');
+    drawCell(3, 3, '#FFFFFF', '28');
+
+    // Horizontal middle arms (rows 4..5, cols 0..6)
+    const midTop = ['5', '6', '7', '27', '26', '25', '24'];
+    const midBot = ['10', '11', '12', '20', '21', '22', '23'];
+    for (let k = 0; k < 7; k++) {
+      drawCell(k, 4, k === 2 ? '#FACC15' : '#FFFFFF', midTop[k]);
+      drawCell(k, 5, k === 2 ? '#16A34A' : '#FFFFFF', midBot[k]);
+    }
+
+    // Vertical bottom bar of cross (cols 2 & 3, rows 6..8)
+    drawCell(2, 6, '#DC2626');
+    drawCell(3, 6, '#FFFFFF', '19');
+    drawCell(2, 7, '#FFFFFF', '15');
+    drawCell(3, 7, '#FFFFFF', '18');
+    drawCell(2, 8, '#FFFFFF', '16');
+    drawCell(3, 8, '#FFFFFF', '17');
+
+    // Bottom-left color legend pills
+    const leg = [
+      { label: 'Safe day', color: '#16A34A', yOff: 0, textCol: '#FFFFFF' },
+      { label: 'Near Miss', color: '#FACC15', yOff: 18, textCol: '#111827' },
+      { label: 'Accident', color: '#DC2626', yOff: 36, textCol: '#FFFFFF' },
+    ];
+    leg.forEach((item) => {
+      const ly = y + h - 54 + item.yOff;
+      ctx.fillStyle = item.color;
+      ctx.fillRect(x + 12, ly, 42, 13);
+      ctx.fillStyle = item.textCol;
+      ctx.font = '700 7.5px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.label, x + 33, ly + 6.5);
+    });
+  };
+
+  // 5. Card contents matching the exact 4x6 layout of the uploaded Mieruka board image
+  const CARD_TEXT: (string[] | null)[][] = [
+    [null, ['Cust claim'], ['Scrap ratio'], ['Prod Ach'], ['QCC'], null],
+    [['Safety', '0- Accident'], ['NG'], null, null, ['SS'], null],
+    [null, null, null, null, null, null],
+    [
+      ['Kaizen'],
+      ['NG Heading', 'Reduction'],
+      ['Scrap', 'reduction'],
+      ['O.R. Rolling', 'Improvement'],
+      ['Kubota QCC', 'Contest'],
+      null,
+    ],
+  ];
+
+  for (let r = 0; r < 4; r++) {
+    for (let col = 0; col < 6; col++) {
+      const x = padX + col * (cardW + colGap);
+      const y = gridTop + r * (cardH + rowGap);
+
+      // Crisp white card + thin steel border
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x, y, cardW, cardH);
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, cardW, cardH);
+
+      if (r === 0 && col === 0) {
+        drawSafetyCalendar(x, y, cardW, cardH);
+        continue;
+      }
+
+      const lines = CARD_TEXT[r][col];
+      if (!lines) continue;
+
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (lines.length === 1) {
+        ctx.font = '600 28px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText(lines[0], x + cardW / 2, y + cardH / 2);
+      } else {
+        const isSmallSecond = r === 3 && col === 3;
+        ctx.font = '600 27px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText(lines[0], x + cardW / 2, y + cardH / 2 - 19);
+        ctx.font = isSmallSecond
+          ? '500 21px "Inter", "Segoe UI", sans-serif'
+          : '600 27px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText(lines[1], x + cardW / 2, y + cardH / 2 + 19);
+      }
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

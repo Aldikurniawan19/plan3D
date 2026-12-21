@@ -21,6 +21,8 @@ export type CamPresetKey =
   | 'aparRl'
   | 'wasteHd'
   | 'wasteRl'
+  | 'fmdsHd'
+  | 'fmdsRl'
   | 'iso'
   | 'top90';
 export type FilterMode = 'all' | 'heading' | 'rolling';
