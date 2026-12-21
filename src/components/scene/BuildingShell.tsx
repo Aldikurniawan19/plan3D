@@ -16,6 +16,16 @@ const PROD_LEN = PLANT.maxZ - PLANT.fenceZ; // 38.5
 const RAW_LEN = PLANT.fenceZ - PLANT.minZ; // 13.5
 const MID_Z = (PLANT.minZ + PLANT.maxZ) / 2; // -4
 
+// Raw Material Room East (right) wall truck loading door — centered cleanly in the truss bay between Z=-45.8 and Z=-54.2
+const RAW_EAST_DOOR_Z = -50.5;
+const RAW_EAST_DOOR_W = 5.8;
+const RAW_EAST_DOOR_H = 4.8;
+// Spacious drive-in truck loading lane behind the right 5x10 wire rod stacks (stops before center North door at X=0)
+const TRUCK_LANE_Z = -51.8;
+const TRUCK_LANE_W = 8.0;
+const TRUCK_LANE_MIN_X = 2.6;
+const TRUCK_LANE_MAX_X = PLANT.maxX - 0.2;
+
 // East-West cross-road along the South side of the yellow fence (T-junction)
 const CROSS_Z = -15.15;
 const CROSS_W = 2.1;
@@ -103,6 +113,14 @@ export const BuildingShell = memo(function BuildingShell() {
         h: 2.4,
         tex: getFloorDecalTexture('AREA THREAD ROLLING', 'RL-11 s/d RL-26', '#0F766E', '#FFFFFF'),
       },
+      {
+        title: 'LOADING BAY TRUK',
+        x: 12.2,
+        z: TRUCK_LANE_Z,
+        w: 14,
+        h: 2.8,
+        tex: getFloorDecalTexture('LOADING BAY TRUK', 'AKSES BONGKAR MUAT MATERIAL', '#334155', '#FDE047'),
+      },
     ],
     []
   );
@@ -160,6 +178,8 @@ export const BuildingShell = memo(function BuildingShell() {
     const ridgeCap = getRoundedBox(0.92, 0.32, DEPTH + 0.8, 0.12, 3);
     const doorHeader = getRoundedBox(6.6, 0.28, 0.2, 0.06, 2);
     const sideDoorHeader = getRoundedBox(0.22, 0.26, 2.72, 0.06, 2);
+    const rawEastDoorHeader = getRoundedBox(0.26, 0.3, RAW_EAST_DOOR_W + 0.5, 0.06, 2);
+    const midDoorHeader = getRoundedBox(2.96, 0.22, 0.22, 0.05, 2);
     const bollardGeo = new THREE.CapsuleGeometry(0.14, 0.85, 6, 12);
     const sideBollardGeo = new THREE.CapsuleGeometry(0.1, 0.78, 6, 10);
 
@@ -171,6 +191,13 @@ export const BuildingShell = memo(function BuildingShell() {
 
     const mainRoadGeo = new THREE.PlaneGeometry(MAIN_AISLE_W, mainRoadLen);
     const wingRoadGeo = new THREE.PlaneGeometry(wingRoadLen, CROSS_W);
+
+    // Raw Material Room East drive-in truck unloading bay road + North/South yellow boundary lines
+    const truckLaneLen = TRUCK_LANE_MAX_X - TRUCK_LANE_MIN_X;
+    const truckLaneCenterX = (TRUCK_LANE_MAX_X + TRUCK_LANE_MIN_X) / 2;
+    const truckRoadGeo = new THREE.PlaneGeometry(truckLaneLen, TRUCK_LANE_W);
+    const truckEdgeLineGeo = new THREE.PlaneGeometry(truckLaneLen, LINE_THICK);
+    const truckWestLineGeo = new THREE.PlaneGeometry(LINE_THICK, TRUCK_LANE_W + LINE_THICK * 2);
 
     // Seamless non-overlapping yellow side edge lines around T-junction
     const northLineGeo = new THREE.PlaneGeometry(SIDE_EDGE_X * 2, LINE_THICK);
@@ -230,8 +257,9 @@ export const BuildingShell = memo(function BuildingShell() {
     roofSteelBlueParts.push({ geo: ridgeCap, pos: [0, ridgeY + 0.26, MID_Z] });
 
     const hazardParts: GeometryPart[] = [
-      { geo: bollardGeo, pos: [-3.45, 0.55, PLANT.minZ + 0.7] },
-      { geo: bollardGeo, pos: [3.45, 0.55, PLANT.minZ + 0.7] },
+      // Safety bollards flanking East (right) Raw Material Room truck loading door
+      { geo: bollardGeo, pos: [PLANT.maxX - 0.65, 0.55, RAW_EAST_DOOR_Z - RAW_EAST_DOOR_W / 2 - 0.3] },
+      { geo: bollardGeo, pos: [PLANT.maxX - 0.65, 0.55, RAW_EAST_DOOR_Z + RAW_EAST_DOOR_W / 2 + 0.3] },
       { geo: bollardGeo, pos: [-3.45, 0.55, PLANT.maxZ - 0.7] },
       { geo: bollardGeo, pos: [3.45, 0.55, PLANT.maxZ - 0.7] },
       // Safety bollards flanking West & East cross-road doors
@@ -273,6 +301,7 @@ export const BuildingShell = memo(function BuildingShell() {
         { geo: mainRoadGeo, pos: [0, 0.008, mainRoadCenterZ], rot: [-Math.PI / 2, 0, 0] },
         { geo: wingRoadGeo, pos: [-wingRoadCenterX, 0.008, CROSS_Z], rot: [-Math.PI / 2, 0, 0] },
         { geo: wingRoadGeo, pos: [wingRoadCenterX, 0.008, CROSS_Z], rot: [-Math.PI / 2, 0, 0] },
+        { geo: truckRoadGeo, pos: [truckLaneCenterX, 0.008, TRUCK_LANE_Z], rot: [-Math.PI / 2, 0, 0] },
       ]),
       yellowLines: mergeTransformedGeometries([
         // Full North edge line along the yellow fence
@@ -283,10 +312,16 @@ export const BuildingShell = memo(function BuildingShell() {
         // Left & right edge lines of main production aisle
         { geo: vertLineGeo, pos: [-(MAIN_AISLE_W / 2 + LINE_THICK / 2), 0.012, vertLineCenterZ], rot: [-Math.PI / 2, 0, 0] },
         { geo: vertLineGeo, pos: [MAIN_AISLE_W / 2 + LINE_THICK / 2, 0.012, vertLineCenterZ], rot: [-Math.PI / 2, 0, 0] },
+        // Yellow boundary lines framing Raw Material Room truck loading bay
+        { geo: truckEdgeLineGeo, pos: [truckLaneCenterX, 0.012, TRUCK_LANE_Z - TRUCK_LANE_W / 2 - LINE_THICK / 2], rot: [-Math.PI / 2, 0, 0] },
+        { geo: truckEdgeLineGeo, pos: [truckLaneCenterX, 0.012, TRUCK_LANE_Z + TRUCK_LANE_W / 2 + LINE_THICK / 2], rot: [-Math.PI / 2, 0, 0] },
+        { geo: truckWestLineGeo, pos: [TRUCK_LANE_MIN_X - LINE_THICK / 2, 0.012, TRUCK_LANE_Z], rot: [-Math.PI / 2, 0, 0] },
       ]),
       bollards: mergeTransformedGeometries(hazardParts),
       doorHeader,
       sideDoorHeader,
+      rawEastDoorHeader,
+      midDoorHeader,
     };
 
     railGeo.dispose();
@@ -294,6 +329,9 @@ export const BuildingShell = memo(function BuildingShell() {
     sideBollardGeo.dispose();
     mainRoadGeo.dispose();
     wingRoadGeo.dispose();
+    truckRoadGeo.dispose();
+    truckEdgeLineGeo.dispose();
+    truckWestLineGeo.dispose();
     northLineGeo.dispose();
     wingSouthLineGeo.dispose();
     vertLineGeo.dispose();
@@ -452,16 +490,53 @@ export const BuildingShell = memo(function BuildingShell() {
           geometry={merged.sideDoorHeader}
           material={hazardMat}
         />
+        {/* East Raw Material Room Truck Roll-Up Door (5.8m wide x 4.8m high) */}
+        <mesh
+          position={[PLANT.maxX - 0.06, RAW_EAST_DOOR_H / 2 + PLANT.curbH, RAW_EAST_DOOR_Z]}
+          material={wallMats.northDoor}
+        >
+          <boxGeometry args={[0.32, RAW_EAST_DOOR_H, RAW_EAST_DOOR_W]} />
+        </mesh>
+        <mesh
+          position={[PLANT.maxX - 0.18, RAW_EAST_DOOR_H + 0.18 + PLANT.curbH, RAW_EAST_DOOR_Z]}
+          geometry={merged.rawEastDoorHeader}
+          material={hazardMat}
+        />
       </group>
 
       <group name="wall-north">
         <mesh position={[0, wallY, PLANT.minZ]} material={wallMats.north}>
           <boxGeometry args={[WIDTH, wallH, 0.22]} />
         </mesh>
-        <mesh position={[0, 2.3 + PLANT.curbH, PLANT.minZ + 0.06]} material={wallMats.northDoor}>
-          <boxGeometry args={[6.2, 4.6, 0.32]} />
-        </mesh>
-        <mesh position={[0, 4.78 + PLANT.curbH, PLANT.minZ + 0.18]} geometry={merged.doorHeader} material={hazardMat} />
+        {/* Medium connecting double door to adjacent room at the previous North door position (X = 0) */}
+        <group position={[0, PLANT.curbH, PLANT.minZ + 0.06]}>
+          {/* Outer steel frame */}
+          <mesh position={[0, 1.32, 0]} material={MATS.darkSteel}>
+            <boxGeometry args={[2.82, 2.64, 0.28]} />
+          </mesh>
+          {/* Left & right double door leaves */}
+          <mesh position={[-0.65, 1.28, 0.04]} material={wallMats.northDoor}>
+            <boxGeometry args={[1.26, 2.56, 0.24]} />
+          </mesh>
+          <mesh position={[0.65, 1.28, 0.04]} material={wallMats.northDoor}>
+            <boxGeometry args={[1.26, 2.56, 0.24]} />
+          </mesh>
+          {/* Upper glazed vision panels */}
+          <mesh position={[-0.65, 1.82, 0.17]} material={wallMats.clerestory}>
+            <boxGeometry args={[0.52, 0.56, 0.03]} />
+          </mesh>
+          <mesh position={[0.65, 1.82, 0.17]} material={wallMats.clerestory}>
+            <boxGeometry args={[0.52, 0.56, 0.03]} />
+          </mesh>
+          {/* Chrome push bars / vertical handles */}
+          <mesh position={[-0.14, 1.12, 0.19]} material={MATS.chromeMetal}>
+            <boxGeometry args={[0.06, 0.42, 0.05]} />
+          </mesh>
+          <mesh position={[0.14, 1.12, 0.19]} material={MATS.chromeMetal}>
+            <boxGeometry args={[0.06, 0.42, 0.05]} />
+          </mesh>
+        </group>
+        <mesh position={[0, 2.74 + PLANT.curbH, PLANT.minZ + 0.16]} geometry={merged.midDoorHeader} material={hazardMat} />
       </group>
 
       <group name="wall-south">

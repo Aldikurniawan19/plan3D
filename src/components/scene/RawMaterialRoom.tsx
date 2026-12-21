@@ -229,8 +229,8 @@ export const RawMaterialRoom = memo(function RawMaterialRoom() {
       safetyYellowParts.push({ geo: laneDividerGeo, pos: [divX, 0.012, gridCenterZ] });
     }
 
-    // Center yellow divider line separating Left 45K and Right 35K zones
-    safetyYellowParts.push({ geo: centerDivider, pos: [0, 0.012, -33.2] });
+    // Center yellow divider line separating Left 45K and Right 35K zones (stops cleanly before North truck loading bay)
+    safetyYellowParts.push({ geo: centerDivider, pos: [0, 0.012, -32.2] });
 
     // Floor weighing scale (central corridor West side)
     darkSteelParts.push({ geo: scalePad, pos: [-3.9, 0.07, -24.5] });

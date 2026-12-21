@@ -3,14 +3,14 @@ import type { CamPresetKey, MachineConfig, MachineStatus } from '../types/plant'
 export const PLANT = {
   minX: -22,
   maxX: 22,
-  minZ: -50, // North wall (Expanded Raw Material Room fitting 5x10 wire rod coils per grade)
+  minZ: -58.5, // North wall (Expanded Raw Material Room with 5x10 coils + East truck loading bay)
   maxZ: 22, // South wall (Production front)
   fenceZ: -16.5, // Yellow 140cm fence separating Raw Material & Production
   wallH: 9.2,
   curbH: 0.28,
   craneY: 7.45,
   zoomMinDist: 1.8,
-  zoomMaxDist: 115.0,
+  zoomMaxDist: 128.0,
 } as const;
 
 export interface CamPresetInfo {
@@ -91,10 +91,10 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     key: 'raw',
     label: 'Ruang Bahan Baku',
     shortLabel: 'Ruang Bahan',
-    subtitle: 'Penyimpanan Wire Rod 45K & 35K (5×10)',
+    subtitle: 'Penyimpanan Wire Rod & Loading Bay Truk',
     group: 'material',
-    pos: [0.0, 12.5, -14.5],
-    target: [0.0, 1.2, -34.0],
+    pos: [-2.0, 14.5, -13.5],
+    target: [2.0, 1.2, -38.0],
   },
   {
     key: 'raw45k',
@@ -219,8 +219,8 @@ export const CAM_PRESET_LIST: CamPresetInfo[] = [
     shortLabel: 'Tampak Atas',
     subtitle: 'Tampilan denah penuh dari atas',
     group: 'overview',
-    pos: [0.0, 74.0, -13.95],
-    target: [0.0, 0.0, -14.0],
+    pos: [0.0, 82.0, -18.2],
+    target: [0.0, 0.0, -18.25],
   },
 ];
 

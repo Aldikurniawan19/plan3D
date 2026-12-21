@@ -74,53 +74,58 @@ export function TopBar() {
         </div>
       </div>
 
-      {/* Right Environment Controls */}
+      {/* Right Environment Controls (icon-only with dynamic tooltips) */}
       <nav className="panel env-toolbar" aria-label="Kontrol Lingkungan">
-        <button className="btn" type="button" onClick={cycleRoofMode} title="Mode Atap Pabrik">
+        <button
+          className={`btn btn-icon ${roofMode === 'open' ? 'btn-active-blue' : roofMode === 'closed' ? 'btn-active-green' : ''}`}
+          type="button"
+          onClick={cycleRoofMode}
+          title={ROOF_LABELS[roofMode]}
+          aria-label={ROOF_LABELS[roofMode]}
+        >
           <Home className="icon" />
-          <span className="btn-label">{ROOF_LABELS[roofMode]}</span>
         </button>
 
         <button
-          className={`btn ${labelsVisible ? 'btn-active-green' : ''}`}
+          className={`btn btn-icon ${labelsVisible ? 'btn-active-green' : ''}`}
           type="button"
           onClick={toggleLabels}
-          title="Tampilkan Label Mesin & Zona Lantai"
+          title={labelsVisible ? 'Label & Zona: ON' : 'Label & Zona: OFF'}
+          aria-label={labelsVisible ? 'Label & Zona: ON' : 'Label & Zona: OFF'}
         >
           <MapIcon className="icon" />
-          <span className="btn-label">Label &amp; Zona</span>
         </button>
 
         <div className="v-sep" />
 
         <button
-          className={`btn ${lightsOn ? 'btn-active-amber' : ''}`}
+          className={`btn btn-icon ${lightsOn ? 'btn-active-amber' : ''}`}
           type="button"
           onClick={toggleLights}
-          title="Hidupkan / Matikan Lampu Pabrik (L)"
+          title={lightsOn ? 'Lampu: ON (L)' : 'Lampu: OFF (L)'}
+          aria-label={lightsOn ? 'Lampu: ON' : 'Lampu: OFF'}
         >
           {lightsOn ? <Lightbulb className="icon" /> : <LightbulbOff className="icon" />}
-          <span className="btn-label">{lightsOn ? 'Lampu: ON' : 'Lampu: OFF'}</span>
         </button>
 
         <button
-          className={`btn ${autoCrane ? 'btn-active-amber' : ''}`}
+          className={`btn btn-icon ${autoCrane ? 'btn-active-amber' : ''}`}
           type="button"
           onClick={toggleAutoCrane}
-          title="Aktifkan/Matikan Suplai Crane Otomatis"
+          title={autoCrane ? 'Auto-Suplai Crane: ON' : 'Auto-Suplai Crane: OFF'}
+          aria-label={autoCrane ? 'Auto-Suplai Crane: ON' : 'Auto-Suplai Crane: OFF'}
         >
           <Warehouse className="icon" />
-          <span className="btn-label">{autoCrane ? 'Auto-Suplai: ON' : 'Auto-Suplai: OFF'}</span>
         </button>
 
         <button
-          className={`btn ${isPaused ? 'btn-active-amber' : ''}`}
+          className={`btn btn-icon ${isPaused ? 'btn-active-amber' : ''}`}
           type="button"
           onClick={togglePause}
-          title="Jeda / Jalankan Simulasi"
+          title={isPaused ? 'Lanjut Simulasi' : 'Jeda Simulasi'}
+          aria-label={isPaused ? 'Lanjut Simulasi' : 'Jeda Simulasi'}
         >
           {isPaused ? <Play className="icon" /> : <Pause className="icon" />}
-          <span className="btn-label">{isPaused ? 'Lanjut' : 'Jeda'}</span>
         </button>
 
         <div className="v-sep" />
@@ -130,6 +135,7 @@ export function TopBar() {
           type="button"
           onClick={() => setCleanMode(true)}
           title="Mode Bersih — Sembunyikan Semua Menu (H)"
+          aria-label="Mode Bersih"
         >
           <EyeOff className="icon" />
         </button>
@@ -139,6 +145,7 @@ export function TopBar() {
           type="button"
           onClick={() => setPanelHidden('topHidden', true)}
           title="Sembunyikan Menu Atas"
+          aria-label="Sembunyikan Menu Atas"
         >
           <ChevronUp className="icon" />
         </button>
