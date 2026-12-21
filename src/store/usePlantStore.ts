@@ -108,6 +108,7 @@ interface PlantUIState {
   processSubFocus: 'die' | 'hopper' | 'chute';
   processSlowMo: boolean;
   shadowBoardId: 'heading' | 'rolling' | null;
+  wasteBinSelection: { stationId: 'waste-hd' | 'waste-rl1'; bin: 'b3' | 'recycle' } | null;
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
@@ -149,6 +150,8 @@ interface PlantUIState {
   closeRollingProcess: () => void;
   openShadowBoard: (id: 'heading' | 'rolling') => void;
   closeShadowBoard: () => void;
+  openWasteBin: (stationId: 'waste-hd' | 'waste-rl1', bin?: 'b3' | 'recycle') => void;
+  closeWasteBin: () => void;
   toggleProcessSlowMo: () => void;
   toggleMachineOil: (id: string) => void;
   cycleWallMode: () => void;
@@ -211,6 +214,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   processSubFocus: 'die',
   processSlowMo: false,
   shadowBoardId: null,
+  wasteBinSelection: null,
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
@@ -261,6 +265,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       selectedId: id,
       processViewId: m.type === 'rolling' && s.processViewId === id ? id : null,
       shadowBoardId: null,
+      wasteBinSelection: null,
       panels: { ...s.panels, rightHidden: false },
       ...(focusCam ? { followCrane: false, tourActive: false } : {}),
     }));
@@ -333,6 +338,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     const viewX = boardX + 0.85;
     set({
       shadowBoardId: id,
+      wasteBinSelection: null,
       selectedId: null,
       processViewId: null,
       followCrane: false,
@@ -349,6 +355,31 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   },
 
   closeShadowBoard: () => set({ shadowBoardId: null }),
+
+  openWasteBin: (stationId, bin = 'b3') => {
+    const stationX = stationId === 'waste-hd' ? -10.35 : 4.55;
+    const stationZ = -13.36;
+    // Slight horizontal offset keeps both Red B3 & Yellow RECYCLE bins visible beside the right-hand explanation modal
+    // Bins face North (-Z), so camera stands at z = -15.72 (comfortably inside the yellow fence at -16.5) looking South (+Z)
+    const offsetX = bin === 'b3' ? 0.12 : -0.62;
+    set({
+      wasteBinSelection: { stationId, bin },
+      shadowBoardId: null,
+      selectedId: null,
+      processViewId: null,
+      followCrane: false,
+      tourActive: false,
+      cinematicActive: false,
+      cinematicPaused: false,
+    });
+    simRuntime.cameraControlBridge.moveTo?.(
+      [stationX + offsetX, 1.04, stationZ - 2.38],
+      [stationX + offsetX, 0.48, stationZ],
+      0.8
+    );
+  },
+
+  closeWasteBin: () => set({ wasteBinSelection: null }),
 
   toggleProcessSlowMo: () => set((s) => ({ processSlowMo: !s.processSlowMo })),
 
@@ -465,6 +496,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       tourActive: false,
       cinematicActive: false,
       shadowBoardId: null,
+      wasteBinSelection: null,
       activeCamPreset: preset,
     });
     simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target);

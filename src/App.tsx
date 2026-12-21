@@ -8,6 +8,7 @@ import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
 import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
+import { WasteBinModal } from './components/hud/WasteBinModal';
 import { PlantCanvas } from './components/scene/PlantCanvas';
 import { CAM_PRESET_LIST, INITIAL_MACHINES } from './constants/plantConfig';
 import { simRuntime, usePlantStore } from './store/usePlantStore';
@@ -57,6 +58,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         const st = usePlantStore.getState();
         if (st.cinematicActive) st.stopCinematicFlow();
+        else if (st.wasteBinSelection) st.closeWasteBin();
         else if (st.shadowBoardId) st.closeShadowBoard();
         else st.selectMachine(null);
       }
@@ -75,6 +77,7 @@ export function App() {
       <LeftMapPanel />
       <RightInspectorDrawer />
       <ShadowBoardModal />
+      <WasteBinModal />
       <BottomDock />
       <CinematicFlowOverlay />
       <SplashCurtain />

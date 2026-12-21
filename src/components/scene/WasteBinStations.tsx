@@ -1,6 +1,8 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
+import { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { usePlantStore } from '../../store/usePlantStore';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../three/materials';
 import { getTrashBinLabelTexture } from '../../three/textures';
@@ -12,6 +14,7 @@ interface WasteBinGeos {
   floorYellowFrame: THREE.BufferGeometry;
   labelPlaneB3: THREE.BufferGeometry;
   labelPlaneRecycle: THREE.BufferGeometry;
+  singleHighlightFrame: THREE.BufferGeometry;
 }
 
 let cachedWasteBinGeos: WasteBinGeos | null = null;
@@ -114,6 +117,19 @@ function getWasteBinGeos(): WasteBinGeos {
     { geo: barZ, pos: [fw / 2 - thick / 2, 0.015, 0] },
   ]);
 
+  // Single-compartment highlight outline for hovered / active clicked bin
+  const hw = 0.72;
+  const hd = 0.78;
+  const hThick = 0.04;
+  const hBarX = getRoundedBox(hw, 0.028, hThick, 0.008, 1);
+  const hBarZ = getRoundedBox(hThick, 0.028, hd - hThick * 2, 0.008, 1);
+  const singleHighlightFrame = mergeTransformedGeometries([
+    { geo: hBarX, pos: [0, 0.022, -hd / 2 + hThick / 2] },
+    { geo: hBarX, pos: [0, 0.022, hd / 2 - hThick / 2] },
+    { geo: hBarZ, pos: [-hw / 2 + hThick / 2, 0.022, 0] },
+    { geo: hBarZ, pos: [hw / 2 - hThick / 2, 0.022, 0] },
+  ]);
+
   // Sloped front label planes hugging the outward-tapered front wall cleanly (+X rot leans top toward +Z)
   const slopeAngle = Math.atan2((0.52 - 0.41) * 0.5, 0.84);
   const rawLabelPlane = new THREE.PlaneGeometry(0.35, 0.35);
@@ -132,12 +148,17 @@ function getWasteBinGeos(): WasteBinGeos {
     floorYellowFrame,
     labelPlaneB3,
     labelPlaneRecycle,
+    singleHighlightFrame,
   };
 
   return cachedWasteBinGeos;
 }
 
-const BIN_STATION_LOCATIONS: Array<{ id: string; pos: [number, number, number]; rotY: number }> = [
+const BIN_STATION_LOCATIONS: Array<{
+  id: 'waste-hd' | 'waste-rl1';
+  pos: [number, number, number];
+  rotY: number;
+}> = [
   // Line Cold Heading (beside HD-1 3 blue boxes along North cross-road with generous ~2m clearance)
   { id: 'waste-hd', pos: [-10.35, 0, -13.36], rotY: Math.PI },
   // Line Thread Rolling (single front-corner station beside RL-11 output box near main aisle)
@@ -145,37 +166,109 @@ const BIN_STATION_LOCATIONS: Array<{ id: string; pos: [number, number, number]; 
 ];
 
 /**
- * Industrial Twin Wheeled Waste Bin Stations (Red B3 + Yellow RECYCLE) in a twin-bay
+ * Interactive Industrial Twin Wheeled Waste Bin Stations (Red B3 + Yellow RECYCLE) in a twin-bay
  * yellow floor frame placed along the North cross-road side of every production line.
+ * Clicking either bin smoothly focuses the camera and opens the waste-sorting guide modal.
  */
 export const WasteBinStations = memo(function WasteBinStations() {
   const geos = useMemo(() => getWasteBinGeos(), []);
   const b3Tex = useMemo(() => getTrashBinLabelTexture('b3'), []);
   const recycleTex = useMemo(() => getTrashBinLabelTexture('recycle'), []);
 
+  const wasteBinSelection = usePlantStore((s) => s.wasteBinSelection);
+  const openWasteBin = usePlantStore((s) => s.openWasteBin);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+
+  const handleClick = (
+    e: ThreeEvent<MouseEvent>,
+    stationId: 'waste-hd' | 'waste-rl1',
+    bin: 'b3' | 'recycle'
+  ) => {
+    e.stopPropagation();
+    openWasteBin(stationId, bin);
+  };
+
+  const handlePointerOver = (e: ThreeEvent<PointerEvent>, key: string) => {
+    e.stopPropagation();
+    setHoveredKey(key);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const handlePointerOut = () => {
+    setHoveredKey(null);
+    document.body.style.cursor = 'auto';
+  };
+
   return (
     <group name="waste-bin-stations">
-      {BIN_STATION_LOCATIONS.map((station) => (
-        <group key={station.id} position={station.pos} rotation={[0, station.rotY, 0]}>
-          {/* Twin-compartment yellow floor safety frame */}
-          <mesh geometry={geos.floorYellowFrame} material={MATS.safetyYellow} receiveShadow />
+      {BIN_STATION_LOCATIONS.map((station) => {
+        const b3Key = `${station.id}-b3`;
+        const recKey = `${station.id}-recycle`;
+        const b3Active =
+          wasteBinSelection?.stationId === station.id && wasteBinSelection.bin === 'b3';
+        const recActive =
+          wasteBinSelection?.stationId === station.id && wasteBinSelection.bin === 'recycle';
 
-          {/* Red B3 Wheeled Waste Bin */}
-          <mesh geometry={geos.redBinBody} material={MATS.accentRed} castShadow receiveShadow />
-          <mesh geometry={geos.labelPlaneB3}>
-            <meshStandardMaterial map={b3Tex} transparent alphaTest={0.05} roughness={0.35} />
-          </mesh>
+        return (
+          <group key={station.id} position={station.pos} rotation={[0, station.rotY, 0]}>
+            {/* Twin-compartment yellow floor safety frame */}
+            <mesh geometry={geos.floorYellowFrame} material={MATS.safetyYellow} receiveShadow />
 
-          {/* Yellow RECYCLE Wheeled Waste Bin */}
-          <mesh geometry={geos.yellowBinBody} material={MATS.safetyYellow} castShadow receiveShadow />
-          <mesh geometry={geos.labelPlaneRecycle}>
-            <meshStandardMaterial map={recycleTex} transparent alphaTest={0.05} roughness={0.35} />
-          </mesh>
+            {/* Subtle active/hover glow rings for Red B3 and Yellow RECYCLE bins */}
+            {(b3Active || hoveredKey === b3Key) && (
+              <mesh position={[-0.4, 0, 0]} geometry={geos.singleHighlightFrame}>
+                <meshBasicMaterial color={b3Active ? 0xef4444 : 0xfca5a5} />
+              </mesh>
+            )}
+            {(recActive || hoveredKey === recKey) && (
+              <mesh position={[0.4, 0, 0]} geometry={geos.singleHighlightFrame}>
+                <meshBasicMaterial color={recActive ? 0x38bdf8 : 0xfde047} />
+              </mesh>
+            )}
 
-          {/* Black rubber rear wheels & axles */}
-          <mesh geometry={geos.wheelsAndHardware} material={MATS.darkSteel} castShadow />
-        </group>
-      ))}
+            {/* Red B3 Wheeled Waste Bin (clickable) */}
+            <mesh
+              geometry={geos.redBinBody}
+              material={MATS.accentRed}
+              castShadow
+              receiveShadow
+              onClick={(e) => handleClick(e, station.id, 'b3')}
+              onPointerOver={(e) => handlePointerOver(e, b3Key)}
+              onPointerOut={handlePointerOut}
+            />
+            <mesh
+              geometry={geos.labelPlaneB3}
+              onClick={(e) => handleClick(e, station.id, 'b3')}
+              onPointerOver={(e) => handlePointerOver(e, b3Key)}
+              onPointerOut={handlePointerOut}
+            >
+              <meshStandardMaterial map={b3Tex} transparent alphaTest={0.05} roughness={0.35} />
+            </mesh>
+
+            {/* Yellow RECYCLE Wheeled Waste Bin (clickable) */}
+            <mesh
+              geometry={geos.yellowBinBody}
+              material={MATS.safetyYellow}
+              castShadow
+              receiveShadow
+              onClick={(e) => handleClick(e, station.id, 'recycle')}
+              onPointerOver={(e) => handlePointerOver(e, recKey)}
+              onPointerOut={handlePointerOut}
+            />
+            <mesh
+              geometry={geos.labelPlaneRecycle}
+              onClick={(e) => handleClick(e, station.id, 'recycle')}
+              onPointerOver={(e) => handlePointerOver(e, recKey)}
+              onPointerOut={handlePointerOut}
+            >
+              <meshStandardMaterial map={recycleTex} transparent alphaTest={0.05} roughness={0.35} />
+            </mesh>
+
+            {/* Black rubber rear wheels & axles */}
+            <mesh geometry={geos.wheelsAndHardware} material={MATS.darkSteel} castShadow />
+          </group>
+        );
+      })}
     </group>
   );
 });
