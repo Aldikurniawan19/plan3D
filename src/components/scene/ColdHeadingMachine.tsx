@@ -350,8 +350,8 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         rightArmRef={opRightArmRef}
       />
 
-      {/* Kaizen/5S Operator Workstation Desk (facing world South +Z beside machine) */}
-      <MachineWorkstationDesk position={[2.62, 0, -1.45]} rotationY={Math.PI} />
+      {/* Kaizen/5S Operator Workstation Desk (facing East +X toward center aisle) */}
+      <MachineWorkstationDesk position={[2.62, 0, -1.45]} rotationY={-Math.PI / 2} />
 
       {/* Full-Station Clickable Hitbox */}
       <mesh
