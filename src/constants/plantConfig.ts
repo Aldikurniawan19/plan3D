@@ -375,7 +375,7 @@ export const PRODUCTION_FLOW_STEPS: CinematicStep[] = [
     description:
       'Moving flat-die bergerak translasi terhadap stationary die, memutar blank baut bertekanan tinggi membentuk profil ulir presisi sekaligus menghaluskan permukaan.',
     duration: 6.8,
-    startPos: [5.95, 1.98, 1.78],
+    startPos: [6.58, 2.02, 1.84],
     endPos: [7.38, 1.94, 1.96],
     startTarget: [7.08, 1.38, 0.02],
     endTarget: [7.18, 1.36, 0.04],

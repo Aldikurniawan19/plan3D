@@ -562,8 +562,8 @@ export const ThreadRollingMachine = memo(function ThreadRollingMachine({ config,
         pourBoltsRef={rlOpPourBoltsRef}
       />
 
-      {/* Kaizen/5S Operator Workstation Desk (facing West -X toward center aisle) */}
-      <MachineWorkstationDesk position={[1.28, 0, 1.38]} rotationY={-Math.PI / 2} />
+      {/* Kaizen/5S Operator Workstation Desk (flush with front edge of machine beside output side, facing West -X aisle) */}
+      <MachineWorkstationDesk position={[-1.1, 0, 1.35]} rotationY={-Math.PI / 2} />
 
       {/* Top-Facing Rounded Code Badge (RL-11 .. RL-26) */}
       {labelsVisible && (

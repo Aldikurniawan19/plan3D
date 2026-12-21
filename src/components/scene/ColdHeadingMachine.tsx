@@ -50,7 +50,7 @@ const OPERATOR_LAYOUT: Record<
 > = {
   'HD-1': { pos: [-1.82, 0, 1.42], rotY: 2.38, basePose: 'inspect' },
   'HD-2': { pos: [1.42, 0, -1.62], rotY: 0.0, basePose: 'hmi' },
-  'HD-3': { pos: [-1.92, 0, -1.58], rotY: 0.14, basePose: 'checkBox' },
+  'HD-3': { pos: [-1.88, 0, -1.62], rotY: 0.0, basePose: 'checkBox' },
   'HD-4': { pos: [-1.82, 0, 1.42], rotY: 2.45, basePose: 'inspect' },
   'HD-5': { pos: [1.42, 0, -1.62], rotY: -0.05, basePose: 'hmi' },
   'HD-6': { pos: [-1.52, 0, 1.48], rotY: 2.65, basePose: 'maint' },
@@ -350,8 +350,8 @@ export const ColdHeadingMachine = memo(function ColdHeadingMachine({ config, reg
         rightArmRef={opRightArmRef}
       />
 
-      {/* Kaizen/5S Operator Workstation Desk (facing East +X toward center aisle) */}
-      <MachineWorkstationDesk position={[2.62, 0, -1.45]} rotationY={-Math.PI / 2} />
+      {/* Kaizen/5S Operator Workstation Desk (flush with front edge of machine beside output box, facing East +X aisle) */}
+      <MachineWorkstationDesk position={[-1.13, 0, -1.68]} rotationY={-Math.PI / 2} />
 
       {/* Full-Station Clickable Hitbox */}
       <mesh
