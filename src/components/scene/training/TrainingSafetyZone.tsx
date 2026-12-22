@@ -1,0 +1,649 @@
+import { memo, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { GeometryPart, mergeTransformedGeometries } from '../../../three/geometryUtils';
+import { MATS, getRoundedBox } from '../../../three/materials';
+import {
+  getTcBasicSkillSignTexture,
+  getTcSafetyApdStripTexture,
+  getTcSafetyArchHeaderTexture,
+  getTcSafetyDistractedStandeeTexture,
+  getTcSafetyFootprintTexture,
+  getTcSafetyFrontLeftWallTexture,
+  getTcSafetyFrontRightWallTexture,
+  getTcSafetyMiniCardTexture,
+  getTcSafetyPillarTexture,
+  getTcSafetyPosterTexture,
+} from '../../../three/textures';
+import { TrainingSafetyMannequin } from './TrainingSafetyMannequin';
+
+// Safety Dojo / Safety Zone occupies strictly the South portion of the Right wing of Ruang Tes & Kelas
+// (X: +2.05 .. +13.85, Z: -10.8 .. -0.22), leaving the North portion (Z: -10.8 .. -32) open for future stations
+const SZ_MIN_X = 2.05;
+const SZ_MAX_X = 13.85;
+const SZ_MIN_Z = -10.8;
+const SZ_MAX_Z = -0.22;
+const SZ_W = SZ_MAX_X - SZ_MIN_X; // 11.8 m
+const SZ_D = SZ_MAX_Z - SZ_MIN_Z; // 10.58 m
+const SZ_CX = (SZ_MIN_X + SZ_MAX_X) / 2; // 7.95
+const SZ_CZ = (SZ_MIN_Z + SZ_MAX_Z) / 2; // -5.51
+
+interface SafetyZoneGeos {
+  forestGreen: THREE.BufferGeometry;
+  royalBlue: THREE.BufferGeometry;
+  whiteTrim: THREE.BufferGeometry;
+  silverPipe: THREE.BufferGeometry;
+  darkSteel: THREE.BufferGeometry;
+  yellowAccent: THREE.BufferGeometry;
+  greenTrack: THREE.BufferGeometry;
+  whiteFloorLines: THREE.BufferGeometry;
+  redParts: THREE.BufferGeometry;
+  clearPvc: THREE.BufferGeometry;
+  mirrorGlass: THREE.BufferGeometry;
+}
+
+let cachedSzGeos: SafetyZoneGeos | null = null;
+
+function pushBin(
+  target: GeometryPart[],
+  darkSteel: GeometryPart[],
+  cx: number,
+  cz: number
+) {
+  // Tapered rectangular pedal waste bin with hinged dome lid & black foot pedal
+  target.push(
+    { geo: getRoundedBox(0.44, 0.58, 0.4, 0.03, 2), pos: [cx, 0.31, cz] },
+    { geo: getRoundedBox(0.48, 0.14, 0.44, 0.035, 2), pos: [cx, 0.66, cz] }
+  );
+  darkSteel.push(
+    { geo: getRoundedBox(0.18, 0.05, 0.12, 0.01, 1), pos: [cx - 0.24, 0.06, cz] },
+    { geo: getRoundedBox(0.06, 0.08, 0.36, 0.01, 1), pos: [cx + 0.22, 0.62, cz] }
+  );
+}
+
+function getSafetyZoneGeos(): SafetyZoneGeos {
+  if (cachedSzGeos) return cachedSzGeos;
+
+  const forestGreen: GeometryPart[] = [];
+  const royalBlue: GeometryPart[] = [];
+  const whiteTrim: GeometryPart[] = [];
+  const silverPipe: GeometryPart[] = [];
+  const darkSteel: GeometryPart[] = [];
+  const yellowAccent: GeometryPart[] = [];
+  const greenTrack: GeometryPart[] = [];
+  const whiteFloorLines: GeometryPart[] = [];
+  const redParts: GeometryPart[] = [];
+  const clearPvc: GeometryPart[] = [];
+  const mirrorGlass: GeometryPart[] = [];
+
+  // 1. FLOOR MARKINGS: Yellow West edge + White-framed Emerald-Green Walking Loops + Zebra Crossings
+  yellowAccent.push({
+    geo: getRoundedBox(0.12, 0.022, SZ_D, 0.005, 1),
+    pos: [SZ_MIN_X + 0.06, 0.013, SZ_CZ],
+  });
+
+  // White-framed emerald-green safety walking pads inside the blue floor
+  const addGreenPad = (cx: number, cz: number, w: number, d: number) => {
+    whiteFloorLines.push({ geo: getRoundedBox(w + 0.12, 0.018, d + 0.12, 0.004, 1), pos: [cx, 0.013, cz] });
+    greenTrack.push({ geo: getRoundedBox(w, 0.021, d, 0.004, 1), pos: [cx, 0.015, cz] });
+  };
+  addGreenPad(6.2, -5.95, 7.8, 2.3); // Main entry aisle through archway
+  addGreenPad(6.6, -8.55, 6.8, 2.2); // North practice corridor (stairs & zebra #1)
+  addGreenPad(6.9, -3.75, 5.4, 1.8); // South return corridor (polybox & zebra #2)
+
+  // White-outlined blue island holding the 3 pedal trash bins (Red, Yellow, Green)
+  whiteFloorLines.push({ geo: getRoundedBox(0.84, 0.022, 2.44, 0.004, 1), pos: [7.45, 0.016, -5.95] });
+  royalBlue.push({ geo: getRoundedBox(0.72, 0.024, 2.32, 0.004, 1), pos: [7.45, 0.017, -5.95] });
+
+  // Zebra Crossing #1 (North-West inside gate leading East to Practice Stairs — stripes run North-South like Photo 3)
+  darkSteel.push({ geo: getRoundedBox(1.26, 0.023, 1.18, 0.004, 1), pos: [4.48, 0.017, -8.55] });
+  for (let i = 0; i < 4; i++) {
+    whiteFloorLines.push({
+      geo: getRoundedBox(0.16, 0.025, 1.12, 0.003, 1),
+      pos: [3.98 + i * 0.33, 0.018, -8.55],
+    });
+  }
+
+  // Zebra Crossing #2 (South side near polybox stack — Red + Black/White stripes like Photo 4)
+  redParts.push({ geo: getRoundedBox(1.35, 0.022, 1.15, 0.004, 1), pos: [5.45, 0.017, -4.15] });
+  darkSteel.push({ geo: getRoundedBox(0.85, 0.023, 1.15, 0.004, 1), pos: [6.55, 0.017, -4.15] });
+  for (let i = 0; i < 3; i++) {
+    whiteFloorLines.push({
+      geo: getRoundedBox(0.78, 0.025, 0.18, 0.003, 1),
+      pos: [6.55, 0.018, -4.5 + i * 0.35],
+    });
+  }
+
+  // 2. WEST FRONT FACADE (X = 2.18, facing West -X toward Center Green Walkway — Photo 1)
+  // Left Low Wall (Z: -10.6 .. -7.5, H = 1.42 m)
+  whiteTrim.push({ geo: getRoundedBox(0.16, 1.44, 3.12, 0.015, 2), pos: [2.18, 0.72, -9.05] });
+  // Right Low Wall (Z: -4.4 .. -0.24, H = 1.42 m, flush to center dividing wall Z = 0)
+  whiteTrim.push({ geo: getRoundedBox(0.16, 1.44, 4.18, 0.015, 2), pos: [2.18, 0.72, -2.32] });
+
+  // Forest-Green Safety Archway Gate (Z: -7.5 .. -4.4, H = 3.16 m)
+  // Left Pillar (Z = -7.25) & Right Pillar (Z = -4.65) + Top Header Beam
+  forestGreen.push(
+    { geo: getRoundedBox(0.32, 3.16, 0.5, 0.02, 2), pos: [2.22, 1.58, -7.25] },
+    { geo: getRoundedBox(0.32, 3.16, 0.5, 0.02, 2), pos: [2.22, 1.58, -4.65] },
+    { geo: getRoundedBox(0.34, 0.62, 3.16, 0.02, 2), pos: [2.22, 2.86, -5.95] }
+  );
+  // Crisp white aluminum edge trims framing the archway
+  whiteTrim.push(
+    { geo: getRoundedBox(0.36, 0.06, 3.22, 0.01, 1), pos: [2.22, 3.18, -5.95] },
+    { geo: getRoundedBox(0.35, 0.05, 2.2, 0.01, 1), pos: [2.22, 2.54, -5.95] }
+  );
+
+  // 5 Angled Mini Display Stand Frames along the top ledge of the Right Low Wall
+  for (let i = 0; i < 5; i++) {
+    const cz = -3.92 + i * 0.8;
+    royalBlue.push({
+      geo: getRoundedBox(0.04, 0.44, 0.36, 0.008, 1),
+      pos: [2.18, 1.66, cz],
+      rot: [0, 0, -0.14],
+    });
+    darkSteel.push({
+      geo: getRoundedBox(0.14, 0.025, 0.24, 0.005, 1),
+      pos: [2.22, 1.45, cz],
+    });
+  }
+
+  // 3. NORTH LOW ROYAL-BLUE PARTITION WALL (Z = -10.65, H = 1.56 m, separating Safety Zone from open North bay)
+  royalBlue.push({ geo: getRoundedBox(11.66, 1.52, 0.14, 0.015, 2), pos: [8.0, 0.76, -10.65] });
+  whiteTrim.push({ geo: getRoundedBox(11.72, 0.06, 0.18, 0.01, 1), pos: [8.0, 1.54, -10.65] });
+
+  // Tall Standing APD Check Mirror ("SUDAHKAH ANDA RAPI HARI INI?") at West end of North partition wall (Photo 3)
+  royalBlue.push({ geo: getRoundedBox(1.42, 2.18, 0.09, 0.015, 2), pos: [3.28, 1.24, -10.5] });
+  whiteTrim.push({ geo: getRoundedBox(1.46, 0.06, 0.11, 0.01, 1), pos: [3.28, 2.34, -10.5] });
+  darkSteel.push({ geo: getRoundedBox(0.62, 1.98, 0.05, 0.01, 1), pos: [3.28, 1.18, -10.45] });
+  mirrorGlass.push({ geo: getRoundedBox(0.56, 1.92, 0.02, 0.005, 1), pos: [3.28, 1.18, -10.42] });
+
+  // 4. 2-STEP HANDRAIL PRACTICE STAIRS (Tangga Simulasi — crisp trapezoid pipe handrails & full support frame)
+  const stX = 6.35;
+  const stZ = -8.55;
+  const stHalfD = 0.57;
+  // Ascending Step 1 (West), Top Platform (Center), Descending Step 2 (East)
+  const addStairTread = (tx: number, ty: number, tw: number, td: number) => {
+    whiteTrim.push({ geo: getRoundedBox(tw + 0.04, 0.055, td + 0.04, 0.01, 1), pos: [tx, ty, stZ] });
+    greenTrack.push({ geo: getRoundedBox(tw - 0.02, 0.062, td - 0.02, 0.006, 1), pos: [tx, ty + 0.006, stZ] });
+    yellowAccent.push({ geo: getRoundedBox(tw - 0.02, 0.066, 0.055, 0.003, 1), pos: [tx, ty + 0.008, stZ] });
+    // Black-and-yellow directional arrow stickers on North & South lanes of each tread
+    for (const laneZ of [-0.28, 0.28]) {
+      darkSteel.push({ geo: getRoundedBox(0.14, 0.068, 0.075, 0.002, 1), pos: [tx, ty + 0.008, stZ + laneZ] });
+      yellowAccent.push({ geo: getRoundedBox(0.08, 0.07, 0.024, 0.001, 1), pos: [tx, ty + 0.009, stZ + laneZ] });
+    }
+  };
+  addStairTread(stX - 0.62, 0.25, 0.42, 1.1);
+  addStairTread(stX, 0.5, 0.82, 1.1);
+  addStairTread(stX + 0.62, 0.25, 0.42, 1.1);
+
+  // Exact trapezoid handrail geometry: outer posts (stX ± 0.83, h=1.06) -> inner posts (stX ± 0.41, h=1.38)
+  const outerH = 1.06;
+  const innerH = 1.38;
+  const dxSlope = 0.42;
+  const dySlope = innerH - outerH; // 0.32
+  const slopeLen = Math.hypot(dxSlope, dySlope); // 0.528
+  const slopeAngle = Math.atan2(dxSlope, dySlope); // 0.9197 rad from +Y toward ±X
+
+  const postHigh = new THREE.CylinderGeometry(0.018, 0.018, innerH, 8);
+  const postLow = new THREE.CylinderGeometry(0.018, 0.018, outerH, 8);
+  const railTop = new THREE.CylinderGeometry(0.018, 0.018, 0.84, 8);
+  const railSlope = new THREE.CylinderGeometry(0.018, 0.018, slopeLen, 8);
+  const sideRunnerLong = new THREE.CylinderGeometry(0.016, 0.016, 1.66, 8);
+  const sideRunnerTop = new THREE.CylinderGeometry(0.016, 0.016, 0.82, 8);
+  const crossPipe = new THREE.CylinderGeometry(0.016, 0.016, stHalfD * 2, 8);
+  const jointBox = getRoundedBox(0.052, 0.052, 0.052, 0.01, 1);
+  const footCap = new THREE.CylinderGeometry(0.026, 0.026, 0.032, 8);
+
+  for (const dz of [-stHalfD, stHalfD]) {
+    silverPipe.push(
+      // 4 vertical handrail & structural support posts on this side
+      { geo: postLow, pos: [stX - 0.83, outerH / 2, stZ + dz] },
+      { geo: postHigh, pos: [stX - 0.41, innerH / 2, stZ + dz] },
+      { geo: postHigh, pos: [stX + 0.41, innerH / 2, stZ + dz] },
+      { geo: postLow, pos: [stX + 0.83, outerH / 2, stZ + dz] },
+      // Flat top horizontal handrail over center platform + properly angled sloped rails connecting post tops
+      { geo: railTop, pos: [stX, innerH, stZ + dz], rot: [0, 0, Math.PI / 2] },
+      { geo: railSlope, pos: [stX - 0.62, (outerH + innerH) / 2, stZ + dz], rot: [0, 0, -slopeAngle] },
+      { geo: railSlope, pos: [stX + 0.62, (outerH + innerH) / 2, stZ + dz], rot: [0, 0, slopeAngle] },
+      // Under-tread longitudinal structural support pipes connecting all 4 posts cleanly
+      { geo: sideRunnerLong, pos: [stX, 0.21, stZ + dz], rot: [0, 0, Math.PI / 2] },
+      { geo: sideRunnerTop, pos: [stX, 0.46, stZ + dz], rot: [0, 0, Math.PI / 2] }
+    );
+    // Pipe-joint elbows at top corners & rubber floor caps on all 4 legs
+    for (const [jx, jy] of [
+      [stX - 0.83, outerH],
+      [stX - 0.41, innerH],
+      [stX + 0.41, innerH],
+      [stX + 0.83, outerH],
+    ]) {
+      darkSteel.push({ geo: jointBox, pos: [jx, jy, stZ + dz] });
+    }
+    for (const fx of [stX - 0.83, stX - 0.41, stX + 0.41, stX + 0.83]) {
+      darkSteel.push({ geo: footCap, pos: [fx, 0.018, stZ + dz] });
+    }
+  }
+  // Transverse cross-bars connecting North & South frames underneath every step
+  silverPipe.push(
+    { geo: crossPipe, pos: [stX - 0.83, 0.21, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: crossPipe, pos: [stX - 0.41, 0.21, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: crossPipe, pos: [stX + 0.41, 0.21, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: crossPipe, pos: [stX + 0.83, 0.21, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: crossPipe, pos: [stX - 0.41, 0.46, stZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: crossPipe, pos: [stX + 0.41, 0.46, stZ], rot: [Math.PI / 2, 0, 0] }
+  );
+
+  // 5. 3 COLOR-CODED PEDAL WASTE BINS (Red B3, Yellow Recycle, Green Organik — Photos 1 & 2)
+  pushBin(redParts, darkSteel, 7.45, -5.22);
+  pushBin(yellowAccent, darkSteel, 7.45, -5.95);
+  pushBin(forestGreen, darkSteel, 7.45, -6.68);
+
+  // 6. "SIMULATOR 5R" ROYAL-BLUE ENCLOSED CUBICLE BOOTH (North-East corner, X: 10.45 .. 13.75, Z: -10.45 .. -5.45)
+  const bMinX = 10.45;
+  const bMaxX = 13.75;
+  const bMinZ = -10.45;
+  const bMaxZ = -5.45;
+  const bH = 2.88;
+  const bW = bMaxX - bMinX;
+  const bD = bMaxZ - bMinZ;
+  const bCx = (bMinX + bMaxX) / 2;
+  const bCz = (bMinZ + bMaxZ) / 2;
+
+  // Solid back, North, South, roof panels + West South-half front wall (leaving North doorway open for PVC curtain)
+  royalBlue.push(
+    { geo: getRoundedBox(0.12, bH, bD, 0.01, 1), pos: [bMaxX - 0.06, bH / 2, bCz] },
+    { geo: getRoundedBox(bW, bH, 0.12, 0.01, 1), pos: [bCx, bH / 2, bMinZ + 0.06] },
+    { geo: getRoundedBox(bW, bH, 0.12, 0.01, 1), pos: [bCx, bH / 2, bMaxZ - 0.06] },
+    { geo: getRoundedBox(bW, 0.12, bD, 0.01, 1), pos: [bCx, bH - 0.06, bCz] },
+    // West front wall: solid South panel (Z: -8.35 .. -5.45) + transom above North PVC doorway
+    { geo: getRoundedBox(0.12, bH, 2.9, 0.01, 1), pos: [bMinX, bH / 2, -6.9] },
+    { geo: getRoundedBox(0.12, 0.48, 2.1, 0.01, 1), pos: [bMinX, bH - 0.24, -9.4] }
+  );
+  // Cream-white corner frame posts around Simulator 5R booth
+  whiteTrim.push(
+    { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMinZ] },
+    { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMaxZ] },
+    { geo: getRoundedBox(0.16, bH + 0.04, 0.14, 0.01, 1), pos: [bMinX, bH / 2, -8.35] },
+    { geo: getRoundedBox(0.16, 0.08, bD + 0.04, 0.01, 1), pos: [bMinX, bH + 0.02, bCz] }
+  );
+
+  // Translucent PVC Strip Curtain hanging in Simulator 5R doorway (6 overlapping strips)
+  for (let s = 0; s < 6; s++) {
+    clearPvc.push({
+      geo: getRoundedBox(0.015, 2.34, 0.3, 0.003, 1),
+      pos: [bMinX + (s % 2 === 0 ? -0.012 : 0.012), 1.2, -10.22 + s * 0.34],
+    });
+  }
+
+  // 3D White "KOTAK P3K" (First Aid Cabinet) mounted on Simulator 5R front wall (Z = -6.18, Y = 1.84)
+  whiteTrim.push({ geo: getRoundedBox(0.18, 0.56, 0.44, 0.015, 2), pos: [bMinX - 0.12, 1.84, -6.18] });
+  clearPvc.push({ geo: getRoundedBox(0.02, 0.42, 0.32, 0.004, 1), pos: [bMinX - 0.21, 1.84, -6.18] });
+  forestGreen.push(
+    { geo: getRoundedBox(0.03, 0.22, 0.07, 0.004, 1), pos: [bMinX - 0.22, 1.84, -6.18] },
+    { geo: getRoundedBox(0.03, 0.07, 0.22, 0.004, 1), pos: [bMinX - 0.22, 1.84, -6.18] }
+  );
+
+  // 7. (PPE Safety Mannequin rendered as a dedicated detailed angled group at [3.55, 0, -0.76], close beside the Heading simulator table)
+
+  // 8. (Distracted-Walking Standee rendered as a dedicated angled diagonal group at [4.55, 0, -2.65])
+
+  // 9. STACK OF 3 BLUE PT.SHTS POLYBOXES WITH WHITE LID ON PIPE DOLLY (Photo 4 foreground)
+  const bx = 6.25;
+  const bz = -3.65;
+  silverPipe.push(
+    { geo: getRoundedBox(0.68, 0.035, 0.54, 0.008, 1), pos: [bx, 0.14, bz] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8), pos: [bx - 0.34, 0.38, bz - 0.25] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8), pos: [bx - 0.34, 0.38, bz + 0.25] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8), pos: [bx + 0.34, 0.38, bz - 0.25] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8), pos: [bx + 0.34, 0.38, bz + 0.25] }
+  );
+  for (let s = 0; s < 3; s++) {
+    royalBlue.push({
+      geo: getRoundedBox(0.62, 0.22, 0.48, 0.015, 2),
+      pos: [bx, 0.27 + s * 0.23, bz],
+    });
+  }
+  whiteTrim.push({ geo: getRoundedBox(0.64, 0.04, 0.5, 0.012, 2), pos: [bx, 0.86, bz] });
+
+  // Slanted Pedestal Sign Stand behind Polybox Stack ("Tumpukan Box Maksimal 4")
+  silverPipe.push({ geo: new THREE.CylinderGeometry(0.02, 0.02, 0.96, 8), pos: [6.55, 0.48, -2.85] });
+  royalBlue.push({
+    geo: getRoundedBox(0.56, 0.03, 0.38, 0.008, 1),
+    pos: [6.55, 0.98, -2.85],
+    rot: [0.58, 0, 0],
+  });
+
+  // 10. "MACHINE HEADING" SAFETY SIMULATOR BENCH (grouped closely beside PPE Mannequin — Photo 4)
+  const hx = 5.65;
+  const hz = -1.02;
+  royalBlue.push({ geo: getRoundedBox(2.08, 0.86, 0.88, 0.02, 2), pos: [hx, 0.44, hz] });
+  silverPipe.push({ geo: getRoundedBox(2.12, 0.05, 0.92, 0.01, 1), pos: [hx, 0.89, hz] });
+  // Mini green heading press simulator + 3-tier red/yellow/green signal tower lamp + control box
+  forestGreen.push({ geo: getRoundedBox(0.66, 0.38, 0.46, 0.02, 2), pos: [hx - 0.52, 1.1, hz] });
+  whiteTrim.push({ geo: getRoundedBox(0.32, 0.28, 0.26, 0.015, 2), pos: [hx + 0.05, 1.05, hz - 0.12] });
+  silverPipe.push({ geo: new THREE.CylinderGeometry(0.014, 0.014, 0.42, 8), pos: [hx - 0.32, 1.48, hz - 0.08] });
+  redParts.push({ geo: new THREE.CylinderGeometry(0.036, 0.036, 0.09, 10), pos: [hx - 0.32, 1.76, hz - 0.08] });
+  yellowAccent.push({ geo: new THREE.CylinderGeometry(0.036, 0.036, 0.09, 10), pos: [hx - 0.32, 1.67, hz - 0.08] });
+  forestGreen.push({ geo: new THREE.CylinderGeometry(0.036, 0.036, 0.09, 10), pos: [hx - 0.32, 1.58, hz - 0.08] });
+  // Two raised blue-framed SOP boards behind the Heading simulator bench
+  for (const dx of [-0.52, 0.38]) {
+    silverPipe.push({ geo: new THREE.CylinderGeometry(0.016, 0.016, 0.95, 8), pos: [hx + dx, 1.38, hz + 0.36] });
+    royalBlue.push({ geo: getRoundedBox(0.68, 0.78, 0.04, 0.012, 1), pos: [hx + dx, 1.78, hz + 0.36] });
+    whiteTrim.push({ geo: getRoundedBox(0.6, 0.68, 0.048, 0.008, 1), pos: [hx + dx, 1.78, hz + 0.36] });
+  }
+
+  // 11. DROP-CAGE, CHUTE SIMULATOR, ELECTRICAL PANEL & SAFETY TV (grouped right beside Heading Table — Photo 4)
+  darkSteel.push(
+    // Black rubber anti-fatigue mat under impact/chute simulators
+    { geo: getRoundedBox(3.15, 0.026, 2.05, 0.01, 1), pos: [8.85, 0.022, -1.32] },
+    // Steel Drop-Impact Cage Box
+    { geo: getRoundedBox(0.88, 0.56, 0.74, 0.02, 1), pos: [8.05, 0.3, -1.48] },
+    // Wall-mounted Safety TV Monitor on South dividing wall
+    { geo: getRoundedBox(1.14, 0.68, 0.07, 0.02, 2), pos: [9.35, 2.04, -0.34] }
+  );
+  // Inclined Gravity Roller Chute Simulator beside Drop Cage
+  silverPipe.push(
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 1.15, 8), pos: [9.05, 0.58, -1.1] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 1.15, 8), pos: [9.05, 0.58, -1.66] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8), pos: [10.05, 0.46, -1.1] },
+    { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8), pos: [10.05, 0.46, -1.66] },
+    { geo: getRoundedBox(1.18, 0.07, 0.62, 0.01, 1), pos: [9.55, 1.02, -1.38], rot: [0, 0, -0.22] }
+  );
+  yellowAccent.push({
+    geo: getRoundedBox(1.12, 0.04, 0.44, 0.005, 1),
+    pos: [9.55, 1.06, -1.38],
+    rot: [0, 0, -0.22],
+  });
+  // Grey Wall Electrical Panel ("PANEL LISTRIK") + Yellow High-Voltage Warning Triangle
+  silverPipe.push({ geo: getRoundedBox(0.56, 0.64, 0.24, 0.015, 2), pos: [7.35, 1.98, -0.38] });
+  yellowAccent.push({ geo: getRoundedBox(0.22, 0.2, 0.02, 0.004, 1), pos: [7.35, 1.98, -0.51] });
+
+  cachedSzGeos = {
+    forestGreen: mergeTransformedGeometries(forestGreen),
+    royalBlue: mergeTransformedGeometries(royalBlue),
+    whiteTrim: mergeTransformedGeometries(whiteTrim),
+    silverPipe: mergeTransformedGeometries(silverPipe),
+    darkSteel: mergeTransformedGeometries(darkSteel),
+    yellowAccent: mergeTransformedGeometries(yellowAccent),
+    greenTrack: mergeTransformedGeometries(greenTrack),
+    whiteFloorLines: mergeTransformedGeometries(whiteFloorLines),
+    redParts: mergeTransformedGeometries(redParts),
+    clearPvc: mergeTransformedGeometries(clearPvc),
+    mirrorGlass: mergeTransformedGeometries(mirrorGlass),
+  };
+
+  return cachedSzGeos;
+}
+
+/**
+ * SAFETY DOJO / SAFETY ZONE occupying the South portion of the Right wing of Ruang Tes & Kelas:
+ * - Forest-green "KESELAMATAN KERJA ADALAH YANG UTAMA" entrance archway with glowing red safety beacon
+ * - Low front safety walls ("STOP & THINK", "Utamakan Safety", "5R", "5S" + 5 mini display cards)
+ * - Interior cobalt-blue epoxy floor with emerald-green white-bordered walking loops & 2 Zebra Crossings
+ * - 2-Step Handrail Practice Stairs, 3 Color-Coded Pedal Waste Bins (Red/Yellow/Green),
+ *   APD Check Mirror ("SUDAHKAH ANDA RAPI HARI INI?"), Royal-Blue "SIMULATOR 5R" Booth with PVC Curtain
+ *   & "KOTAK P3K", PPE Safety Mannequin, Distracted-Walking Standee, Polybox Stack & Heading Safety Simulators
+ */
+export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
+  const geos = useMemo(() => getSafetyZoneGeos(), []);
+  const beaconRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  const tex = useMemo(
+    () => ({
+      archHeader: getTcSafetyArchHeaderTexture(),
+      pillarLeft: getTcSafetyPillarTexture('left'),
+      pillarRight: getTcSafetyPillarTexture('right'),
+      frontLeft: getTcSafetyFrontLeftWallTexture(),
+      frontRight: getTcSafetyFrontRightWallTexture(),
+      miniCards: [0, 1, 2, 3, 4].map((i) => getTcSafetyMiniCardTexture(i)),
+      apdLeft: getTcSafetyApdStripTexture('left'),
+      apdRight: getTcSafetyApdStripTexture('right'),
+      apdTitle: getTcBasicSkillSignTexture('SUDAHKAH ANDA RAPI HARI INI?'),
+      budaya5r: getTcSafetyPosterTexture('budaya5r'),
+      handrail: getTcSafetyPosterTexture('handrail'),
+      wheel5s: getTcSafetyPosterTexture('wheel5s'),
+      apdCommit: getTcSafetyPosterTexture('apdCommit'),
+      abnormal: getTcSafetyPosterTexture('abnormal'),
+      boxRule: getTcSafetyPosterTexture('boxRule'),
+      standee: getTcSafetyDistractedStandeeTexture(),
+      footprint: getTcSafetyFootprintTexture(),
+      signSafetyZone: getTcBasicSkillSignTexture('SAFETY', 'ZONE'),
+      signSim5r: getTcBasicSkillSignTexture('SIMULATOR 5R'),
+      signP3k: getTcBasicSkillSignTexture('KOTAK P3K'),
+      signIn: getTcBasicSkillSignTexture('IN'),
+    }),
+    []
+  );
+
+  const mats = useMemo(
+    () => ({
+      blueEpoxyFloor: new THREE.MeshPhysicalMaterial({
+        color: 0x1e6bb8,
+        roughness: 0.2,
+        metalness: 0.05,
+        clearcoat: 0.78,
+        clearcoatRoughness: 0.16,
+      }),
+      forestGreen: new THREE.MeshPhysicalMaterial({
+        color: 0x0c6838,
+        roughness: 0.36,
+        metalness: 0.06,
+        clearcoat: 0.35,
+      }),
+      greenTrack: new THREE.MeshPhysicalMaterial({
+        color: 0x0d7a46,
+        roughness: 0.24,
+        metalness: 0.04,
+        clearcoat: 0.65,
+      }),
+      royalBlue: new THREE.MeshPhysicalMaterial({
+        color: 0x1d4ed8,
+        roughness: 0.34,
+        metalness: 0.08,
+        clearcoat: 0.34,
+      }),
+      clearPvc: new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+      }),
+      mirrorGlass: new THREE.MeshPhysicalMaterial({
+        color: 0xcbd5e1,
+        roughness: 0.05,
+        metalness: 0.92,
+        clearcoat: 1.0,
+      }),
+    }),
+    []
+  );
+
+  useFrame(({ clock }) => {
+    if (beaconRef.current) {
+      const pulse = 0.5 + 0.5 * Math.sin(clock.getElapsedTime() * 5.2);
+      beaconRef.current.emissiveIntensity = 1.4 + pulse * 2.4;
+    }
+  });
+
+  return (
+    <group name="training-safety-zone">
+      {/* Glossy Cobalt-Blue Epoxy Base Pad for Safety Zone */}
+      <mesh position={[SZ_CX, 0.012, SZ_CZ]} material={mats.blueEpoxyFloor} receiveShadow>
+        <boxGeometry args={[SZ_W, 0.016, SZ_D]} />
+      </mesh>
+
+      {/* Merged Structural, Track & Equipment Geometries */}
+      <mesh geometry={geos.whiteFloorLines} material={MATS.panelWhite} receiveShadow />
+      <mesh geometry={geos.greenTrack} material={mats.greenTrack} receiveShadow />
+      <mesh geometry={geos.yellowAccent} material={MATS.safetyYellow} castShadow receiveShadow />
+      <mesh geometry={geos.forestGreen} material={mats.forestGreen} castShadow receiveShadow />
+      <mesh geometry={geos.royalBlue} material={mats.royalBlue} castShadow receiveShadow />
+      <mesh geometry={geos.whiteTrim} material={MATS.panelWhite} castShadow receiveShadow />
+      <mesh geometry={geos.silverPipe} material={MATS.silverMetal} castShadow receiveShadow />
+      <mesh geometry={geos.darkSteel} material={MATS.darkSteel} castShadow receiveShadow />
+      <mesh geometry={geos.redParts} material={MATS.accentRed} castShadow />
+      <mesh geometry={geos.mirrorGlass} material={mats.mirrorGlass} />
+      <mesh geometry={geos.clearPvc} material={mats.clearPvc} />
+
+      {/* INTERACTIVE FULL-HEIGHT PPE SAFETY MANNEQUIN (Click to focus & customize APD gear!) */}
+      <TrainingSafetyMannequin />
+
+      {/* Rotating/Pulsing Red Safety Beacon Lamp at top-right corner of green archway */}
+      <mesh position={[2.12, 3.16, -4.46]}>
+        <cylinderGeometry args={[0.085, 0.095, 0.16, 14]} />
+        <meshStandardMaterial
+          ref={beaconRef}
+          color="#ef4444"
+          emissive="#ef4444"
+          emissiveIntensity={2.6}
+          roughness={0.2}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* WEST FRONT FACADE GRAPHICS (facing West -X toward Center Walkway & Basic Skill Zone) */}
+      {/* Top Archway Header: "KESELAMATAN KERJA ADALAH YANG UTAMA" */}
+      <mesh position={[2.045, 2.86, -5.95]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[3.1, 0.56]} />
+        <meshStandardMaterial map={tex.archHeader} roughness={0.3} />
+      </mesh>
+      {/* Left Pillar ("BERDOA SEBELUM BEKERJA") & Right Pillar ("RAIH ZERO ACCIDENT") */}
+      <mesh position={[2.055, 1.56, -7.25]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.46, 2.95]} />
+        <meshStandardMaterial map={tex.pillarLeft} roughness={0.32} />
+      </mesh>
+      <mesh position={[2.055, 1.56, -4.65]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.46, 2.95]} />
+        <meshStandardMaterial map={tex.pillarRight} roughness={0.32} />
+      </mesh>
+      {/* Left Low Wall Poster ("STOP & THINK" + "Utamakan Safety") */}
+      <mesh position={[2.095, 0.72, -9.05]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[3.04, 1.36]} />
+        <meshStandardMaterial map={tex.frontLeft} roughness={0.34} />
+      </mesh>
+      {/* Right Low Wall Poster ("5R" + "MARI KITA BUDAYAKAN 5S") */}
+      <mesh position={[2.095, 0.72, -2.32]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[4.1, 1.36]} />
+        <meshStandardMaterial map={tex.frontRight} roughness={0.34} />
+      </mesh>
+      {/* 5 Mini Cartoon 5S Desktop Placards perched on top of Right Low Wall */}
+      {tex.miniCards.map((cardTex, i) => (
+        <group key={`sz-mini-${i}`} position={[2.155, 1.66, -3.92 + i * 0.8]} rotation={[0, -Math.PI / 2, 0]}>
+          <mesh rotation={[-0.14, 0, 0]}>
+            <planeGeometry args={[0.32, 0.4]} />
+            <meshStandardMaterial map={cardTex} roughness={0.32} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* INTERIOR FLOOR FOOTPRINT STENCILS AT ZEBRA CROSSINGS */}
+      <mesh position={[3.5, 0.027, -8.55]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
+        <planeGeometry args={[0.85, 0.72]} />
+        <meshStandardMaterial map={tex.footprint} roughness={0.35} />
+      </mesh>
+      <mesh position={[6.55, 0.027, -3.35]} rotation={[-Math.PI / 2, 0, Math.PI]}>
+        <planeGeometry args={[0.72, 0.65]} />
+        <meshStandardMaterial map={tex.footprint} roughness={0.35} />
+      </mesh>
+
+      {/* NORTH PARTITION WALL GRAPHICS (facing South +Z inside Safety Zone) */}
+      {/* Tall APD Check Mirror Side Strips & Top Header */}
+      <mesh position={[2.79, 1.18, -10.445]}>
+        <planeGeometry args={[0.36, 1.92]} />
+        <meshStandardMaterial map={tex.apdLeft} roughness={0.32} />
+      </mesh>
+      <mesh position={[3.77, 1.18, -10.445]}>
+        <planeGeometry args={[0.36, 1.92]} />
+        <meshStandardMaterial map={tex.apdRight} roughness={0.32} />
+      </mesh>
+      <mesh position={[3.28, 2.24, -10.445]}>
+        <planeGeometry args={[1.34, 0.16]} />
+        <meshStandardMaterial map={tex.apdTitle} roughness={0.28} />
+      </mesh>
+      {/* Wall Posters: APD Commitment, Handrail Safety, and 5S Wheel */}
+      <mesh position={[4.68, 1.02, -10.57]}>
+        <planeGeometry args={[0.92, 0.68]} />
+        <meshStandardMaterial map={tex.apdCommit} roughness={0.34} />
+      </mesh>
+      <mesh position={[6.05, 1.14, -10.57]}>
+        <planeGeometry args={[0.56, 0.72]} />
+        <meshStandardMaterial map={tex.handrail} roughness={0.34} />
+      </mesh>
+      <mesh position={[7.82, 1.14, -10.57]}>
+        <planeGeometry args={[0.96, 0.68]} />
+        <meshStandardMaterial map={tex.wheel5s} roughness={0.34} />
+      </mesh>
+
+      {/* "SIMULATOR 5R" BOOTH FRONT GRAPHICS (facing West -X) */}
+      <mesh position={[10.38, 2.68, -9.4]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.42, 0.2]} />
+        <meshStandardMaterial map={tex.signIn} roughness={0.3} />
+      </mesh>
+      <mesh position={[10.38, 2.52, -7.45]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.88, 0.24]} />
+        <meshStandardMaterial map={tex.signSim5r} roughness={0.3} />
+      </mesh>
+      <mesh position={[10.38, 1.68, -7.45]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.88, 1.18]} />
+        <meshStandardMaterial map={tex.budaya5r} roughness={0.32} />
+      </mesh>
+      <mesh position={[10.38, 2.52, -6.18]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.68, 0.24]} />
+        <meshStandardMaterial map={tex.signP3k} roughness={0.3} />
+      </mesh>
+
+      {/* SOUTH SIDE GRAPHICS: Angled Diagonal Distracted-Walking Standee, Box Stacking Plaque & Abnormal Safety Board */}
+      <group name="safety-hp-standee" position={[4.55, 0, -2.65]} rotation={[0, Math.PI * 0.74, 0]}>
+        {/* Base Plate & Vertical Support Pole */}
+        <mesh position={[0, 0.03, 0]} material={MATS.silverMetal} castShadow receiveShadow>
+          <boxGeometry args={[0.84, 0.04, 0.56]} />
+        </mesh>
+        <mesh position={[0, 1.04, 0]} material={MATS.silverMetal} castShadow>
+          <cylinderGeometry args={[0.022, 0.022, 2.08, 8]} />
+        </mesh>
+        {/* Royal-Blue Rounded Standee Frame */}
+        <mesh position={[0, 0.96, 0]} material={mats.royalBlue} castShadow>
+          <boxGeometry args={[0.84, 1.88, 0.08]} />
+        </mesh>
+        {/* Front Distracted-Walking Graphic facing diagonally North-East into Safety Zone */}
+        <mesh position={[0, 0.96, 0.044]}>
+          <planeGeometry args={[0.78, 1.82]} />
+          <meshStandardMaterial map={tex.standee} roughness={0.32} />
+        </mesh>
+      </group>
+      <group position={[6.55, 1.005, -2.85]}>
+        <mesh rotation={[-Math.PI / 2 + 0.58, 0, 0]}>
+          <planeGeometry args={[0.52, 0.34]} />
+          <meshStandardMaterial map={tex.boxRule} roughness={0.3} />
+        </mesh>
+      </group>
+      <mesh position={[4.88, 0.98, -1.49]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[0.58, 0.76]} />
+        <meshStandardMaterial map={tex.abnormal} roughness={0.32} />
+      </mesh>
+
+      {/* OVERHEAD HANGING BLUE ZONE SIGNBOARD "SAFETY ZONE" (suspended cleanly from 4.62m plafon) */}
+      <group position={[4.8, 3.98, -9.2]}>
+        <mesh position={[-0.4, 0.42, 0]} material={MATS.silverMetal}>
+          <cylinderGeometry args={[0.015, 0.015, 0.46, 6]} />
+        </mesh>
+        <mesh position={[0.4, 0.42, 0]} material={MATS.silverMetal}>
+          <cylinderGeometry args={[0.015, 0.015, 0.46, 6]} />
+        </mesh>
+        <mesh material={mats.royalBlue} castShadow>
+          <boxGeometry args={[1.22, 0.4, 0.055]} />
+        </mesh>
+        <mesh position={[0, 0, 0.032]}>
+          <planeGeometry args={[1.16, 0.36]} />
+          <meshStandardMaterial map={tex.signSafetyZone} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 0, -0.032]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[1.16, 0.36]} />
+          <meshStandardMaterial map={tex.signSafetyZone} roughness={0.3} />
+        </mesh>
+      </group>
+    </group>
+  );
+});

@@ -1,0 +1,426 @@
+import { memo, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { usePlantStore } from '../../../store/usePlantStore';
+import { GeometryPart, mergeTransformedGeometries } from '../../../three/geometryUtils';
+import { MATS, getRoundedBox } from '../../../three/materials';
+import { getTcPlatingWallPosterTexture } from '../../../three/textures';
+
+// Automated 6-Tank Surface Treatment / Plating / Washing Dip-Line Machine + Black Water Tank
+// Positioned cleanly toward the middle of the South-East bay (ample service clearance from East wall X = 13.85)
+const MACH_X = 9.45;
+const MACH_Z = 19.2; // 6.8 m long along Z (Z: 15.8 .. 22.6)
+const MACH_L = 6.8;
+const MACH_D = 1.62;
+
+interface PlatingMachineGeos {
+  bodyWhite: THREE.BufferGeometry;
+  darkSteel: THREE.BufferGeometry;
+  silverMetal: THREE.BufferGeometry;
+  royalBlue: THREE.BufferGeometry;
+  pvcWhite: THREE.BufferGeometry;
+  redValves: THREE.BufferGeometry;
+  greenCrate: THREE.BufferGeometry;
+  amberFilter: THREE.BufferGeometry;
+  jerrycanWhite: THREE.BufferGeometry;
+  yellowWarning: THREE.BufferGeometry;
+  tankLiquid: THREE.BufferGeometry;
+}
+
+let cachedPmGeos: PlatingMachineGeos | null = null;
+
+function getPlatingMachineGeos(): PlatingMachineGeos {
+  if (cachedPmGeos) return cachedPmGeos;
+
+  const bodyWhite: GeometryPart[] = [];
+  const darkSteel: GeometryPart[] = [];
+  const silverMetal: GeometryPart[] = [];
+  const royalBlue: GeometryPart[] = [];
+  const pvcWhite: GeometryPart[] = [];
+  const redValves: GeometryPart[] = [];
+  const greenCrate: GeometryPart[] = [];
+  const amberFilter: GeometryPart[] = [];
+  const jerrycanWhite: GeometryPart[] = [];
+  const yellowWarning: GeometryPart[] = [];
+  const tankLiquid: GeometryPart[] = [];
+
+  const zMin = MACH_Z - MACH_L / 2; // 15.8
+  const zMax = MACH_Z + MACH_L / 2; // 22.6
+  const xFront = MACH_X - MACH_D / 2; // 10.64 (facing West -X)
+
+  // 1. MAIN 6-TANK WHITE POWDER-COATED MACHINE BODY
+  // 6 angled tapered support feet lifting chassis cleanly off floor (y: 0 .. 0.18)
+  for (let i = 0; i < 6; i++) {
+    const fz = zMin + 0.34 + i * ((MACH_L - 0.68) / 5);
+    bodyWhite.push({ geo: getRoundedBox(MACH_D - 0.04, 0.2, 0.42, 0.02, 1), pos: [MACH_X, 0.1, fz] });
+  }
+  // Lower enclosed base cabinet (y: 0.18 .. 1.06)
+  bodyWhite.push({ geo: getRoundedBox(MACH_D, 0.9, MACH_L, 0.025, 2), pos: [MACH_X, 0.63, MACH_Z] });
+
+  // 6 Front Bolted Inspection Doors with Vertical Dark Ventilation Louvers along West face (xFront)
+  const doorCount = 6;
+  const doorPitch = (MACH_L - 0.24) / doorCount;
+  for (let i = 0; i < doorCount; i++) {
+    const dz = zMin + 0.12 + doorPitch * (i + 0.5);
+    bodyWhite.push({
+      geo: getRoundedBox(0.045, 0.72, doorPitch - 0.12, 0.01, 1),
+      pos: [xFront - 0.02, 0.62, dz],
+    });
+    // Vertical ventilation louver slots along lower third of each door
+    for (let s = 0; s < 10; s++) {
+      const sz = dz - 0.34 + s * 0.075;
+      darkSteel.push({ geo: getRoundedBox(0.018, 0.13, 0.018, 0.002, 1), pos: [xFront - 0.042, 0.42, sz] });
+    }
+    // Small bolt dots at door corners
+    for (const [by, bzOff] of [
+      [0.92, -0.4],
+      [0.92, 0.4],
+      [0.32, -0.4],
+      [0.32, 0.4],
+    ]) {
+      silverMetal.push({ geo: getRoundedBox(0.02, 0.02, 0.02, 0.003, 1), pos: [xFront - 0.045, by, dz + bzOff] });
+    }
+  }
+
+  // Upper Open 5-Bay Partitioned Tank Hood (y: 1.06 .. 1.66)
+  // Back wall (East side), continuous top front overhang fascia, and 6 divider ribs forming 5 open bays
+  bodyWhite.push(
+    { geo: getRoundedBox(0.14, 0.62, MACH_L, 0.015, 1), pos: [MACH_X + MACH_D / 2 - 0.07, 1.37, MACH_Z] },
+    { geo: getRoundedBox(0.14, 0.16, MACH_L - 0.52, 0.012, 1), pos: [xFront + 0.07, 1.6, MACH_Z - 0.26] },
+    // Curved white fume-hood / dryer shroud at far South end bay
+    { geo: getRoundedBox(1.18, 0.46, 0.64, 0.08, 2), pos: [MACH_X + 0.08, 1.3, zMax - 0.38] }
+  );
+
+  const bayCount = 5;
+  const baySpan = (MACH_L - 0.72) / bayCount;
+  for (let b = 0; b <= bayCount; b++) {
+    const bz = zMin + 0.06 + b * baySpan;
+    bodyWhite.push({ geo: getRoundedBox(MACH_D, 0.6, 0.1, 0.012, 1), pos: [MACH_X, 1.36, bz] });
+  }
+  // Inside each of the 5 open dip bays: interior viewing plate, dark liquid tank bath, and valve handles
+  for (let b = 0; b < bayCount; b++) {
+    const bz = zMin + 0.06 + baySpan * (b + 0.5);
+    tankLiquid.push({ geo: getRoundedBox(1.15, 0.05, baySpan - 0.14, 0.008, 1), pos: [MACH_X, 1.11, bz] });
+    silverMetal.push({ geo: getRoundedBox(0.04, 0.24, 0.28, 0.006, 1), pos: [MACH_X + 0.56, 1.38, bz] });
+    redValves.push({ geo: getRoundedBox(0.12, 0.04, 0.05, 0.006, 1), pos: [xFront + 0.34, 1.15, bz + 0.22] });
+  }
+
+  // South End Exhaust Manifold Port & External White PVC Supply/Drain Plumbing with Red Ball Valves
+  darkSteel.push({
+    geo: new THREE.CylinderGeometry(0.24, 0.24, 0.08, 18),
+    pos: [MACH_X + 0.08, 0.66, zMax + 0.02],
+    rot: [Math.PI / 2, 0, 0],
+  });
+  pvcWhite.push(
+    { geo: new THREE.CylinderGeometry(0.032, 0.032, 1.35, 10), pos: [MACH_X, 0.66, zMax + 0.14], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.028, 0.028, 0.78, 10), pos: [xFront + 0.14, 0.42, zMax + 0.14] },
+    { geo: new THREE.CylinderGeometry(0.028, 0.028, 0.68, 10), pos: [xFront + 0.42, 0.16, zMax + 0.14], rot: [0, 0, Math.PI / 2] }
+  );
+  redValves.push(
+    { geo: getRoundedBox(0.11, 0.045, 0.045, 0.006, 1), pos: [xFront + 0.2, 0.66, zMax + 0.16] },
+    { geo: getRoundedBox(0.11, 0.045, 0.045, 0.006, 1), pos: [MACH_X + 0.42, 0.66, zMax + 0.16] }
+  );
+
+  // Rear Linear Guide Rail along East top side of tanks (for animated hoist carriage)
+  silverMetal.push({
+    geo: getRoundedBox(0.08, 0.08, MACH_L - 0.6, 0.008, 1),
+    pos: [MACH_X + 0.62, 1.72, MACH_Z - 0.1],
+  });
+  // Horizontal Cable Drag Chain Tray resting along back edge of tanks
+  darkSteel.push({
+    geo: getRoundedBox(0.16, 0.09, MACH_L - 1.2, 0.01, 1),
+    pos: [MACH_X + 0.35, 1.72, MACH_Z - 0.25],
+  });
+
+  // 2. NORTH-WEST PEDESTAL HMI CONTROL PANEL & BLUE OVERHEAD CABLE-TRAY COLUMN (Z = 15.25 .. 15.7)
+  // White pedestal HMI control box standing at North-West front corner
+  pvcWhite.push(
+    { geo: new THREE.CylinderGeometry(0.042, 0.042, 1.24, 10), pos: [xFront - 0.32, 0.62, zMin - 0.56] },
+    { geo: new THREE.CylinderGeometry(0.036, 0.036, 0.58, 10), pos: [xFront - 0.32, 0.28, zMin - 0.28], rot: [Math.PI / 2, 0, 0] }
+  );
+  bodyWhite.push({ geo: getRoundedBox(0.24, 0.36, 0.54, 0.02, 2), pos: [xFront - 0.32, 1.32, zMin - 0.56] });
+  yellowWarning.push({ geo: getRoundedBox(0.02, 0.12, 0.12, 0.004, 1), pos: [xFront - 0.445, 1.36, zMin - 0.56] });
+
+  // Tall Royal-Blue Vertical Steel Post + Overhead Galvanized Cable Ladder running all the way to East outer wall
+  const postX = xFront - 0.18; // 8.46
+  const traySpan = 13.82 - postX; // 5.36 m
+  const trayCx = (postX + 13.82) / 2; // 11.14
+  royalBlue.push(
+    { geo: getRoundedBox(0.11, 3.85, 0.11, 0.015, 1), pos: [postX, 1.925, zMin - 0.12] },
+    { geo: getRoundedBox(0.36, 0.04, 0.36, 0.008, 1), pos: [postX, 0.025, zMin - 0.12] }
+  );
+  // Overhead galvanized slotted cable tray spanning from blue post cleanly into East outer wall at Y = 3.75
+  silverMetal.push(
+    { geo: getRoundedBox(traySpan, 0.06, 0.34, 0.008, 1), pos: [trayCx, 3.74, zMin - 0.12] },
+    { geo: getRoundedBox(traySpan, 0.12, 0.03, 0.004, 1), pos: [trayCx, 3.78, zMin - 0.28] },
+    { geo: getRoundedBox(traySpan, 0.12, 0.03, 0.004, 1), pos: [trayCx, 3.78, zMin + 0.04] }
+  );
+
+  // 3. SOUTH-EAST BLACK RIBBED WATER STORAGE TANK ("TOREN HITAM") ON TALL BLACK STEEL STAND (X = 12.15, Z = 24.35)
+  const tx = 12.15;
+  const tz = 24.35;
+  const stW = 1.48;
+  const stH = 1.38;
+  // 4 black vertical angle-iron legs + top platform + upper containment guardrail + X-braces
+  const legG = new THREE.BoxGeometry(0.055, stH, 0.055);
+  const railX = new THREE.BoxGeometry(stW, 0.05, 0.05);
+  const railZ = new THREE.BoxGeometry(0.05, 0.05, stW);
+  const braceG = new THREE.BoxGeometry(0.035, 1.82, 0.035);
+  for (const dx of [-stW / 2, stW / 2]) {
+    for (const dz of [-stW / 2, stW / 2]) {
+      darkSteel.push({ geo: legG, pos: [tx + dx, stH / 2, tz + dz] });
+      // Short guardrail corner posts above platform
+      darkSteel.push({ geo: new THREE.BoxGeometry(0.045, 0.34, 0.045), pos: [tx + dx, stH + 0.17, tz + dz] });
+    }
+  }
+  for (const ry of [stH, stH + 0.32]) {
+    darkSteel.push(
+      { geo: railX, pos: [tx, ry, tz - stW / 2] },
+      { geo: railX, pos: [tx, ry, tz + stW / 2] },
+      { geo: railZ, pos: [tx - stW / 2, ry, tz] },
+      { geo: railZ, pos: [tx + stW / 2, ry, tz] }
+    );
+  }
+  // X-bracing bars on front/back & sides of black tank stand
+  darkSteel.push(
+    { geo: braceG, pos: [tx - stW / 2, stH / 2, tz], rot: [0.76, 0, 0] },
+    { geo: braceG, pos: [tx - stW / 2, stH / 2, tz], rot: [-0.76, 0, 0] },
+    { geo: braceG, pos: [tx, stH / 2, tz - stW / 2], rot: [0, 0, 0.76] },
+    { geo: braceG, pos: [tx, stH / 2, tz - stW / 2], rot: [0, 0, -0.76] }
+  );
+
+  // Large Black Ribbed Cylindrical Water Storage Tank (y: 1.40 .. 3.12)
+  darkSteel.push(
+    { geo: new THREE.CylinderGeometry(0.68, 0.7, 1.62, 22), pos: [tx, 2.22, tz] },
+    { geo: new THREE.CylinderGeometry(0.46, 0.68, 0.14, 22), pos: [tx, 3.08, tz] },
+    { geo: new THREE.CylinderGeometry(0.26, 0.28, 0.12, 16), pos: [tx, 3.19, tz] }
+  );
+  // Horizontal reinforcement ribs wrapped around black water tank
+  for (let r = 0; r < 8; r++) {
+    darkSteel.push({
+      geo: new THREE.TorusGeometry(0.695, 0.022, 8, 22),
+      pos: [tx, 1.56 + r * 0.185, tz],
+      rot: [Math.PI / 2, 0, 0],
+    });
+  }
+
+  // White PVC Water Supply Pipe connecting Black Tank Outlet -> Plating Machine South Manifold
+  pvcWhite.push(
+    { geo: new THREE.CylinderGeometry(0.03, 0.03, 0.62, 10), pos: [tx - 0.58, 1.08, tz - 0.25] },
+    { geo: new THREE.CylinderGeometry(0.03, 0.03, 1.56, 10), pos: [tx - 0.58, 0.78, 23.38], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.03, 0.03, 1.58, 10), pos: [10.8, 0.72, zMax + 0.16], rot: [0, 0, Math.PI / 2] }
+  );
+  redValves.push({ geo: getRoundedBox(0.09, 0.04, 0.04, 0.005, 1), pos: [tx - 0.58, 1.32, tz - 0.25] });
+
+  // 2 Translucent White Industrial Chemical Jerrycans + 1 Small Green Parts Crate on Floor
+  jerrycanWhite.push(
+    { geo: getRoundedBox(0.32, 0.44, 0.22, 0.035, 2), pos: [10.95, 0.22, 24.95] },
+    { geo: getRoundedBox(0.32, 0.44, 0.22, 0.035, 2), pos: [10.95, 0.22, 25.22] },
+    { geo: getRoundedBox(0.32, 0.44, 0.22, 0.035, 2), pos: [12.15, 0.22, 24.35] }
+  );
+  greenCrate.push({ geo: getRoundedBox(0.46, 0.24, 0.34, 0.015, 2), pos: [MACH_X + 0.5, 0.12, 22.98] });
+
+  // Low Blue Partition Barrier along South Wall Corner right beside Black Water Tank (seen far-right of Photo!)
+  royalBlue.push({ geo: getRoundedBox(3.4, 1.15, 0.08, 0.015, 2), pos: [12.05, 0.6, 25.72] });
+  silverMetal.push({ geo: getRoundedBox(3.44, 0.06, 0.1, 0.008, 1), pos: [12.05, 1.18, 25.72] });
+
+  // 4. EAST OUTER WALL 3-STAGE WATER FILTER UNIT (2 Blue Canisters + 1 Amber Sediment Canister, Z = 22.95)
+  const fx = 13.66;
+  const fz = 22.95;
+  silverMetal.push({ geo: getRoundedBox(0.18, 0.82, 0.72, 0.015, 1), pos: [fx + 0.04, 1.88, fz] });
+  bodyWhite.push(
+    { geo: getRoundedBox(0.18, 0.12, 0.64, 0.01, 1), pos: [fx - 0.04, 2.2, fz] },
+    { geo: getRoundedBox(0.18, 0.08, 0.64, 0.01, 1), pos: [fx - 0.04, 1.52, fz] }
+  );
+  royalBlue.push(
+    { geo: new THREE.CylinderGeometry(0.075, 0.072, 0.56, 14), pos: [fx - 0.05, 1.86, fz - 0.2] },
+    { geo: new THREE.CylinderGeometry(0.075, 0.072, 0.56, 14), pos: [fx - 0.05, 1.86, fz] }
+  );
+  amberFilter.push({
+    geo: new THREE.CylinderGeometry(0.075, 0.072, 0.56, 14),
+    pos: [fx - 0.05, 1.86, fz + 0.2],
+  });
+
+  cachedPmGeos = {
+    bodyWhite: mergeTransformedGeometries(bodyWhite),
+    darkSteel: mergeTransformedGeometries(darkSteel),
+    silverMetal: mergeTransformedGeometries(silverMetal),
+    royalBlue: mergeTransformedGeometries(royalBlue),
+    pvcWhite: mergeTransformedGeometries(pvcWhite),
+    redValves: mergeTransformedGeometries(redValves),
+    greenCrate: mergeTransformedGeometries(greenCrate),
+    amberFilter: mergeTransformedGeometries(amberFilter),
+    jerrycanWhite: mergeTransformedGeometries(jerrycanWhite),
+    yellowWarning: mergeTransformedGeometries(yellowWarning),
+    tankLiquid: mergeTransformedGeometries(tankLiquid),
+  };
+
+  return cachedPmGeos;
+}
+
+/**
+ * Automated 6-Tank Surface Treatment / Plating / Washing Dip-Line Machine + Companion Equipment
+ * in the South-East corner of Ruang Training Mesin (matching uploaded factory photo):
+ * - 6-bay white powder-coated tank line with louvered inspection doors & open viewing bays
+ * - Gently animated overhead linear hoist gantry with twin black servo motors & black/orange drag chain
+ * - North-West pedestal HMI control box & tall blue vertical post carrying overhead galvanized cable tray
+ * - Wall-mounted 3-stage blue/amber cartridge water filter & 3-panel safety/ergonomics chart on East wall
+ * - South-East tall black steel stand holding ribbed black water storage tank ("toren hitam") plumbed via PVC
+ *   with red valves, translucent white chemical jerrycans, green crate, and low blue side barrier
+ */
+export const TrainingPlatingMachine = memo(function TrainingPlatingMachine() {
+  const geos = useMemo(() => getPlatingMachineGeos(), []);
+  const wallPosterTex = useMemo(() => getTcPlatingWallPosterTexture(), []);
+
+  const hoistGroupRef = useRef<THREE.Group>(null);
+  const dipArmRef = useRef<THREE.Group>(null);
+  const phaseRef = useRef(0);
+
+  const mats = useMemo(
+    () => ({
+      bodyWhite: new THREE.MeshPhysicalMaterial({
+        color: 0xe8edf4,
+        roughness: 0.34,
+        metalness: 0.12,
+        clearcoat: 0.38,
+      }),
+      royalBlue: new THREE.MeshPhysicalMaterial({
+        color: 0x1d4ed8,
+        roughness: 0.34,
+        metalness: 0.12,
+        clearcoat: 0.36,
+      }),
+      pvcWhite: new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9,
+        roughness: 0.42,
+        metalness: 0.04,
+      }),
+      greenCrate: new THREE.MeshStandardMaterial({
+        color: 0x15803d,
+        roughness: 0.48,
+      }),
+      amberFilter: new THREE.MeshPhysicalMaterial({
+        color: 0x92623a,
+        roughness: 0.25,
+        metalness: 0.08,
+        clearcoat: 0.65,
+      }),
+      jerrycan: new THREE.MeshPhysicalMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.32,
+        metalness: 0.02,
+        transparent: true,
+        opacity: 0.84,
+      }),
+      tankLiquid: new THREE.MeshPhysicalMaterial({
+        color: 0x1e3a5f,
+        roughness: 0.12,
+        metalness: 0.1,
+        clearcoat: 0.9,
+      }),
+      dragChainOrange: new THREE.MeshStandardMaterial({
+        color: 0xea580c,
+        roughness: 0.48,
+      }),
+    }),
+    []
+  );
+
+  // Subtle realistic automated dip-hoist cycle gliding between the 5 treatment bays
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    if (!usePlantStore.getState().isPaused) {
+      phaseRef.current = (phaseRef.current + dt * 0.18) % 1;
+    }
+    const p = phaseRef.current;
+    // Smooth back-and-forth Z traversal across bays (Z: 16.4 .. 21.2)
+    const travel = 0.5 - 0.5 * Math.cos(p * Math.PI * 2);
+    if (hoistGroupRef.current) {
+      hoistGroupRef.current.position.z = 16.45 + travel * 4.55;
+    }
+    // Gentle dip oscillation at bay positions
+    if (dipArmRef.current) {
+      const dip = Math.max(0, Math.sin(p * Math.PI * 10)) * 0.28;
+      dipArmRef.current.position.y = -dip;
+    }
+  });
+
+  return (
+    <group name="training-plating-machine">
+      {/* Merged Machine Body, Tank Stand, Plumbing, Filter & Accessories */}
+      <mesh geometry={geos.bodyWhite} material={mats.bodyWhite} castShadow receiveShadow />
+      <mesh geometry={geos.darkSteel} material={MATS.darkSteel} castShadow receiveShadow />
+      <mesh geometry={geos.silverMetal} material={MATS.silverMetal} castShadow receiveShadow />
+      <mesh geometry={geos.royalBlue} material={mats.royalBlue} castShadow receiveShadow />
+      <mesh geometry={geos.pvcWhite} material={mats.pvcWhite} castShadow />
+      <mesh geometry={geos.redValves} material={MATS.accentRed} />
+      <mesh geometry={geos.greenCrate} material={mats.greenCrate} castShadow />
+      <mesh geometry={geos.amberFilter} material={mats.amberFilter} castShadow />
+      <mesh geometry={geos.jerrycanWhite} material={mats.jerrycan} castShadow />
+      <mesh geometry={geos.yellowWarning} material={MATS.safetyYellow} />
+      <mesh geometry={geos.tankLiquid} material={mats.tankLiquid} />
+
+      {/* ANIMATED OVERHEAD LINEAR GANTRY HOIST CARRIAGE + BLACK/ORANGE CABLE DRAG CHAIN */}
+      <group ref={hoistGroupRef} position={[MACH_X + 0.24, 1.72, 16.45]}>
+        {/* Main White Slotted Vertical Hoist Carriage Plate + Twin Black Servo Motors */}
+        <mesh position={[0.22, 0.34, 0]} material={mats.bodyWhite} castShadow>
+          <boxGeometry args={[0.16, 0.66, 1.08]} />
+        </mesh>
+        {/* Dark vertical guide slots on white carriage face */}
+        {[-0.34, -0.14, 0.06, 0.26, 0.42].map((sz, i) => (
+          <mesh key={`slot-${i}`} position={[0.135, 0.34, sz]} material={MATS.darkSteel}>
+            <boxGeometry args={[0.02, 0.44, 0.045]} />
+          </mesh>
+        ))}
+        {/* Twin Black Servo Drive Motors mounted on top of carriage */}
+        <mesh position={[0.24, 0.82, -0.36]} material={MATS.darkSteel} castShadow>
+          <boxGeometry args={[0.18, 0.32, 0.18]} />
+        </mesh>
+        <mesh position={[0.24, 0.78, 0.36]} material={MATS.darkSteel} castShadow>
+          <boxGeometry args={[0.16, 0.26, 0.16]} />
+        </mesh>
+
+        {/* Tall Vertical U-Loop Black-and-Orange Articulated Cable Drag Chain rising above carriage */}
+        <mesh position={[0.06, 0.68, -0.02]} material={MATS.darkSteel} castShadow>
+          <boxGeometry args={[0.09, 1.24, 0.14]} />
+        </mesh>
+        <mesh position={[0.06, 0.68, 0.18]} material={MATS.darkSteel} castShadow>
+          <boxGeometry args={[0.09, 1.24, 0.12]} />
+        </mesh>
+        <mesh position={[0.06, 1.32, 0.08]} rotation={[0, Math.PI / 2, 0]} material={MATS.darkSteel} castShadow>
+          <torusGeometry args={[0.11, 0.055, 8, 14, Math.PI]} />
+        </mesh>
+        {/* Signature Orange Drag-Chain Crossbars / Flexible Hose Accents */}
+        {[0.24, 0.44, 0.64, 0.84, 1.04, 1.22].map((cy, i) => (
+          <mesh key={`chain-o-${i}`} position={[0.01, cy, -0.02]} material={mats.dragChainOrange}>
+            <boxGeometry args={[0.02, 0.04, 0.1]} />
+          </mesh>
+        ))}
+
+        {/* Vertically Dipping Horizontal Basket Arm + Sweeping Curved Hose */}
+        <group ref={dipArmRef}>
+          <mesh position={[-0.24, 0.18, 0]} material={MATS.darkSteel} castShadow>
+            <boxGeometry args={[0.78, 0.08, 0.14]} />
+          </mesh>
+          <mesh position={[-0.52, -0.08, 0]} material={MATS.silverMetal} castShadow>
+            <cylinderGeometry args={[0.032, 0.032, 0.48, 10]} />
+          </mesh>
+          <mesh position={[-0.18, 0.26, -0.22]} rotation={[0.45, 0, -0.45]} material={MATS.darkSteel}>
+            <cylinderGeometry args={[0.036, 0.036, 0.68, 10]} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* 3-Panel Framed Safety / Ergonomics / Chemical Wall Chart on East Outer Wall (facing West -X) */}
+      <group position={[13.74, 2.48, 18.8]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh material={MATS.silverMetal} castShadow>
+          <boxGeometry args={[1.92, 1.12, 0.035]} />
+        </mesh>
+        <mesh position={[0, 0, 0.022]}>
+          <planeGeometry args={[1.86, 1.06]} />
+          <meshStandardMaterial map={wallPosterTex} roughness={0.34} />
+        </mesh>
+      </group>
+    </group>
+  );
+});

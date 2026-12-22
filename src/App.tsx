@@ -6,17 +6,21 @@ import { FmdsBoardModal } from './components/hud/FmdsBoardModal';
 import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
 import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
+import { SafetyApdModal } from './components/hud/SafetyApdModal';
 import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
 import { WasteBinModal } from './components/hud/WasteBinModal';
 import { PlantCanvas } from './components/scene/PlantCanvas';
 import { CAM_PRESET_LIST, INITIAL_MACHINES } from './constants/plantConfig';
+import { TRAINING_CAM_PRESET_LIST } from './constants/trainingCenterConfig';
 import { simRuntime, usePlantStore } from './store/usePlantStore';
 
 const MACHINE_META = new Map(INITIAL_MACHINES.map((m) => [m.id, m]));
 
 export function App() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
+  const roomTransitioning = usePlantStore((s) => s.roomTransitioning);
   const hoveredId = usePlantStore((s) => s.hoveredId);
   const hoveredProcessId = usePlantStore((s) => s.hoveredProcessId);
   const selectedId = usePlantStore((s) => s.selectedId);
@@ -37,16 +41,21 @@ export function App() {
         usePlantStore.getState().toggleCinematicPause();
       } else if (e.key === '[') {
         const st = usePlantStore.getState();
-        if (st.cinematicActive) st.stepCinematic(-1);
+        if (st.activeRoom === 'training') st.stepTrainingPreset(-1);
+        else if (st.cinematicActive) st.stepCinematic(-1);
         else st.stepCamPreset(-1);
       } else if (e.key === ']') {
         const st = usePlantStore.getState();
-        if (st.cinematicActive) st.stepCinematic(1);
+        if (st.activeRoom === 'training') st.stepTrainingPreset(1);
+        else if (st.cinematicActive) st.stepCinematic(1);
         else st.stepCamPreset(1);
       } else if (e.key >= '1' && e.key <= '9') {
         const st = usePlantStore.getState();
         const num = Number(e.key) - 1;
-        if (st.cinematicActive && num < 7) {
+        if (st.activeRoom === 'training') {
+          const tPreset = TRAINING_CAM_PRESET_LIST[num];
+          if (tPreset) st.activateTrainingPreset(tPreset.key);
+        } else if (st.cinematicActive && num < 7) {
           st.setCinematicStep(num);
         } else {
           const preset = CAM_PRESET_LIST[num];
@@ -59,6 +68,7 @@ export function App() {
       } else if (e.key === 'Escape') {
         const st = usePlantStore.getState();
         if (st.cinematicActive) st.stopCinematicFlow();
+        else if (st.safetyMannequinOpen) st.closeSafetyMannequin();
         else if (st.wasteBinSelection) st.closeWasteBin();
         else if (st.fmdsBoardId) st.closeFmdsBoard();
         else if (st.shadowBoardId) st.closeShadowBoard();
@@ -76,16 +86,27 @@ export function App() {
       <PlantCanvas />
       <EdgeRestoreTabs />
       <TopBar />
-      <LeftMapPanel />
-      <RightInspectorDrawer />
-      <ShadowBoardModal />
-      <FmdsBoardModal />
-      <WasteBinModal />
+      {activeRoom === 'plan2' && (
+        <>
+          <LeftMapPanel />
+          <RightInspectorDrawer />
+          <ShadowBoardModal />
+          <FmdsBoardModal />
+          <WasteBinModal />
+          <CinematicFlowOverlay />
+        </>
+      )}
+      {activeRoom === 'training' && <SafetyApdModal />}
       <BottomDock />
-      <CinematicFlowOverlay />
       <SplashCurtain />
 
-      {!cleanMode && hoveredMeta && (
+      {/* Brief smooth fade veil when swapping between Plan 2 and Training Center */}
+      <div
+        className={`room-transition-veil ${roomTransitioning ? 'active' : ''}`}
+        aria-hidden="true"
+      />
+
+      {activeRoom === 'plan2' && !cleanMode && hoveredMeta && (
         <div className="panel hover-pill">
           <span className="mono" style={{ fontWeight: 700 }}>
             {hoveredMeta.id}

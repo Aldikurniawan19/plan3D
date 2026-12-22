@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import * as THREE from 'three';
 import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES, PLANT, PRODUCTION_FLOW_STEPS } from '../constants/plantConfig';
+import { TRAINING_CAM_PRESETS, TRAINING_CAM_PRESET_LIST } from '../constants/trainingCenterConfig';
 import type {
+  ActiveRoomId,
   CamPresetKey,
   CranePhase,
   FilterMode,
@@ -9,6 +11,9 @@ import type {
   MachineStatus,
   PanelVisibility,
   RoofMode,
+  SafetyApdPreset,
+  SafetyApdState,
+  TrainingCamPresetKey,
   WallMode,
 } from '../types/plant';
 
@@ -74,6 +79,7 @@ export const simRuntime = {
     applyZoomPct: null as ((pct: number) => void) | null,
     stepZoomPct: null as ((deltaPct: number) => void) | null,
     moveTo: null as ((pos: [number, number, number], target: [number, number, number], dur?: number) => void) | null,
+    snapTo: null as ((pos: [number, number, number], target: [number, number, number]) => void) | null,
     focusPoint: null as ((pt: [number, number, number], dist?: number) => void) | null,
   },
   zoomHoldDir: 0 as -1 | 0 | 1,
@@ -101,6 +107,9 @@ export const simRuntime = {
 };
 
 interface PlantUIState {
+  activeRoom: ActiveRoomId;
+  roomTransitioning: boolean;
+  activeTrainingPreset: TrainingCamPresetKey;
   selectedId: string | null;
   hoveredId: string | null;
   hoveredProcessId: string | null;
@@ -110,6 +119,9 @@ interface PlantUIState {
   shadowBoardId: 'heading' | 'rolling' | null;
   fmdsBoardId: 'heading' | 'rolling' | null;
   wasteBinSelection: { stationId: 'waste-hd' | 'waste-rl1'; bin: 'b3' | 'recycle' } | null;
+  safetyMannequinOpen: boolean;
+  safetyMannequinView: 'body' | 'face';
+  safetyApd: SafetyApdState;
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
@@ -144,6 +156,9 @@ interface PlantUIState {
   rollingStageMap: Record<string, number>;
 
   // Actions
+  switchRoom: (room: ActiveRoomId) => void;
+  activateTrainingPreset: (preset: TrainingCamPresetKey) => void;
+  stepTrainingPreset: (dir: -1 | 1) => void;
   selectMachine: (id: string | null, focusCam?: boolean) => void;
   setHoveredId: (id: string | null) => void;
   setHoveredProcessId: (id: string | null) => void;
@@ -155,6 +170,11 @@ interface PlantUIState {
   closeFmdsBoard: () => void;
   openWasteBin: (stationId: 'waste-hd' | 'waste-rl1', bin?: 'b3' | 'recycle') => void;
   closeWasteBin: () => void;
+  openSafetyMannequin: () => void;
+  closeSafetyMannequin: () => void;
+  setSafetyMannequinView: (view: 'body' | 'face') => void;
+  toggleSafetyApdItem: (item: keyof SafetyApdState) => void;
+  setSafetyApdPreset: (preset: SafetyApdPreset) => void;
   toggleProcessSlowMo: () => void;
   toggleMachineOil: (id: string) => void;
   cycleWallMode: () => void;
@@ -193,6 +213,22 @@ interface PlantUIState {
   setSceneReady: () => void;
 }
 
+const FULL_SAFETY_APD: SafetyApdState = {
+  helmet: true,
+  vest: true,
+  boots: true,
+  gloves: true,
+  mask: true,
+};
+
+const EMPTY_SAFETY_APD: SafetyApdState = {
+  helmet: false,
+  vest: false,
+  boots: false,
+  gloves: false,
+  mask: false,
+};
+
 function buildInitialSummary(): PlantUIState['machineSummary'] {
   const out: PlantUIState['machineSummary'] = {};
   simRuntime.machines.forEach((m, id) => {
@@ -210,6 +246,9 @@ function countRunning(): number {
 }
 
 export const usePlantStore = create<PlantUIState>((set, get) => ({
+  activeRoom: 'plan2',
+  roomTransitioning: false,
+  activeTrainingPreset: 'tcAisle',
   selectedId: null,
   hoveredId: null,
   hoveredProcessId: null,
@@ -219,6 +258,9 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   shadowBoardId: null,
   fmdsBoardId: null,
   wasteBinSelection: null,
+  safetyMannequinOpen: false,
+  safetyMannequinView: 'body',
+  safetyApd: { ...FULL_SAFETY_APD },
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
@@ -252,6 +294,80 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   craneMapPos: { xPct: 50, zPct: 12 },
   machineSummary: buildInitialSummary(),
   rollingStageMap: {},
+
+  switchRoom: (room) => {
+    const cur = get();
+    if (cur.activeRoom === room || cur.roomTransitioning) return;
+
+    simRuntime.camLerp.active = false;
+    set((s) => ({
+      roomTransitioning: true,
+      selectedId: null,
+      hoveredId: null,
+      hoveredProcessId: null,
+      processViewId: null,
+      processSlowMo: false,
+      shadowBoardId: null,
+      fmdsBoardId: null,
+      wasteBinSelection: null,
+      safetyMannequinOpen: false,
+      safetyApd: { ...FULL_SAFETY_APD },
+      followCrane: false,
+      tourActive: false,
+      cinematicActive: false,
+      cinematicPaused: false,
+      panels: { ...s.panels, leftHidden: true },
+    }));
+
+    window.setTimeout(() => {
+      if (room === 'training') {
+        const def = TRAINING_CAM_PRESETS.tcAisle;
+        set({
+          activeRoom: 'training',
+          activeTrainingPreset: 'tcAisle',
+        });
+        simRuntime.cameraControlBridge.snapTo?.(def.pos, def.target);
+      } else {
+        const def = CAM_PRESETS.aisle;
+        set({
+          activeRoom: 'plan2',
+          activeCamPreset: 'aisle',
+        });
+        simRuntime.cameraControlBridge.snapTo?.(def.pos, def.target);
+      }
+
+      window.setTimeout(() => {
+        set({ roomTransitioning: false });
+      }, 90);
+    }, 150);
+  },
+
+  activateTrainingPreset: (preset) => {
+    if (preset === 'tcSafetyMannequin') {
+      get().openSafetyMannequin();
+      return;
+    }
+    const cfg = TRAINING_CAM_PRESETS[preset];
+    set({
+      activeTrainingPreset: preset,
+      safetyMannequinOpen: false,
+      safetyApd: { ...FULL_SAFETY_APD },
+      tourActive: false,
+      followCrane: false,
+      cinematicActive: false,
+    });
+    simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target);
+  },
+
+  stepTrainingPreset: (dir) => {
+    const cur = get().activeTrainingPreset;
+    const idx = TRAINING_CAM_PRESET_LIST.findIndex((p) => p.key === cur);
+    const nextIdx =
+      idx === -1
+        ? 0
+        : (idx + dir + TRAINING_CAM_PRESET_LIST.length) % TRAINING_CAM_PRESET_LIST.length;
+    get().activateTrainingPreset(TRAINING_CAM_PRESET_LIST[nextIdx].key);
+  },
 
   selectMachine: (id, focusCam = false) => {
     if (!id) {
@@ -417,6 +533,60 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
   closeWasteBin: () => set({ wasteBinSelection: null }),
 
+  openSafetyMannequin: () => {
+    const cfg = TRAINING_CAM_PRESETS.tcSafetyMannequin;
+    const wasOpen = get().safetyMannequinOpen;
+    set((s) => ({
+      safetyMannequinOpen: true,
+      safetyMannequinView: 'body',
+      // When entering interactive mannequin view from normal browsing, start bare (no APD) so user can equip gear
+      safetyApd: wasOpen ? s.safetyApd : { ...EMPTY_SAFETY_APD },
+      activeTrainingPreset: 'tcSafetyMannequin',
+      tourActive: false,
+      followCrane: false,
+      cinematicActive: false,
+    }));
+    simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target, 0.85);
+  },
+
+  setSafetyMannequinView: (view) => {
+    set({ safetyMannequinView: view });
+    if (view === 'face') {
+      // Portrait close-up framing realistic face, eyes, brows & ARKit expressions beside right-hand modal
+      simRuntime.cameraControlBridge.moveTo?.([3.7, 1.78, -1.82], [3.41, 1.72, -0.76], 0.72);
+    } else {
+      const cfg = TRAINING_CAM_PRESETS.tcSafetyMannequin;
+      simRuntime.cameraControlBridge.moveTo?.(cfg.pos, cfg.target, 0.72);
+    }
+  },
+
+  closeSafetyMannequin: () =>
+    set({
+      safetyMannequinOpen: false,
+      safetyMannequinView: 'body',
+      // Restore full APD whenever leaving interactive mode so overview/glance views always display full PPE
+      safetyApd: { ...FULL_SAFETY_APD },
+    }),
+
+  toggleSafetyApdItem: (item) =>
+    set((s) => ({
+      safetyApd: {
+        ...s.safetyApd,
+        [item]: !s.safetyApd[item],
+      },
+    })),
+
+  setSafetyApdPreset: (preset) => {
+    const map: Record<SafetyApdPreset, SafetyApdState> = {
+      none: { helmet: false, vest: false, boots: false, gloves: false, mask: false },
+      vest: { helmet: false, vest: true, boots: false, gloves: false, mask: false },
+      helmet: { helmet: true, vest: false, boots: false, gloves: false, mask: false },
+      boots: { helmet: false, vest: false, boots: true, gloves: false, mask: false },
+      full: { helmet: true, vest: true, boots: true, gloves: true, mask: true },
+    };
+    set({ safetyApd: map[preset] });
+  },
+
   toggleProcessSlowMo: () => set((s) => ({ processSlowMo: !s.processSlowMo })),
 
   toggleMachineOil: (id) => {
@@ -578,6 +748,7 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       tourActive: next,
       followCrane: false,
       cinematicActive: false,
+      ...(next ? { safetyMannequinOpen: false, safetyApd: { ...FULL_SAFETY_APD } } : {}),
       activeCamPreset: next ? 'tour' : 'aisle',
     });
   },

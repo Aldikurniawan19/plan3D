@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Compass,
   Crosshair,
+  DoorOpen,
   Eye,
   Film,
+  GraduationCap,
   LayoutGrid,
   Map as MapIcon,
   Minus,
@@ -18,8 +20,48 @@ import {
   X,
 } from 'lucide-react';
 import { CAM_PRESET_LIST } from '../../constants/plantConfig';
+import { TRAINING_CAM_PRESET_LIST } from '../../constants/trainingCenterConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
-import type { CamPresetKey } from '../../types/plant';
+import type { CamPresetKey, TrainingCamPresetKey } from '../../types/plant';
+
+const TRAINING_NAV_COLUMNS: Array<
+  Array<{ title: string; keys: readonly TrainingCamPresetKey[] }>
+> = [
+  [
+    {
+      title: 'Kelas, Office & Skill',
+      keys: ['tcClassroom', 'tcOffice', 'tcBasicSkill'],
+    },
+    {
+      title: 'Akses & Ruang Mesin',
+      keys: ['tcMachineRoom', 'tcPlatingLine', 'tcRobotCell', 'tcWarehouseSim', 'tcHeatTreat', 'tcDividerDoor'],
+    },
+  ],
+  [
+    {
+      title: 'Zona Dojo (Sisi Kanan)',
+      keys: [
+        'tcSafetyZone',
+        'tcSafetyMannequin',
+        'tcBasicMentality',
+        'tcProductKnowledge',
+        'tcQualityAwareness',
+        'tcMachining',
+      ],
+    },
+  ],
+  [
+    {
+      title: 'Ringkasan Training Center',
+      keys: ['tcAisle', 'tcTestRoom', 'tcIso', 'tcTop90'],
+    },
+  ],
+];
+
+const TRAINING_PRESET_MAP = new Map(TRAINING_CAM_PRESET_LIST.map((item) => [item.key, item]));
+const TRAINING_PRESET_INDEX_MAP = new Map(
+  TRAINING_CAM_PRESET_LIST.map((item, idx) => [item.key, idx + 1])
+);
 
 const NAV_COLUMNS: Array<
   Array<{ title: string; keys: readonly CamPresetKey[] }>
@@ -58,6 +100,9 @@ const PRESET_MAP = new Map(CAM_PRESET_LIST.map((item) => [item.key, item]));
 const PRESET_INDEX_MAP = new Map(CAM_PRESET_LIST.map((item, idx) => [item.key, idx + 1]));
 
 export function BottomDock() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
+  const activeTrainingPreset = usePlantStore((s) => s.activeTrainingPreset);
+  const tourActive = usePlantStore((s) => s.tourActive);
   const cleanMode = usePlantStore((s) => s.cleanMode);
   const bottomHidden = usePlantStore((s) => s.panels.bottomHidden);
   const cinematicActive = usePlantStore((s) => s.cinematicActive);
@@ -66,6 +111,8 @@ export function BottomDock() {
 
   const activateCamPreset = usePlantStore((s) => s.activateCamPreset);
   const stepCamPreset = usePlantStore((s) => s.stepCamPreset);
+  const activateTrainingPreset = usePlantStore((s) => s.activateTrainingPreset);
+  const stepTrainingPreset = usePlantStore((s) => s.stepTrainingPreset);
   const toggleFollowCrane = usePlantStore((s) => s.toggleFollowCrane);
   const toggleTour = usePlantStore((s) => s.toggleTour);
   const startCinematicFlow = usePlantStore((s) => s.startCinematicFlow);
@@ -74,11 +121,16 @@ export function BottomDock() {
   const [menuOpen, setMenuOpen] = useState(false);
   const dockRef = useRef<HTMLElement>(null);
 
-  const collapsed = cleanMode || bottomHidden || cinematicActive;
+  const isTraining = activeRoom === 'training';
+  const collapsed = cleanMode || bottomHidden || (!isTraining && cinematicActive);
 
   useEffect(() => {
     if (collapsed && menuOpen) setMenuOpen(false);
   }, [collapsed, menuOpen]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [activeRoom]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -111,20 +163,103 @@ export function BottomDock() {
     setMenuOpen(false);
   };
 
+  const handleSelectTrainingPreset = (key: TrainingCamPresetKey) => {
+    activateTrainingPreset(key);
+    setMenuOpen(false);
+  };
+
   const activeInfo = CAM_PRESET_LIST.find((p) => p.key === activeCamPreset);
-  const currentLocationLabel =
-    activeCamPreset === 'crane'
+  const activeTrainingInfo = TRAINING_CAM_PRESET_LIST.find((p) => p.key === activeTrainingPreset);
+  const currentLocationLabel = isTraining
+    ? tourActive
+      ? 'Tur Training'
+      : activeTrainingInfo?.shortLabel ?? 'Training Center'
+    : activeCamPreset === 'crane'
       ? 'Ikuti Crane'
       : activeCamPreset === 'tour'
         ? 'Tur Plan 2'
         : activeInfo?.shortLabel ?? 'Kustom';
 
-  const activeIdx = CAM_PRESET_LIST.findIndex((p) => p.key === activeCamPreset);
+  const activeIdx = isTraining
+    ? TRAINING_CAM_PRESET_LIST.findIndex((p) => p.key === activeTrainingPreset)
+    : CAM_PRESET_LIST.findIndex((p) => p.key === activeCamPreset);
+  const totalSpotCount = isTraining ? TRAINING_CAM_PRESET_LIST.length : CAM_PRESET_LIST.length;
 
   return (
     <footer ref={dockRef} id="bottom-dock" className={collapsed ? 'collapsed' : ''}>
-      {/* Popover Jelajah Detail Seluruh Bagian Plan */}
-      {menuOpen && (
+      {/* Popover Jelajah Detail Training Center */}
+      {isTraining && menuOpen && (
+        <section className="panel detail-nav-popover" aria-label="Daftar Navigasi Detail Training Center">
+          <div className="detail-nav-head">
+            <div className="detail-nav-title-wrap">
+              <Compass className="icon" />
+              <div>
+                <div className="detail-nav-title">Jelajah Detail Training Center</div>
+                <div className="detail-nav-sub">Pilih ruangan atau zona dojo untuk langsung menuju lokasi</div>
+              </div>
+            </div>
+            <div className="detail-nav-head-actions">
+              <button
+                type="button"
+                className="btn btn-icon"
+                style={{ height: 28, width: 28 }}
+                title="Tutup Menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                <X className="icon" />
+              </button>
+            </div>
+          </div>
+
+          <div className="detail-nav-groups detail-nav-groups-3">
+            {TRAINING_NAV_COLUMNS.map((sections, colIdx) => (
+              <div key={colIdx} className="detail-nav-col">
+                {sections.map((sec, secIdx) => (
+                  <div
+                    key={sec.title}
+                    className={`detail-nav-section ${secIdx > 0 ? 'detail-nav-section-gap' : ''}`}
+                  >
+                    <div className="detail-nav-group-label">{sec.title}</div>
+                    <div className="detail-nav-list">
+                      {sec.keys.map((key) => {
+                        const item = TRAINING_PRESET_MAP.get(key);
+                        if (!item) return null;
+                        const globalNum = TRAINING_PRESET_INDEX_MAP.get(key) ?? 99;
+                        const isActive = !tourActive && activeTrainingPreset === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            className={`detail-nav-item ${isActive ? 'active' : ''}`}
+                            onClick={() => handleSelectTrainingPreset(item.key)}
+                            title={`${item.label} — ${item.subtitle}`}
+                          >
+                            <div className="detail-nav-item-top">
+                              <span className="detail-nav-item-name">{item.label}</span>
+                              <span className="detail-kbd mono">{globalNum}</span>
+                            </div>
+                            <span className="detail-nav-item-sub">{item.subtitle}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          <div className="detail-nav-footer">
+            <span>
+              <strong>Klik 2×</strong> lantai untuk mendekat • <strong>Klik pintu</strong> untuk buka/tutup atau pindah ruangan
+            </span>
+            <span className="mono">[ / ]: Pindah Spot</span>
+          </div>
+        </section>
+      )}
+
+      {/* Popover Jelajah Detail Seluruh Bagian Plan (Plan 2) */}
+      {!isTraining && menuOpen && (
         <section className="panel detail-nav-popover" aria-label="Daftar Navigasi Detail Plan 2">
           <div className="detail-nav-head">
             <div className="detail-nav-title-wrap">
@@ -280,7 +415,7 @@ export function BottomDock() {
             type="button"
             title="Area Sebelumnya ([)"
             style={{ height: 26, width: 26 }}
-            onClick={() => stepCamPreset(-1)}
+            onClick={() => (isTraining ? stepTrainingPreset(-1) : stepCamPreset(-1))}
           >
             <ChevronLeft className="icon" />
           </button>
@@ -293,7 +428,7 @@ export function BottomDock() {
             <span className="spot-name">{currentLocationLabel}</span>
             {activeIdx >= 0 && (
               <span className="spot-count mono">
-                {activeIdx + 1}/{CAM_PRESET_LIST.length}
+                {activeIdx + 1}/{totalSpotCount}
               </span>
             )}
           </button>
@@ -302,14 +437,85 @@ export function BottomDock() {
             type="button"
             title="Area Berikutnya (])"
             style={{ height: 26, width: 26 }}
-            onClick={() => stepCamPreset(1)}
+            onClick={() => (isTraining ? stepTrainingPreset(1) : stepCamPreset(1))}
           >
             <ChevronRight className="icon" />
           </button>
         </div>
       </div>
 
-      {/* Camera Presets Bar */}
+      {/* Camera Presets Bar (compact & consistent between Plan 2 and Training Center) */}
+      {isTraining ? (
+        <nav className="panel cam-row" aria-label="Preset Kamera Training Center">
+          <button
+            className={`btn ${menuOpen ? 'btn-active-blue' : 'btn-outline'}`}
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            title="Jelajah Semua Ruang & Zona Dojo Training Center"
+          >
+            <Compass className="icon" />
+            <span>Jelajah Area</span>
+          </button>
+
+          <div className="v-sep" />
+
+          <button
+            className={`btn ${!tourActive && activeTrainingPreset === 'tcMachineRoom' ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={() => handleSelectTrainingPreset('tcMachineRoom')}
+          >
+            <Wrench className="icon" />
+            <span>Training Mesin</span>
+          </button>
+
+          <button
+            className={`btn ${!tourActive && activeTrainingPreset === 'tcTestRoom' ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={() => handleSelectTrainingPreset('tcTestRoom')}
+          >
+            <GraduationCap className="icon" />
+            <span>Ruang Tes</span>
+          </button>
+
+          <button
+            className={`btn ${!tourActive && activeTrainingPreset === 'tcDividerDoor' ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={() => handleSelectTrainingPreset('tcDividerDoor')}
+          >
+            <DoorOpen className="icon" />
+            <span>Pintu Tengah</span>
+          </button>
+
+          <div className="v-sep" />
+
+          <button
+            className={`btn ${!tourActive && activeTrainingPreset === 'tcIso' ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={() => handleSelectTrainingPreset('tcIso')}
+          >
+            <Compass className="icon" />
+            <span>Isometrik</span>
+          </button>
+
+          <button
+            className={`btn ${!tourActive && activeTrainingPreset === 'tcTop90' ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={() => handleSelectTrainingPreset('tcTop90')}
+          >
+            <LayoutGrid className="icon" />
+            <span>Atas</span>
+          </button>
+
+          <button
+            className={`btn ${tourActive ? 'btn-active-green' : ''}`}
+            type="button"
+            onClick={toggleTour}
+          >
+            <Play className="icon" />
+            <span>Tur</span>
+          </button>
+        </nav>
+      ) : (
       <nav className="panel cam-row" aria-label="Preset Kamera Cepat">
         <button
           className={`btn ${menuOpen ? 'btn-active-blue' : 'btn-outline'}`}
@@ -426,6 +632,7 @@ export function BottomDock() {
           <span>Tur</span>
         </button>
       </nav>
+      )}
 
       {/* Bottom-Center Hide Bar Handle */}
       <button

@@ -1,7 +1,28 @@
+export type ActiveRoomId = 'plan2' | 'training';
 export type MachineType = 'heading' | 'rolling';
 export type MachineStatus = 'running' | 'standby' | 'maint';
 export type WallMode = 'auto' | 'open' | 'closed';
 export type RoofMode = 'auto' | 'open' | 'closed';
+export type TrainingCamPresetKey =
+  | 'tcAisle'
+  | 'tcMachineRoom'
+  | 'tcPlatingLine'
+  | 'tcRobotCell'
+  | 'tcWarehouseSim'
+  | 'tcHeatTreat'
+  | 'tcTestRoom'
+  | 'tcClassroom'
+  | 'tcOffice'
+  | 'tcBasicSkill'
+  | 'tcSafetyZone'
+  | 'tcSafetyMannequin'
+  | 'tcBasicMentality'
+  | 'tcProductKnowledge'
+  | 'tcQualityAwareness'
+  | 'tcMachining'
+  | 'tcDividerDoor'
+  | 'tcIso'
+  | 'tcTop90';
 export type CamPresetKey =
   | 'aisle'
   | 'hdArea'
@@ -70,3 +91,13 @@ export interface PanelVisibility {
   rightHidden: boolean;
   bottomHidden: boolean;
 }
+
+export interface SafetyApdState {
+  helmet: boolean;
+  vest: boolean;
+  boots: boolean;
+  gloves: boolean;
+  mask: boolean;
+}
+
+export type SafetyApdPreset = 'none' | 'vest' | 'helmet' | 'boots' | 'full';

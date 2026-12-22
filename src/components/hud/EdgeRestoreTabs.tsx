@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Eye } from 'lucide-r
 import { usePlantStore } from '../../store/usePlantStore';
 
 export function EdgeRestoreTabs() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
   const cleanMode = usePlantStore((s) => s.cleanMode);
   const panels = usePlantStore((s) => s.panels);
   const selectedId = usePlantStore((s) => s.selectedId);
@@ -33,27 +34,31 @@ export function EdgeRestoreTabs() {
         <span>Menu Atas</span>
       </button>
 
-      <button
-        id="tab-left"
-        className={`edge-tab ${!cleanMode && panels.leftHidden ? 'visible' : ''}`}
-        type="button"
-        title="Buka Denah Plan 2 & Crane"
-        onClick={() => setPanelHidden('leftHidden', false)}
-      >
-        <ChevronRight className="icon" />
-        <span>Denah</span>
-      </button>
+      {activeRoom === 'plan2' && (
+        <>
+          <button
+            id="tab-left"
+            className={`edge-tab ${!cleanMode && panels.leftHidden ? 'visible' : ''}`}
+            type="button"
+            title="Buka Denah Plan 2 & Crane"
+            onClick={() => setPanelHidden('leftHidden', false)}
+          >
+            <ChevronRight className="icon" />
+            <span>Denah</span>
+          </button>
 
-      <button
-        id="tab-right"
-        className={`edge-tab ${!cleanMode && selectedId && panels.rightHidden ? 'visible' : ''}`}
-        type="button"
-        title="Buka Inspektor Mesin"
-        onClick={() => setPanelHidden('rightHidden', false)}
-      >
-        <ChevronLeft className="icon" />
-        <span className="mono">{selectedId ?? 'Unit'}</span>
-      </button>
+          <button
+            id="tab-right"
+            className={`edge-tab ${!cleanMode && selectedId && panels.rightHidden ? 'visible' : ''}`}
+            type="button"
+            title="Buka Inspektor Mesin"
+            onClick={() => setPanelHidden('rightHidden', false)}
+          >
+            <ChevronLeft className="icon" />
+            <span className="mono">{selectedId ?? 'Unit'}</span>
+          </button>
+        </>
+      )}
 
       <button
         id="tab-bottom"

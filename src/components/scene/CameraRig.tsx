@@ -4,6 +4,7 @@ import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { CAM_PRESETS, PLANT, PRODUCTION_FLOW_STEPS } from '../../constants/plantConfig';
+import { TRAINING_CENTER } from '../../constants/trainingCenterConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 
 const _tmpOffset = new THREE.Vector3();
@@ -18,63 +19,70 @@ const _cinPosB = new THREE.Vector3();
 const _cinTgtA = new THREE.Vector3();
 const _cinTgtB = new THREE.Vector3();
 
-// Safe interior wall clearance margins so preview cameras never sit behind any of the 4 permanent walls
+// Safe interior wall clearance margins dynamically selected from the active room
 const WALL_PAD = 1.15;
-const INNER_MIN_X = PLANT.minX + WALL_PAD; // -20.85
-const INNER_MAX_X = PLANT.maxX - WALL_PAD; // +20.85
-const INNER_MIN_Z = PLANT.minZ + WALL_PAD; // -28.85
-const INNER_MAX_Z = PLANT.maxZ - WALL_PAD; // +20.85
-const WALL_CLEAR_Y = PLANT.wallH + 0.65;   // 9.05 m (clears 8.4m wall top cleanly)
+
+function getActiveRoomBounds() {
+  const activeRoom = usePlantStore.getState().activeRoom;
+  return activeRoom === 'training' ? TRAINING_CENTER : PLANT;
+}
 
 /**
- * If the camera is behind any of the 4 permanent walls while viewing a target inside the building
+ * If the camera is behind any of the 4 permanent walls while viewing a target inside the active building
  * and the line of sight intersects a wall below wall height, pulls `pos` automatically to the clean
  * unobstructed spot right IN FRONT of that wall. High overhead angles (Isometrik / Top) pass untouched.
  */
 function resolveCameraWallOcclusion(pos: THREE.Vector3, target: THREE.Vector3): boolean {
+  const b = getActiveRoomBounds();
+  const innerMinX = b.minX + WALL_PAD;
+  const innerMaxX = b.maxX - WALL_PAD;
+  const innerMinZ = b.minZ + WALL_PAD;
+  const innerMaxZ = b.maxZ - WALL_PAD;
+  const wallClearY = b.wallH + 0.65;
+
   // Only guard when target is inside (or near) the building footprint
   if (
-    target.x < PLANT.minX - 1 ||
-    target.x > PLANT.maxX + 1 ||
-    target.z < PLANT.minZ - 1 ||
-    target.z > PLANT.maxZ + 1
+    target.x < b.minX - 1 ||
+    target.x > b.maxX + 1 ||
+    target.z < b.minZ - 1 ||
+    target.z > b.maxZ + 1
   ) {
     return false;
   }
 
-  const tx = THREE.MathUtils.clamp(target.x, INNER_MIN_X + 0.2, INNER_MAX_X - 0.2);
-  const tz = THREE.MathUtils.clamp(target.z, INNER_MIN_Z + 0.2, INNER_MAX_Z - 0.2);
+  const tx = THREE.MathUtils.clamp(target.x, innerMinX + 0.2, innerMaxX - 0.2);
+  const tz = THREE.MathUtils.clamp(target.z, innerMinZ + 0.2, innerMaxZ - 0.2);
   const dx = pos.x - tx;
   const dy = pos.y - target.y;
   const dz = pos.z - tz;
 
   let tHit = 1.0;
 
-  if (pos.x < INNER_MIN_X && dx < -1e-4) {
-    tHit = Math.min(tHit, (INNER_MIN_X - tx) / dx);
-  } else if (pos.x > INNER_MAX_X && dx > 1e-4) {
-    tHit = Math.min(tHit, (INNER_MAX_X - tx) / dx);
+  if (pos.x < innerMinX && dx < -1e-4) {
+    tHit = Math.min(tHit, (innerMinX - tx) / dx);
+  } else if (pos.x > innerMaxX && dx > 1e-4) {
+    tHit = Math.min(tHit, (innerMaxX - tx) / dx);
   }
 
-  if (pos.z < INNER_MIN_Z && dz < -1e-4) {
-    tHit = Math.min(tHit, (INNER_MIN_Z - tz) / dz);
-  } else if (pos.z > INNER_MAX_Z && dz > 1e-4) {
-    tHit = Math.min(tHit, (INNER_MAX_Z - tz) / dz);
+  if (pos.z < innerMinZ && dz < -1e-4) {
+    tHit = Math.min(tHit, (innerMinZ - tz) / dz);
+  } else if (pos.z > innerMaxZ && dz > 1e-4) {
+    tHit = Math.min(tHit, (innerMaxZ - tz) / dz);
   }
 
   if (tHit >= 1.0) return false;
 
   // Check if the ray crosses the wall plane BELOW the top of the wall
   const yAtWall = target.y + dy * tHit;
-  if (yAtWall >= WALL_CLEAR_Y) {
+  if (yAtWall >= wallClearY) {
     // High overhead view looking cleanly OVER the wall into the open roof — allow freely
     return false;
   }
 
   // Pull camera automatically to the unobstructed spot in front of the wall while keeping comfortable height
   const safeT = Math.max(0.08, tHit);
-  pos.x = THREE.MathUtils.clamp(tx + dx * safeT, INNER_MIN_X, INNER_MAX_X);
-  pos.z = THREE.MathUtils.clamp(tz + dz * safeT, INNER_MIN_Z, INNER_MAX_Z);
+  pos.x = THREE.MathUtils.clamp(tx + dx * safeT, innerMinX, innerMaxX);
+  pos.z = THREE.MathUtils.clamp(tz + dz * safeT, innerMinZ, innerMaxZ);
   pos.y = Math.max(1.25, target.y + dy * safeT);
   return true;
 }
@@ -129,21 +137,25 @@ function computeHandliftTrackShot(
 }
 
 function distToZoomPct(dist: number): number {
-  const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, dist));
-  const logMin = Math.log(PLANT.zoomMinDist);
-  const logMax = Math.log(PLANT.zoomMaxDist);
+  const b = getActiveRoomBounds();
+  const clamped = Math.max(b.zoomMinDist, Math.min(b.zoomMaxDist, dist));
+  const logMin = Math.log(b.zoomMinDist);
+  const logMax = Math.log(b.zoomMaxDist);
   const t = (logMax - Math.log(clamped)) / (logMax - logMin);
   return Math.round(t * 100);
 }
 
 function zoomPctToDist(pct: number): number {
+  const b = getActiveRoomBounds();
   const t = Math.max(0, Math.min(1, pct / 100));
-  const logMin = Math.log(PLANT.zoomMinDist);
-  const logMax = Math.log(PLANT.zoomMaxDist);
+  const logMin = Math.log(b.zoomMinDist);
+  const logMax = Math.log(b.zoomMaxDist);
   return Math.exp(logMax - t * (logMax - logMin));
 }
 
 export function CameraRig() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
+  const activeBounds = activeRoom === 'training' ? TRAINING_CENTER : PLANT;
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const tourAngleRef = useRef(0);
   const pressedKeysRef = useRef<Set<string>>(new Set());
@@ -204,7 +216,8 @@ export function CameraRig() {
     const applyZoomDistance = (targetDist: number) => {
       const ctrl = controlsRef.current;
       if (!ctrl) return;
-      const clamped = Math.max(PLANT.zoomMinDist, Math.min(PLANT.zoomMaxDist, targetDist));
+      const b = getActiveRoomBounds();
+      const clamped = Math.max(b.zoomMinDist, Math.min(b.zoomMaxDist, targetDist));
       _tmpOffset.subVectors(camera.position, ctrl.target);
       if (_tmpOffset.lengthSq() < 0.0001) _tmpOffset.set(0, 1, 0.01);
       _tmpOffset.setLength(clamped);
@@ -243,6 +256,17 @@ export function CameraRig() {
       lerp.duration = duration;
     };
 
+    simRuntime.cameraControlBridge.snapTo = (pos, target) => {
+      const ctrl = controlsRef.current;
+      if (!ctrl) return;
+      simRuntime.camLerp.active = false;
+      camera.position.set(pos[0], pos[1], pos[2]);
+      ctrl.target.set(target[0], target[1], target[2]);
+      resolveCameraWallOcclusion(camera.position, ctrl.target);
+      ctrl.update();
+      syncZoomFromCamera();
+    };
+
     simRuntime.cameraControlBridge.focusPoint = (pt, dist = 6.2) => {
       const ctrl = controlsRef.current;
       if (!ctrl) return;
@@ -270,6 +294,7 @@ export function CameraRig() {
       simRuntime.cameraControlBridge.applyZoomPct = null;
       simRuntime.cameraControlBridge.stepZoomPct = null;
       simRuntime.cameraControlBridge.moveTo = null;
+      simRuntime.cameraControlBridge.snapTo = null;
       simRuntime.cameraControlBridge.focusPoint = null;
     };
   }, [camera]);
@@ -309,8 +334,17 @@ export function CameraRig() {
       if (fwdIn !== 0) _tmpMove.addScaledVector(_tmpForward, fwdIn * moveSpeed);
       if (strafeIn !== 0) _tmpMove.addScaledVector(_tmpRight, strafeIn * moveSpeed);
 
-      const nextTargetX = THREE.MathUtils.clamp(ctrl.target.x + _tmpMove.x, INNER_MIN_X + 0.4, INNER_MAX_X - 0.4);
-      const nextTargetZ = THREE.MathUtils.clamp(ctrl.target.z + _tmpMove.z, INNER_MIN_Z + 0.4, INNER_MAX_Z - 0.4);
+      const b = getActiveRoomBounds();
+      const nextTargetX = THREE.MathUtils.clamp(
+        ctrl.target.x + _tmpMove.x,
+        b.minX + WALL_PAD + 0.4,
+        b.maxX - WALL_PAD - 0.4
+      );
+      const nextTargetZ = THREE.MathUtils.clamp(
+        ctrl.target.z + _tmpMove.z,
+        b.minZ + WALL_PAD + 0.4,
+        b.maxZ - WALL_PAD - 0.4
+      );
       const dx = nextTargetX - ctrl.target.x;
       const dz = nextTargetZ - ctrl.target.z;
 
@@ -349,8 +383,8 @@ export function CameraRig() {
       if (t >= 1) lerp.active = false;
     }
 
-    // Cinematic Production Flow Choreography (7 Chapters: Material -> Heading -> Handlift -> Pour -> Rail/Oil -> Die -> Output)
-    if (store.cinematicActive && !store.cinematicPaused && !lerp.active) {
+    // Cinematic Production Flow Choreography (Plan 2 only)
+    if (store.activeRoom === 'plan2' && store.cinematicActive && !store.cinematicPaused && !lerp.active) {
       const cin = simRuntime.cinematic;
       const step = PRODUCTION_FLOW_STEPS[store.cinematicStepIdx] ?? PRODUCTION_FLOW_STEPS[0];
 
@@ -419,8 +453,8 @@ export function CameraRig() {
       }
     }
 
-    // Follow Crane Mode (automatically stays in front of permanent walls)
-    if (store.followCrane && !lerp.active) {
+    // Follow Crane Mode (Plan 2 only)
+    if (store.activeRoom === 'plan2' && store.followCrane && !lerp.active) {
       const c = simRuntime.crane;
       _tmpHookWorld.set(c.x, Math.max(1.5, c.hookY - 0.6), c.z);
       _tmpDesiredPos.set(c.x + 11.5, 9.2, c.z + 12.5);
@@ -431,17 +465,20 @@ export function CameraRig() {
       syncZoomFromCamera();
     }
 
-    // Automated Plant Tour (high enough to clear all 4 permanent walls smoothly)
+    // Automated Room Tour (high enough to clear all 4 permanent walls smoothly)
     if (store.tourActive && !lerp.active) {
       tourAngleRef.current += dt * 0.22;
       const ang = tourAngleRef.current;
-      const radius = 34;
+      const isTraining = store.activeRoom === 'training';
+      const radius = isTraining ? 34 : 34;
+      const centerX = isTraining ? -4 : 0;
+      const centerZ = isTraining ? -3 : -4;
       camera.position.set(
-        Math.cos(ang) * radius,
-        20.5 + Math.sin(ang * 2) * 3.0,
-        -4 + Math.sin(ang) * radius
+        centerX + Math.cos(ang) * radius,
+        (isTraining ? 19.5 : 20.5) + Math.sin(ang * 2) * 2.8,
+        centerZ + Math.sin(ang) * radius
       );
-      ctrl.target.set(0, 1.5, -4);
+      ctrl.target.set(centerX, 1.35, centerZ);
       ctrl.update();
       syncZoomFromCamera();
     }
@@ -460,8 +497,8 @@ export function CameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.07}
-      minDistance={PLANT.zoomMinDist}
-      maxDistance={PLANT.zoomMaxDist}
+      minDistance={activeBounds.zoomMinDist}
+      maxDistance={activeBounds.zoomMaxDist}
       maxPolarAngle={Math.PI * 0.492}
       target={CAM_PRESETS.aisle.target}
       onStart={() => {

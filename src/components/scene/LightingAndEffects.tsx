@@ -7,9 +7,11 @@ import * as THREE from 'three';
 import { usePlantStore } from '../../store/usePlantStore';
 
 const NIGHT_BG = '#0E172A';
-const AISLE_LIGHT_Z = [-40, -22, -4, 11] as const;
+const PLAN2_LIGHT_Z = [-40, -22, -4, 11] as const;
+const TRAINING_LIGHT_Z = [-31, -16, 4, 18] as const;
 
 export function LightingAndEffects() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const keyDirRef = useRef<THREE.DirectionalLight>(null);
@@ -113,16 +115,16 @@ export function LightingAndEffects() {
 
       <directionalLight ref={fillDirRef} position={[-24, 20, -20]} intensity={0.48} color="#CFE4FF" />
 
-      {/* Switchable warm high-bay aisle fill lights */}
-      {AISLE_LIGHT_Z.map((lz, idx) => (
+      {/* Switchable warm high-bay aisle fill lights adapted per active room */}
+      {(activeRoom === 'training' ? TRAINING_LIGHT_Z : PLAN2_LIGHT_Z).map((lz, idx) => (
         <pointLight
-          key={`aisle-light-${lz}`}
+          key={`${activeRoom}-light-${lz}`}
           ref={(el) => {
             aisleLightsRef.current[idx] = el;
           }}
-          position={[0, 7.4, lz]}
+          position={[activeRoom === 'training' ? -4 : 0, activeRoom === 'training' ? 6.4 : 7.4, lz]}
           intensity={55}
-          distance={32}
+          distance={activeRoom === 'training' ? 34 : 32}
           decay={1.6}
           color="#FFE7B8"
         />

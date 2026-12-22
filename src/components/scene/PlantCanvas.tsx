@@ -13,6 +13,7 @@ import { MachinesGrid } from './MachinesGrid';
 import { OverheadCrane } from './OverheadCrane';
 import { PolyboxCornerRacks } from './PolyboxCornerRacks';
 import { RawMaterialRoom } from './RawMaterialRoom';
+import { TrainingCenterScene } from './training/TrainingCenterScene';
 import { WasteBinStations } from './WasteBinStations';
 import { YellowFence140cm } from './YellowFence140cm';
 
@@ -57,6 +58,32 @@ function SceneReadyNotifier() {
   return null;
 }
 
+/**
+ * Full Plan 2 Production Hall scene — completely unmounted whenever activeRoom !== 'plan2'
+ * so all 18 machine loops, handlifts, crane, and draw calls stop 100%.
+ */
+function Plan2Scene() {
+  return (
+    <group name="plan2-scene">
+      <BuildingShell />
+      <YellowFence140cm />
+      <RawMaterialRoom />
+      <MachinesGrid />
+      <PolyboxCornerRacks />
+      <FmdsBoards />
+      <WasteBinStations />
+      <FireExtinguisherStations />
+      <HandliftDeliveryOperators />
+      <OverheadCrane />
+    </group>
+  );
+}
+
+function ActiveRoomScene() {
+  const activeRoom = usePlantStore((s) => s.activeRoom);
+  return activeRoom === 'training' ? <TrainingCenterScene /> : <Plan2Scene />;
+}
+
 export function PlantCanvas() {
   return (
     <div id="canvas-container">
@@ -80,16 +107,7 @@ export function PlantCanvas() {
           <Suspense fallback={null}>
             <LightingAndEffects />
             <CameraRig />
-            <BuildingShell />
-            <YellowFence140cm />
-            <RawMaterialRoom />
-            <MachinesGrid />
-            <PolyboxCornerRacks />
-            <FmdsBoards />
-            <WasteBinStations />
-            <FireExtinguisherStations />
-            <HandliftDeliveryOperators />
-            <OverheadCrane />
+            <ActiveRoomScene />
             <SceneReadyNotifier />
           </Suspense>
         </Canvas>

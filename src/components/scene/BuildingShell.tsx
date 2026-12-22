@@ -1,11 +1,11 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PLANT } from '../../constants/plantConfig';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 import { GeometryPart, mergeTransformedGeometries } from '../../three/geometryUtils';
 import { GEOS, MATS, getRoundedBox } from '../../three/materials';
-import { getFloorDecalTexture, getHazardStripeTexture } from '../../three/textures';
+import { getFloorDecalTexture, getHazardStripeTexture, getSignTexture } from '../../three/textures';
 import { createLightPoolMaterial } from '../../three/lightFx';
 import { ShadowBoardUnit } from './ShadowBoards';
 import { WallSafetyPosters } from './WallSafetyPosters';
@@ -56,7 +56,9 @@ const BULB_OFF_COLOR = new THREE.Color(0x475569);
 
 export const BuildingShell = memo(function BuildingShell() {
   const labelsVisible = usePlantStore((s) => s.labelsVisible);
+  const switchRoom = usePlantStore((s) => s.switchRoom);
   const { camera } = useThree();
+  const [trainingDoorHovered, setTrainingDoorHovered] = useState(false);
 
   const roofGroupRef = useRef<THREE.Group>(null);
 
@@ -133,6 +135,11 @@ export const BuildingShell = memo(function BuildingShell() {
         metalness: 0.08,
         clearcoat: 0.35,
       }),
+    []
+  );
+
+  const trainingDoorSignTex = useMemo(
+    () => getSignTexture('TRAINING CENTER', 'KLIK PINTU UNTUK MASUK', '#1E3A8A', '#FDE047'),
     []
   );
 
@@ -508,10 +515,26 @@ export const BuildingShell = memo(function BuildingShell() {
         <mesh position={[0, wallY, PLANT.minZ]} material={wallMats.north}>
           <boxGeometry args={[WIDTH, wallH, 0.22]} />
         </mesh>
-        {/* Medium connecting double door to adjacent room at the previous North door position (X = 0) */}
-        <group position={[0, PLANT.curbH, PLANT.minZ + 0.06]}>
+        {/* Clickable medium connecting double door to Training Center (X = 0) */}
+        <group
+          position={[0, PLANT.curbH, PLANT.minZ + 0.06]}
+          onClick={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'auto';
+            switchRoom('training');
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setTrainingDoorHovered(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            setTrainingDoorHovered(false);
+            document.body.style.cursor = 'auto';
+          }}
+        >
           {/* Outer steel frame */}
-          <mesh position={[0, 1.32, 0]} material={MATS.darkSteel}>
+          <mesh position={[0, 1.32, 0]} material={trainingDoorHovered ? MATS.safetyYellow : MATS.darkSteel}>
             <boxGeometry args={[2.82, 2.64, 0.28]} />
           </mesh>
           {/* Left & right double door leaves */}
@@ -537,6 +560,10 @@ export const BuildingShell = memo(function BuildingShell() {
           </mesh>
         </group>
         <mesh position={[0, 2.74 + PLANT.curbH, PLANT.minZ + 0.16]} geometry={merged.midDoorHeader} material={hazardMat} />
+        <mesh position={[0, 3.62 + PLANT.curbH, PLANT.minZ + 0.16]}>
+          <boxGeometry args={[3.2, 0.82, 0.08]} />
+          <meshPhysicalMaterial map={trainingDoorSignTex} roughness={0.34} clearcoat={0.42} />
+        </mesh>
       </group>
 
       <group name="wall-south">
