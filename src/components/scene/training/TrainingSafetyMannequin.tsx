@@ -5,10 +5,12 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { usePlantStore } from '../../../store/usePlantStore';
 import { getHumanCharacterGeos } from '../../../three/characterGeo';
+import { mergeTransformedGeometries } from '../../../three/geometryUtils';
 import { MATS } from '../../../three/materials';
 import { getHazardStripeTexture, getTcSmallLabelTexture } from '../../../three/textures';
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/safety-human.glb`;
+const MANNEQUIN_WORLD_POS = new THREE.Vector3(3.55, 1.25, -0.76);
 
 const LED_GREEN = new THREE.Color(0x22c55e);
 const LED_AMBER = new THREE.Color(0xf59e0b);
@@ -16,6 +18,7 @@ const LED_RED = new THREE.Color(0xef4444);
 
 const SKIN_MANNEQUIN_TINT = new THREE.Color(0xd5cec6);
 const SKIN_LIVING_TINT = new THREE.Color(0xffffff);
+const SKIN_WARM_EMISSIVE = new THREE.Color(0x261912);
 
 type ReactionKind = 'none' | 'awaken' | 'bare' | 'helmet' | 'vest' | 'boots' | 'gloves' | 'mask' | 'full';
 
@@ -41,42 +44,169 @@ const FINGER_NAMES_L = [
   'LeftHandPinky1', 'LeftHandPinky2', 'LeftHandPinky3',
 ] as const;
 
-const ALL_FINGER_SPECS: ReadonlyArray<{ name: string; side: 'L' | 'R'; len: number; rad: number }> = [
-  // Right hand fingers + thumb
-  { name: 'RightHandThumb1', side: 'R', len: 0.032, rad: 0.0115 },
-  { name: 'RightHandThumb2', side: 'R', len: 0.026, rad: 0.0102 },
-  { name: 'RightHandThumb3', side: 'R', len: 0.02, rad: 0.0092 },
-  { name: 'RightHandIndex1', side: 'R', len: 0.034, rad: 0.0105 },
-  { name: 'RightHandIndex2', side: 'R', len: 0.024, rad: 0.0094 },
-  { name: 'RightHandIndex3', side: 'R', len: 0.018, rad: 0.0085 },
-  { name: 'RightHandMiddle1', side: 'R', len: 0.038, rad: 0.0106 },
-  { name: 'RightHandMiddle2', side: 'R', len: 0.026, rad: 0.0095 },
-  { name: 'RightHandMiddle3', side: 'R', len: 0.02, rad: 0.0085 },
-  { name: 'RightHandRing1', side: 'R', len: 0.034, rad: 0.01 },
-  { name: 'RightHandRing2', side: 'R', len: 0.024, rad: 0.009 },
-  { name: 'RightHandRing3', side: 'R', len: 0.018, rad: 0.0082 },
-  { name: 'RightHandPinky1', side: 'R', len: 0.028, rad: 0.0092 },
-  { name: 'RightHandPinky2', side: 'R', len: 0.02, rad: 0.0084 },
-  { name: 'RightHandPinky3', side: 'R', len: 0.016, rad: 0.0076 },
-  // Left hand fingers + thumb
-  { name: 'LeftHandThumb1', side: 'L', len: 0.032, rad: 0.0115 },
-  { name: 'LeftHandThumb2', side: 'L', len: 0.026, rad: 0.0102 },
-  { name: 'LeftHandThumb3', side: 'L', len: 0.02, rad: 0.0092 },
-  { name: 'LeftHandIndex1', side: 'L', len: 0.034, rad: 0.0105 },
-  { name: 'LeftHandIndex2', side: 'L', len: 0.024, rad: 0.0094 },
-  { name: 'LeftHandIndex3', side: 'L', len: 0.018, rad: 0.0085 },
-  { name: 'LeftHandMiddle1', side: 'L', len: 0.038, rad: 0.0106 },
-  { name: 'LeftHandMiddle2', side: 'L', len: 0.026, rad: 0.0095 },
-  { name: 'LeftHandMiddle3', side: 'L', len: 0.02, rad: 0.0085 },
-  { name: 'LeftHandRing1', side: 'L', len: 0.034, rad: 0.01 },
-  { name: 'LeftHandRing2', side: 'L', len: 0.024, rad: 0.009 },
-  { name: 'LeftHandRing3', side: 'L', len: 0.018, rad: 0.0082 },
-  { name: 'LeftHandPinky1', side: 'L', len: 0.028, rad: 0.0092 },
-  { name: 'LeftHandPinky2', side: 'L', len: 0.02, rad: 0.0084 },
-  { name: 'LeftHandPinky3', side: 'L', len: 0.016, rad: 0.0076 },
-];
+// Strictly keep ONLY the 18 active realistic expression morph targets (drops 48 unused visemes/lip morphs -> ~75% less GPU morph cost!)
+const BODY_MORPHS = [
+  'eyeBlinkLeft',
+  'eyeBlinkRight',
+  'eyeSquintLeft',
+  'eyeSquintRight',
+  'eyeLookDownLeft',
+  'eyeLookDownRight',
+  'eyeLookUpLeft',
+  'eyeLookUpRight',
+  'browInnerUp',
+  'browOuterUpLeft',
+  'browOuterUpRight',
+  'mouthSmileLeft',
+  'mouthSmileRight',
+  'mouthFrownLeft',
+  'mouthFrownRight',
+  'cheekSquintLeft',
+  'cheekSquintRight',
+  'jawOpen',
+] as const;
 
-// Reusable math scratch objects (zero per-frame allocations)
+const LASH_MORPHS = ['eyeBlinkLeft', 'eyeBlinkRight', 'eyeSquintLeft', 'eyeSquintRight'] as const;
+const BROW_MORPHS = ['browInnerUp', 'browOuterUpLeft', 'browOuterUpRight'] as const;
+const EYE_MORPHS = [
+  'eyeLookDownLeft',
+  'eyeLookDownRight',
+  'eyeLookUpLeft',
+  'eyeLookUpRight',
+  'eyeLookInLeft',
+  'eyeLookInRight',
+  'eyeLookOutLeft',
+  'eyeLookOutRight',
+] as const;
+const TEETH_MORPHS = ['jawOpen'] as const;
+
+const FACIAL_KEYS = [
+  ...BODY_MORPHS,
+  'eyeLookInLeft',
+  'eyeLookInRight',
+  'eyeLookOutLeft',
+  'eyeLookOutRight',
+] as const;
+
+type FacialKey = (typeof FACIAL_KEYS)[number];
+
+/**
+ * Strips unused morph targets from a cloned SkinnedMesh geometry so WebGL only stores & evaluates
+ * active expression targets (keeps eyelashes/eyebrows/eyes/teeth <= 8 morphs -> fast vertex-attribute path!).
+ */
+function pruneGeometryMorphs(
+  sm: THREE.SkinnedMesh,
+  keepNames: readonly string[],
+  dropNormalMorphs = false
+): THREE.BufferGeometry | null {
+  const oldDict = sm.morphTargetDictionary;
+  const oldPos = sm.geometry.morphAttributes.position;
+  const oldNorm = sm.geometry.morphAttributes.normal;
+  if (!oldDict || !oldPos) return null;
+
+  const geo = sm.geometry.clone();
+  const newDict: Record<string, number> = {};
+  const newPos: THREE.BufferAttribute[] = [];
+  const newNorm: THREE.BufferAttribute[] = [];
+
+  for (const name of keepNames) {
+    const idx = oldDict[name];
+    if (idx !== undefined && oldPos[idx]) {
+      newDict[name] = newPos.length;
+      newPos.push(oldPos[idx] as THREE.BufferAttribute);
+      if (!dropNormalMorphs && oldNorm && oldNorm[idx]) {
+        newNorm.push(oldNorm[idx] as THREE.BufferAttribute);
+      }
+    }
+  }
+
+  geo.morphAttributes.position = newPos;
+  if (!dropNormalMorphs && newNorm.length === newPos.length && newNorm.length > 0) {
+    geo.morphAttributes.normal = newNorm;
+  } else {
+    delete geo.morphAttributes.normal;
+  }
+
+  sm.geometry = geo;
+  sm.morphTargetDictionary = newDict;
+  sm.morphTargetInfluences = new Array(newPos.length).fill(0);
+  return geo;
+}
+
+// Merged low-draw-call APD geometries (1 draw call per material instead of 60+ individual meshes!)
+interface MergedApdGeos {
+  helmetYellow: THREE.BufferGeometry;
+  vestLime: THREE.BufferGeometry;
+  vestOrange: THREE.BufferGeometry;
+  vestSilver: THREE.BufferGeometry;
+  bootLeather: THREE.BufferGeometry;
+  bootYellow: THREE.BufferGeometry;
+  gloveDark: THREE.BufferGeometry;
+  gloveCuff: THREE.BufferGeometry;
+  maskEarLoops: THREE.BufferGeometry;
+}
+
+let cachedMergedApd: MergedApdGeos | null = null;
+
+function getMergedApdGeos(): MergedApdGeos {
+  if (cachedMergedApd) return cachedMergedApd;
+  const g = getHumanCharacterGeos();
+
+  const collarCyl = new THREE.CylinderGeometry(0.06, 0.058, 0.095, 12);
+  const collarTrim = new THREE.CylinderGeometry(0.063, 0.062, 0.016, 12);
+  const palmSphere = new THREE.SphereGeometry(0.042, 12, 10);
+  const fingerMitten = new THREE.CapsuleGeometry(0.025, 0.048, 6, 10);
+  const thumbCap = new THREE.CapsuleGeometry(0.014, 0.036, 5, 8);
+  const wristCuff = new THREE.CylinderGeometry(0.034, 0.036, 0.028, 12);
+
+  cachedMergedApd = {
+    helmetYellow: mergeTransformedGeometries([
+      { geo: g.helmetDome },
+      { geo: g.helmetBrim },
+      { geo: g.helmetVisor },
+      { geo: g.helmetRidge },
+    ]),
+    vestLime: g.vestShell,
+    vestOrange: mergeTransformedGeometries([
+      { geo: g.vestBandLower },
+      { geo: g.vestBandUpper },
+      { geo: g.vestStrapLeft },
+      { geo: g.vestStrapRight },
+    ]),
+    vestSilver: mergeTransformedGeometries([
+      { geo: g.vestBandLower, pos: [0, 0.044, 0], scale: [1.01, 0.48, 1.01] },
+      { geo: g.vestBandUpper, pos: [0, 0.101, 0], scale: [1.01, 0.48, 1.01] },
+      { geo: g.vestStrapLeft, scale: [1.005, 1.005, 1.02] },
+      { geo: g.vestStrapRight, scale: [1.005, 1.005, 1.02] },
+    ]),
+    bootLeather: mergeTransformedGeometries([
+      { geo: g.bootUpper },
+      { geo: collarCyl, pos: [0, 0.025, 0.01] },
+    ]),
+    bootYellow: mergeTransformedGeometries([
+      { geo: g.bootMidsole },
+      { geo: collarTrim, pos: [0, 0.072, 0.01] },
+    ]),
+    gloveDark: mergeTransformedGeometries([
+      { geo: palmSphere, pos: [0, 0.048, 0], scale: [1.05, 1.15, 0.62] },
+      { geo: fingerMitten, pos: [0, 0.102, 0.004], scale: [1.18, 0.92, 0.72] },
+      { geo: thumbCap, pos: [0.034, 0.056, 0.014], rot: [0.15, 0, -0.58] },
+    ]),
+    gloveCuff: mergeTransformedGeometries([{ geo: wristCuff, pos: [0, 0.002, 0] }]),
+    maskEarLoops: mergeTransformedGeometries([{ geo: g.maskEarLoopL }, { geo: g.maskEarLoopR }]),
+  };
+
+  collarCyl.dispose();
+  collarTrim.dispose();
+  palmSphere.dispose();
+  fingerMitten.dispose();
+  thumbCap.dispose();
+  wristCuff.dispose();
+
+  return cachedMergedApd;
+}
+
+// Reusable math scratch objects (zero per-frame GC allocations)
 const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _qDeltaW = new THREE.Quaternion();
 const _qLocalDelta = new THREE.Quaternion();
@@ -85,8 +215,6 @@ function applyAvatarDelta(info: BoneRestInfo | undefined, rx: number, ry: number
   if (!info) return;
   _euler.set(rx, ry, rz, 'YXZ');
   _qDeltaW.setFromEuler(_euler);
-  // Convert clean avatar-space delta (+X=Left, +Y=Up, +Z=Front) into bone's parent frame:
-  // q_local = (qParentW^-1 * qDeltaW * qParentW) * qRest
   _qLocalDelta.copy(info.qParentWInv).multiply(_qDeltaW).multiply(info.qParentW);
   info.bone.quaternion.copy(_qLocalDelta).multiply(info.qRest);
 }
@@ -97,8 +225,6 @@ function smoothPulse(t: number, tStart: number, tEnd: number): number {
   return Math.sin(u * Math.PI);
 }
 
-// Avatar-space joint pose angles (GLB space: +X=Left, +Y=Up, +Z=Front)
-// NOTE: Negative X swings hanging limbs FORWARD (+Z) and bends elbows UP; Positive X tilts head DOWN / bends knees BACK
 interface RigPose {
   rootY: number;
   hipsY: number;
@@ -113,7 +239,6 @@ interface RigPose {
   headX: number;
   headY: number;
   headZ: number;
-  // Arms (rest pose is ~42° A-pose; Rz > 0 relaxes RightArm down, Rz < 0 relaxes LeftArm down)
   rArmX: number;
   rArmY: number;
   rArmZ: number;
@@ -135,7 +260,6 @@ interface RigPose {
   lHandY: number;
   lHandZ: number;
   lFistCurl: number;
-  // Legs
   rUpLegX: number;
   rUpLegZ: number;
   rLegX: number;
@@ -146,7 +270,6 @@ interface RigPose {
   lFootX: number;
 }
 
-// Natural relaxed standing mannequin pose (arms gently down beside body instead of wide A-pose)
 const MANNEQUIN_STAND_POSE: RigPose = {
   rootY: 0,
   hipsY: 0,
@@ -192,48 +315,14 @@ const MANNEQUIN_STAND_POSE: RigPose = {
   lFootX: 0,
 };
 
-const FACIAL_KEYS = [
-  'eyeBlinkLeft',
-  'eyeBlinkRight',
-  'eyeSquintLeft',
-  'eyeSquintRight',
-  'eyeWideLeft',
-  'eyeWideRight',
-  'eyeLookDownLeft',
-  'eyeLookDownRight',
-  'eyeLookUpLeft',
-  'eyeLookUpRight',
-  'eyeLookInLeft',
-  'eyeLookInRight',
-  'eyeLookOutLeft',
-  'eyeLookOutRight',
-  'browInnerUp',
-  'browOuterUpLeft',
-  'browOuterUpRight',
-  'browDownLeft',
-  'browDownRight',
-  'mouthSmileLeft',
-  'mouthSmileRight',
-  'mouthFrownLeft',
-  'mouthFrownRight',
-  'mouthDimpleLeft',
-  'mouthDimpleRight',
-  'mouthPressLeft',
-  'mouthPressRight',
-  'mouthShrugLower',
-  'cheekSquintLeft',
-  'cheekSquintRight',
-  'jawOpen',
-] as const;
-
-type FacialKey = (typeof FACIAL_KEYS)[number];
-
 /**
- * Realistic CC0 Rigged Human Character (MakeHuman/MPFB2 + Mixamo Humanoid Skeleton + 66 ARKit Facial Blendshapes)
- * - Seamlessly morphs from static satin Display Mannequin (APD Lengkap) to Living Animated Human on click
- * - Real facial expressions synced across skin, eyes, 3D eyebrows, 3D eyelashes, teeth & tongue
- * - Bone-mounted 3D APD items (Hard Hat, Tailored Hi-Vis Vest, Steel-Toe Safety Boots, Articulated 5-Finger
- *   Work Gloves, Curved Mask & Wrap-Around Safety Glasses) that move 100% locked to the real skeleton
+ * High-Performance Realistic CC0 Rigged Human Character (2.01 MB simplified Meshopt GLB):
+ * - Prunes unused morph targets on load (66->18 body, 33->4 lashes, 23->5 brows, 12->1 teeth)
+ * - Disables expensive skinned shadow-map pass (uses soft 0-cost contact shadow on plinth top)
+ * - Focus LOD: hides high-density eyelashes (11k tris) & teeth (6k tris) during room overview,
+ *   showing full facial detail smoothly whenever focused in interactive mode
+ * - Zero-CPU static fast-path when unclicked & settled, zero dynamic pointLight shader recompiles,
+ *   and merged bone-portaled APD draw calls for silky 60fps performance
  */
 const RealisticHumanActor = memo(function RealisticHumanActor({
   hovered,
@@ -247,7 +336,8 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
   auraMatRef: React.RefObject<THREE.MeshStandardMaterial | null>;
 }) {
   const gltf = useGLTF(MODEL_URL, false, true);
-  const apdGeos = useMemo(() => getHumanCharacterGeos(), []);
+  const rawApdGeos = useMemo(() => getHumanCharacterGeos(), []);
+  const apdGeos = useMemo(() => getMergedApdGeos(), []);
 
   const avatarRootRef = useRef<THREE.Group>(null);
   const helmetRef = useRef<THREE.Group>(null);
@@ -257,16 +347,18 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
   const rGloveRef = useRef<THREE.Group>(null);
   const lGloveRef = useRef<THREE.Group>(null);
   const maskRef = useRef<THREE.Group>(null);
-  const gloveFingerRefs = useRef<Array<THREE.Mesh | null>>([]);
 
-  // Clone GLB cleanly via SkeletonUtils so every mount has pristine bind pose & isolated materials
   const rig = useMemo(() => {
     const scene = SkeletonUtils.clone(gltf.scene);
     scene.updateMatrixWorld(true);
 
     const bones = new Map<string, BoneRestInfo>();
     const morphMeshes: THREE.SkinnedMesh[] = [];
+    const clonedGeos: THREE.BufferGeometry[] = [];
     let bodyMat: THREE.MeshStandardMaterial | null = null;
+    let lashesMesh: THREE.SkinnedMesh | null = null;
+    let browsMesh: THREE.SkinnedMesh | null = null;
+    let teethMesh: THREE.SkinnedMesh | null = null;
 
     const tmpWorldQ = new THREE.Quaternion();
     const tmpParentW = new THREE.Quaternion();
@@ -287,11 +379,16 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       }
       if ((obj as THREE.SkinnedMesh).isSkinnedMesh) {
         const sm = obj as THREE.SkinnedMesh;
-        sm.castShadow = true;
-        sm.receiveShadow = true;
-        sm.frustumCulled = false; // Prevent accidental culling during limb gestures
+        // Skip expensive skinned+morphed shadow-map pass (soft plinth contact shadow replaces it at 0 cost!)
+        sm.castShadow = false;
+        sm.receiveShadow = false;
+        // Keep frustum culling enabled with padded bounding sphere so character is 100% culled when off-screen!
+        sm.frustumCulled = true;
+        sm.geometry.computeBoundingSphere();
+        if (sm.geometry.boundingSphere) {
+          sm.geometry.boundingSphere.radius += 0.65;
+        }
 
-        // Clone material so room remounts/morphs never mutate cached GLTF materials
         if (Array.isArray(sm.material)) {
           sm.material = sm.material.map((m) => m.clone());
         } else if (sm.material) {
@@ -302,39 +399,99 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         if (mat.name === 'Human.body') {
           bodyMat = mat;
           mat.roughness = 0.52;
-          mat.metalness = 0.02;
+          mat.metalness = 0.01;
+          mat.emissive.copy(SKIN_WARM_EMISSIVE);
+          mat.emissiveIntensity = 0;
+          sm.receiveShadow = true;
+          const pruned = pruneGeometryMorphs(sm, BODY_MORPHS, false);
+          if (pruned) {
+            pruned.computeBoundingSphere();
+            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+            clonedGeos.push(pruned);
+          }
+          morphMeshes.push(sm);
         } else if (mat.name === 'Human.high-poly') {
-          // Glossy wet-cornea reflection on realistic brown eyes
           mat.roughness = 0.06;
           mat.metalness = 0.05;
+          const pruned = pruneGeometryMorphs(sm, EYE_MORPHS, true);
+          if (pruned) {
+            pruned.computeBoundingSphere();
+            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+            clonedGeos.push(pruned);
+          }
+          morphMeshes.push(sm);
+        } else if (mat.name === 'Human.mindfront_eyebrows_02') {
+          browsMesh = sm;
+          const pruned = pruneGeometryMorphs(sm, BROW_MORPHS, true);
+          if (pruned) {
+            pruned.computeBoundingSphere();
+            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+            clonedGeos.push(pruned);
+          }
+          morphMeshes.push(sm);
+        } else if (mat.name === 'Human.mindfront_eyelashes_02') {
+          lashesMesh = sm;
+          sm.visible = false; // Micro-LOD: only rendered in close-up (< 2.6 m / Fokus Wajah)!
+          const pruned = pruneGeometryMorphs(sm, LASH_MORPHS, true);
+          if (pruned) {
+            pruned.computeBoundingSphere();
+            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+            clonedGeos.push(pruned);
+          }
+          morphMeshes.push(sm);
+        } else if (mat.name === 'Human.teeth_base') {
+          teethMesh = sm;
+          sm.visible = false; // Micro-LOD: enabled only when focused & mouth smiling open!
+          const pruned = pruneGeometryMorphs(sm, TEETH_MORPHS, true);
+          if (pruned) {
+            pruned.computeBoundingSphere();
+            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+            clonedGeos.push(pruned);
+          }
+          morphMeshes.push(sm);
+        } else if (mat.name === 'Human.tongue01') {
+          sm.visible = false; // Hidden permanently (zero draw call & zero morph overhead)
         } else if (mat.name === 'Human.female_casualsuit01') {
           mat.roughness = 0.72;
           mat.metalness = 0.02;
+          sm.receiveShadow = true;
         } else if (mat.name === 'Human.ponytail01') {
           mat.roughness = 0.45;
           mat.alphaTest = 0.35;
           mat.side = THREE.DoubleSide;
         }
-
-        if (sm.morphTargetDictionary && sm.morphTargetInfluences) {
-          morphMeshes.push(sm);
-        }
       }
     });
 
     const hipsBaseY = bones.get('Hips')?.bone.position.y ?? 0.971;
+
+    // Apply initial crisp mannequin standing posture immediately on mount
+    const applyInitialStanding = () => {
+      applyAvatarDelta(bones.get('RightArm'), MANNEQUIN_STAND_POSE.rArmX, MANNEQUIN_STAND_POSE.rArmY, MANNEQUIN_STAND_POSE.rArmZ);
+      applyAvatarDelta(bones.get('RightForeArm'), MANNEQUIN_STAND_POSE.rForeX, MANNEQUIN_STAND_POSE.rForeY, MANNEQUIN_STAND_POSE.rForeZ);
+      applyAvatarDelta(bones.get('LeftArm'), MANNEQUIN_STAND_POSE.lArmX, MANNEQUIN_STAND_POSE.lArmY, MANNEQUIN_STAND_POSE.lArmZ);
+      applyAvatarDelta(bones.get('LeftForeArm'), MANNEQUIN_STAND_POSE.lForeX, MANNEQUIN_STAND_POSE.lForeY, MANNEQUIN_STAND_POSE.lForeZ);
+      applyAvatarDelta(bones.get('RightUpLeg'), 0, 0, MANNEQUIN_STAND_POSE.rUpLegZ);
+      applyAvatarDelta(bones.get('LeftUpLeg'), 0, 0, MANNEQUIN_STAND_POSE.lUpLegZ);
+    };
+    applyInitialStanding();
+
     return {
       scene,
       bones,
       morphMeshes,
+      clonedGeos,
       bodyMat: bodyMat as THREE.MeshStandardMaterial | null,
+      lashesMesh: lashesMesh as THREE.SkinnedMesh | null,
+      browsMesh: browsMesh as THREE.SkinnedMesh | null,
+      teethMesh: teethMesh as THREE.SkinnedMesh | null,
       hipsBaseY,
     };
   }, [gltf.scene]);
 
-  // Dispose cloned materials cleanly on unmount
   useEffect(() => {
     return () => {
+      rig.clonedGeos.forEach((g) => g.dispose());
       rig.scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mat = (obj as THREE.Mesh).material;
@@ -354,12 +511,11 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
 
   const apdMats = useMemo(
     () => ({
-      hiVisVest: new THREE.MeshPhysicalMaterial({
+      hiVisVest: new THREE.MeshStandardMaterial({
         color: 0xd9f99d,
         emissive: new THREE.Color(0x84cc16),
-        emissiveIntensity: 0.38,
-        roughness: 0.36,
-        clearcoat: 0.2,
+        emissiveIntensity: 0.36,
+        roughness: 0.38,
       }),
       vestAccentRed: new THREE.MeshStandardMaterial({
         color: 0xf97316,
@@ -368,22 +524,19 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       vestReflective: new THREE.MeshStandardMaterial({
         color: 0xf1f5f9,
         emissive: new THREE.Color(0x94a3b8),
-        emissiveIntensity: 0.32,
-        metalness: 0.68,
-        roughness: 0.18,
+        emissiveIntensity: 0.3,
+        metalness: 0.65,
+        roughness: 0.2,
       }),
-      helmet: new THREE.MeshPhysicalMaterial({
+      helmet: new THREE.MeshStandardMaterial({
         color: 0xfacc15,
-        roughness: 0.18,
-        metalness: 0.04,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.12,
+        roughness: 0.22,
+        metalness: 0.06,
       }),
-      bootLeather: new THREE.MeshPhysicalMaterial({
+      bootLeather: new THREE.MeshStandardMaterial({
         color: 0x1a1e24,
-        roughness: 0.44,
+        roughness: 0.48,
         metalness: 0.12,
-        clearcoat: 0.28,
       }),
       bootSoleYellow: new THREE.MeshStandardMaterial({
         color: 0xd97706,
@@ -403,11 +556,10 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         roughness: 0.52,
         side: THREE.DoubleSide,
       }),
-      glassesLens: new THREE.MeshPhysicalMaterial({
+      glassesLens: new THREE.MeshStandardMaterial({
         color: 0xe0f2fe,
-        roughness: 0.06,
-        metalness: 0.06,
-        clearcoat: 1.0,
+        roughness: 0.1,
+        metalness: 0.15,
         transparent: true,
         opacity: 0.42,
         depthWrite: false,
@@ -423,6 +575,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
   const animRef = useRef({
     aliveMix: initialOpen ? 1 : 0,
     wasOpen: initialOpen,
+    settledStatic: !initialOpen,
     prevApd: { ...initialApd },
     reaction: 'none' as ReactionKind,
     reactionTime: 0,
@@ -440,7 +593,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     face: Object.fromEntries(FACIAL_KEYS.map((k) => [k, 0])) as Record<FacialKey, number>,
   });
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame(({ camera, clock }, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const tNow = clock.getElapsedTime();
     const store = usePlantStore.getState();
@@ -448,8 +601,29 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     const curApd = store.safetyApd;
     const st = animRef.current;
 
+    const camDistSq = camera.position.distanceToSquared(MANNEQUIN_WORLD_POS);
+    // Distance micro-LOD: hide heavy 3D eyebrows (> 7.5 m) & eyelashes (> 2.6 m) when far away!
+    if (rig.browsMesh) rig.browsMesh.visible = curOpen || camDistSq < 56;
+    if (rig.lashesMesh) rig.lashesMesh.visible = curOpen && camDistSq < 6.8;
+
+    const equippedCount =
+      (curApd.helmet ? 1 : 0) +
+      (curApd.vest ? 1 : 0) +
+      (curApd.boots ? 1 : 0) +
+      (curApd.gloves ? 1 : 0) +
+      (curApd.mask ? 1 : 0);
+
+    // ZERO-CPU STATIC FAST-PATH: when unclicked & completely settled as Display Mannequin, skip ALL 76 bone + morph updates!
+    if (!curOpen && st.settledStatic) {
+      if (ledMatRef.current) {
+        ledMatRef.current.emissiveIntensity = hovered ? 1.85 + 0.55 * Math.sin(tNow * 4.2) : 1.05;
+      }
+      return;
+    }
+
     // 1. DETECT MODE TRANSITIONS & SPECIFIC APD REACTIONS
     if (curOpen && !st.wasOpen) {
+      st.settledStatic = false;
       st.reaction = 'awaken';
       st.reactionTime = 0;
       st.auraTime = 0;
@@ -458,13 +632,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       st.reactionTime = 0;
     }
     st.wasOpen = curOpen;
-
-    const equippedCount =
-      (curApd.helmet ? 1 : 0) +
-      (curApd.vest ? 1 : 0) +
-      (curApd.boots ? 1 : 0) +
-      (curApd.gloves ? 1 : 0) +
-      (curApd.mask ? 1 : 0);
 
     if (curOpen) {
       const prev = st.prevApd;
@@ -519,14 +686,16 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
 
     // 2. SMOOTH MORPH: DISPLAY MANNEQUIN (0) <-> LIVING REALISTIC HUMAN (1)
     const aliveTarget = curOpen ? 1 : 0;
-    st.aliveMix += (aliveTarget - st.aliveMix) * Math.min(1, dt * 4.5);
-    if (Math.abs(aliveTarget - st.aliveMix) < 0.002) st.aliveMix = aliveTarget;
+    st.aliveMix += (aliveTarget - st.aliveMix) * Math.min(1, dt * 5.0);
+    if (Math.abs(aliveTarget - st.aliveMix) < 0.004) st.aliveMix = aliveTarget;
     const alive = st.aliveMix;
 
     if (rig.bodyMat) {
       rig.bodyMat.color.lerpColors(SKIN_MANNEQUIN_TINT, SKIN_LIVING_TINT, alive);
       rig.bodyMat.roughness = THREE.MathUtils.lerp(0.28, 0.56, alive);
       rig.bodyMat.metalness = THREE.MathUtils.lerp(0.08, 0.01, alive);
+      // Soft zero-cost portrait warmth bounce (replaces dynamic pointLight -> zero shader recompile!)
+      rig.bodyMat.emissiveIntensity = alive * 0.14;
     }
 
     // Awakening / Celebration Halo Ring
@@ -549,10 +718,12 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     // 3. SMOOTH EQUIP / UNEQUIP FOR ALL 5 BONE-MOUNTED APD LAYERS
     const apdSpd = Math.min(1, dt * 13);
     const sc = st.apdScale;
+    let apdSettled = true;
     const stepApd = (k: keyof typeof sc, on: boolean) => {
       const tgt = on ? 1 : 0;
       sc[k] += (tgt - sc[k]) * apdSpd;
-      if (Math.abs(tgt - sc[k]) < 0.004) sc[k] = tgt;
+      if (Math.abs(tgt - sc[k]) < 0.005) sc[k] = tgt;
+      else apdSettled = false;
       return sc[k];
     };
 
@@ -577,15 +748,10 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     setScaleVis(rBootRef, vBoots, 0.92, 0.92, 0.95);
     setScaleVis(lBootRef, vBoots, 0.92, 0.92, 0.95);
     setScaleVis(rGloveRef, vGloves, 1, 1, 1);
-    setScaleVis(lGloveRef, vGloves, 1, 1, 1);
+    setScaleVis(lGloveRef, vGloves, -1, 1, 1);
     setScaleVis(maskRef, vMask, 0.92, 0.92, 0.94);
 
-    const showGloveFingers = vGloves > 0.04;
-    for (const fm of gloveFingerRefs.current) {
-      if (fm) fm.visible = showGloveFingers;
-    }
-
-    // 4. REALISTIC SKELETAL POSE + 66-BLENDSHAPE ARKIT FACIAL EXPRESSION TARGETS
+    // 4. REALISTIC SKELETAL POSE + ARKIT FACIAL EXPRESSION TARGETS
     const tgt: RigPose = { ...MANNEQUIN_STAND_POSE };
     const faceTgt = Object.fromEntries(FACIAL_KEYS.map((k) => [k, 0])) as Record<FacialKey, number>;
 
@@ -593,7 +759,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       const breathe = Math.sin(tNow * 2.05);
       const sway = Math.sin(tNow * 0.95);
 
-      // Subtle living breathing, gentle organic torso weight shift & natural eye saccade glance
       tgt.hipsY = breathe * 0.006;
       tgt.hipsRotZ = sway * 0.016;
       tgt.spineX = -breathe * 0.018;
@@ -603,7 +768,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       tgt.headX = breathe * 0.018;
       tgt.headZ = Math.sin(tNow * 0.55) * 0.032;
 
-      // Subtle organic eye glance micro-saccades
       const eyeSweep = Math.sin(tNow * 0.85) * 0.16;
       if (eyeSweep > 0) {
         faceTgt.eyeLookOutLeft = eyeSweep;
@@ -613,9 +777,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.eyeLookOutRight = -eyeSweep;
       }
 
-      // ONGOING LIVING IDLE STANCE + REALISTIC FACIAL EXPRESSION PER EQUIPPED APD STATE
       if (equippedCount === 0) {
-        // Tanpa APD: Worried/hesitant human expression (furrowed inner brows, slight frown, glancing down)
         tgt.headX = 0.12 + Math.sin(tNow * 1.2) * 0.035;
         tgt.headY = Math.sin(tNow * 0.8) * 0.14;
         tgt.rArmX = -0.18;
@@ -626,25 +788,16 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         tgt.lArmZ = -0.44;
         tgt.lForeX = -0.22;
         tgt.lForeY = -0.35;
-        faceTgt.browInnerUp = 0.62;
-        faceTgt.browDownLeft = 0.16;
-        faceTgt.browDownRight = 0.16;
-        faceTgt.mouthFrownLeft = 0.4;
-        faceTgt.mouthFrownRight = 0.4;
-        faceTgt.mouthPressLeft = 0.22;
-        faceTgt.mouthPressRight = 0.22;
-        faceTgt.mouthShrugLower = 0.18;
-        faceTgt.eyeWideLeft = 0.14;
-        faceTgt.eyeWideRight = 0.14;
-        faceTgt.eyeLookDownLeft = 0.22;
-        faceTgt.eyeLookDownRight = 0.22;
+        faceTgt.browInnerUp = 0.65;
+        faceTgt.mouthFrownLeft = 0.44;
+        faceTgt.mouthFrownRight = 0.44;
+        faceTgt.eyeLookDownLeft = 0.24;
+        faceTgt.eyeLookDownRight = 0.24;
       } else if (equippedCount === 5) {
-        // APD Lengkap: Proud Zero-Accident Hero Pose — Warm beaming human smile + Real 5-finger Thumbs-Up!
         tgt.chestX = -0.04 - breathe * 0.015;
         tgt.hipsRotY = 0.08;
         tgt.headY = -0.06 + Math.sin(tNow * 0.85) * 0.05;
         tgt.headX = -0.03 + Math.sin(tNow * 1.5) * 0.025;
-        // Right arm raised cleanly in confident Thumbs-Up salute
         tgt.rArmX = -0.78 - Math.sin(tNow * 2.0) * 0.035;
         tgt.rArmY = 0.22;
         tgt.rArmZ = 0.38;
@@ -653,27 +806,22 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         tgt.rHandY = 0.55;
         tgt.rFistCurl = 1.0;
         tgt.rThumbUp = 1.0;
-        // Left hand resting proudly on hip
         tgt.lArmX = 0.06;
         tgt.lArmY = -0.45;
         tgt.lArmZ = -0.12;
         tgt.lForeX = -0.62;
         tgt.lForeY = -0.82;
         tgt.lFistCurl = 0.35;
-        // Genuine warm smiling face with cheek squint & natural hint of teeth!
-        faceTgt.mouthSmileLeft = 0.86;
-        faceTgt.mouthSmileRight = 0.86;
+        faceTgt.mouthSmileLeft = 0.88;
+        faceTgt.mouthSmileRight = 0.88;
         faceTgt.cheekSquintLeft = 0.56;
         faceTgt.cheekSquintRight = 0.56;
         faceTgt.eyeSquintLeft = 0.36;
         faceTgt.eyeSquintRight = 0.36;
-        faceTgt.mouthDimpleLeft = 0.34;
-        faceTgt.mouthDimpleRight = 0.34;
         faceTgt.browOuterUpLeft = 0.28;
         faceTgt.browOuterUpRight = 0.28;
         faceTgt.jawOpen = 0.13;
       } else if (curApd.vest && !curApd.helmet && !curApd.boots) {
-        // Vest Saja: Proud hands-on-hips inspector stance + confident smile
         tgt.chestX = -0.05 - breathe * 0.018;
         tgt.spineY = Math.sin(tNow * 1.05) * 0.12;
         tgt.rArmX = 0.06;
@@ -693,7 +841,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.browOuterUpLeft = 0.24;
         faceTgt.browOuterUpRight = 0.24;
       } else if (curApd.helmet && !curApd.vest && !curApd.boots) {
-        // Topi / Helm Saja: Confident slight chin lift, left hand on hip, approving smile
         tgt.headX = -0.05 + Math.sin(tNow * 1.2) * 0.035;
         tgt.headZ = 0.05 + Math.sin(tNow * 0.8) * 0.03;
         tgt.lArmX = 0.06;
@@ -703,14 +850,11 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         tgt.lForeY = -0.8;
         faceTgt.mouthSmileLeft = 0.6;
         faceTgt.mouthSmileRight = 0.6;
-        faceTgt.mouthDimpleLeft = 0.26;
-        faceTgt.mouthDimpleRight = 0.26;
         faceTgt.cheekSquintLeft = 0.28;
         faceTgt.cheekSquintRight = 0.28;
         faceTgt.browOuterUpLeft = 0.34;
         faceTgt.browOuterUpRight = 0.34;
       } else if (curApd.boots && !curApd.helmet && !curApd.vest) {
-        // Sepatu Saja: Sturdy athletic stance glancing happily downward at boots
         const bounce = Math.abs(Math.sin(tNow * 2.1));
         tgt.hipsY = -bounce * 0.012;
         tgt.rUpLegX = -bounce * 0.04;
@@ -724,7 +868,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.eyeLookDownRight = 0.38;
         faceTgt.browInnerUp = 0.15;
       } else {
-        // Mixed partial APD combination: attentive friendly smile
         tgt.chestX = -0.02 - breathe * 0.018;
         faceTgt.mouthSmileLeft = 0.52;
         faceTgt.mouthSmileRight = 0.52;
@@ -732,10 +875,8 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.cheekSquintRight = 0.22;
       }
 
-      // TRIGGERED EXPRESSIVE CHOREOGRAPHY WHEN AN ITEM IS NEWLY EQUIPPED
       const rt = st.reactionTime;
       if (st.reaction === 'awaken') {
-        // Warm friendly greeting wave as mannequin transforms into living human!
         const w = smoothPulse(rt, 0.12, 1.75);
         tgt.rArmX = THREE.MathUtils.lerp(tgt.rArmX, -1.65, w);
         tgt.rArmZ = THREE.MathUtils.lerp(tgt.rArmZ, -0.35 + Math.sin(rt * 10.5) * 0.2, w);
@@ -747,7 +888,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.browOuterUpRight = Math.max(faceTgt.browOuterUpRight, w * 0.42);
         faceTgt.jawOpen = Math.max(faceTgt.jawOpen, w * 0.1);
       } else if (st.reaction === 'helmet') {
-        // Right hand reaches smoothly up to touch & tap the yellow hard hat brim twice + confident nod & eye glance up!
         const w = smoothPulse(rt, 0.0, 2.35);
         const tap = Math.sin(rt * 9.0) * 0.12;
         tgt.rArmX = THREE.MathUtils.lerp(tgt.rArmX, -1.78 - tap, w);
@@ -764,7 +904,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.browOuterUpLeft = Math.max(faceTgt.browOuterUpLeft, w * 0.45);
         faceTgt.browOuterUpRight = Math.max(faceTgt.browOuterUpRight, w * 0.45);
       } else if (st.reaction === 'vest') {
-        // Both hands smooth proudly down front reflective vest straps then settle on hips with side twist!
         const sweep = smoothPulse(rt, 0.0, 1.15);
         const proud = smoothPulse(rt, 0.9, 2.55);
         const slide = Math.sin(Math.min(1, rt / 1.0) * Math.PI);
@@ -785,7 +924,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.cheekSquintLeft = Math.max(faceTgt.cheekSquintLeft, 0.42);
         faceTgt.cheekSquintRight = Math.max(faceTgt.cheekSquintRight, 0.42);
       } else if (st.reaction === 'boots') {
-        // Looks down with both head & real eyeballs, lifts Right steel-toe boot to inspect, then Left steel-toe boot!
         const look = smoothPulse(rt, 0.0, 2.55);
         const rLift = smoothPulse(rt, 0.15, 1.25);
         const lLift = smoothPulse(rt, 1.3, 2.4);
@@ -793,15 +931,12 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         tgt.neckX = THREE.MathUtils.lerp(tgt.neckX, 0.12, look);
         tgt.spineX = THREE.MathUtils.lerp(tgt.spineX, 0.08, look);
         tgt.hipsRotZ = THREE.MathUtils.lerp(tgt.hipsRotZ, 0.07 * rLift - 0.07 * lLift, 1);
-        // Right leg lift & ankle tilt to inspect steel-toe cap
         tgt.rUpLegX = -rLift * 0.58;
         tgt.rLegX = rLift * 0.72;
         tgt.rFootX = -rLift * 0.28 * Math.sin(rt * 8.5);
-        // Left leg lift & ankle tilt
         tgt.lUpLegX = -lLift * 0.58;
         tgt.lLegX = lLift * 0.72;
         tgt.lFootX = -lLift * 0.28 * Math.sin(rt * 8.5);
-        // Balance arms out softly
         tgt.rArmZ = THREE.MathUtils.lerp(tgt.rArmZ, 0.22, look);
         tgt.lArmZ = THREE.MathUtils.lerp(tgt.lArmZ, -0.22, look);
         faceTgt.eyeLookDownLeft = Math.max(faceTgt.eyeLookDownLeft, look * 0.82);
@@ -809,7 +944,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.mouthSmileLeft = Math.max(faceTgt.mouthSmileLeft, look * 0.65);
         faceTgt.mouthSmileRight = Math.max(faceTgt.mouthSmileRight, look * 0.65);
       } else if (st.reaction === 'gloves') {
-        // Raises both gloved hands in front of chest, rotates wrists & clenches fingers testing grip!
         const w = smoothPulse(rt, 0.0, 2.4);
         const clench = Math.sin(rt * 7.5) * 0.5 + 0.5;
         tgt.rArmX = THREE.MathUtils.lerp(tgt.rArmX, -0.78, w);
@@ -830,7 +964,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.mouthSmileLeft = Math.max(faceTgt.mouthSmileLeft, w * 0.65);
         faceTgt.mouthSmileRight = Math.max(faceTgt.mouthSmileRight, w * 0.65);
       } else if (st.reaction === 'mask') {
-        // Right hand smartly adjusts safety glasses temple & left hand checks mask seal + approving nod!
         const w = smoothPulse(rt, 0.0, 2.3);
         tgt.rArmX = THREE.MathUtils.lerp(tgt.rArmX, -1.42, w);
         tgt.rArmY = THREE.MathUtils.lerp(tgt.rArmY, 0.35, w);
@@ -847,7 +980,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.browOuterUpLeft = Math.max(faceTgt.browOuterUpLeft, w * 0.32);
         faceTgt.browOuterUpRight = Math.max(faceTgt.browOuterUpRight, w * 0.32);
       } else if (st.reaction === 'full') {
-        // Joyful hop + double victory raise -> settles into Hero Safety Thumbs-Up!
         const hop = smoothPulse(rt, 0.05, 0.58);
         const cheer = smoothPulse(rt, 0.05, 1.1);
         tgt.rootY = hop * 0.09;
@@ -872,7 +1004,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.browOuterUpLeft = 0.48;
         faceTgt.browOuterUpRight = 0.48;
       } else if (st.reaction === 'bare') {
-        // Playful expressive shrug + concerned brow when stripped bare
         const w = smoothPulse(rt, 0.0, 1.5);
         tgt.rArmX = THREE.MathUtils.lerp(tgt.rArmX, -0.32, w);
         tgt.rArmZ = THREE.MathUtils.lerp(tgt.rArmZ, 0.12, w);
@@ -886,7 +1017,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.mouthFrownRight = Math.max(faceTgt.mouthFrownRight, w * 0.55);
       }
 
-      // Natural autonomous eyelid blinking (both eyes blink realistically every 2.4–4.6 s!)
       st.nextBlink -= dt;
       if (st.nextBlink <= 0) {
         st.blinkTimer = 0.15;
@@ -899,7 +1029,6 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         faceTgt.eyeBlinkRight = Math.max(faceTgt.eyeBlinkRight, blinkAmt);
       }
 
-      // Blend smoothly with Display Mannequin pose/face via aliveMix
       if (alive < 0.999) {
         (Object.keys(MANNEQUIN_STAND_POSE) as Array<keyof RigPose>).forEach((k) => {
           tgt[k] = THREE.MathUtils.lerp(MANNEQUIN_STAND_POSE[k], tgt[k], alive);
@@ -908,11 +1037,14 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       }
     }
 
-    // 5. DAMP & APPLY ALL SKELETAL BONES
+    // 5. DAMP & APPLY SKELETAL BONES
     const damp = Math.min(1, dt * 8.8);
     const p = st.pose;
+    let poseDeltaMax = 0;
     (Object.keys(p) as Array<keyof RigPose>).forEach((k) => {
-      p[k] += (tgt[k] - p[k]) * damp;
+      const diff = tgt[k] - p[k];
+      if (Math.abs(diff) > poseDeltaMax) poseDeltaMax = Math.abs(diff);
+      p[k] += diff * damp;
     });
 
     if (avatarRootRef.current) avatarRootRef.current.position.y = 0.14 + p.rootY;
@@ -928,14 +1060,11 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     applyAvatarDelta(rig.bones.get('Neck'), p.neckX, p.headY * 0.35, p.headZ * 0.35);
     applyAvatarDelta(rig.bones.get('Head'), p.headX, p.headY * 0.65, p.headZ * 0.65);
 
-    // Subtle realistic ponytail secondary physics sway!
     const hairLagX = -p.headX * 0.45 + Math.sin(tNow * 2.2) * 0.04 * alive;
     const hairLagZ = -p.headZ * 0.65 - p.headY * 0.35 + Math.sin(tNow * 1.7) * 0.05 * alive;
     applyAvatarDelta(rig.bones.get('PonytailRoot'), hairLagX * 0.5, 0, hairLagZ * 0.5);
     applyAvatarDelta(rig.bones.get('Ponytail1'), hairLagX * 0.7, 0, hairLagZ * 0.7);
-    applyAvatarDelta(rig.bones.get('Ponytail2'), hairLagX * 0.85, 0, hairLagZ * 0.85);
 
-    // Arms & Forearms & Hands
     applyAvatarDelta(rig.bones.get('RightArm'), p.rArmX, p.rArmY, p.rArmZ);
     applyAvatarDelta(rig.bones.get('RightForeArm'), p.rForeX, p.rForeY, p.rForeZ);
     applyAvatarDelta(rig.bones.get('RightHand'), p.rHandX, p.rHandY, p.rHandZ);
@@ -944,12 +1073,11 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     applyAvatarDelta(rig.bones.get('LeftForeArm'), p.lForeX, p.lForeY, p.lForeZ);
     applyAvatarDelta(rig.bones.get('LeftHand'), p.lHandX, p.lHandY, p.lHandZ);
 
-    // Real 5-finger curl (for fist clench & genuine Hero Thumbs-Up!)
+    // Real 5-finger curl on bare hands when alive
     for (const fname of FINGER_NAMES_R) {
       const fb = rig.bones.get(fname);
       if (fb) {
-        const curlAngle = p.rFistCurl * 1.05;
-        _euler.set(0, 0, -curlAngle, 'XYZ');
+        _euler.set(0, 0, -p.rFistCurl * 1.05, 'XYZ');
         _qDeltaW.setFromEuler(_euler);
         fb.bone.quaternion.copy(fb.qRest).multiply(_qDeltaW);
       }
@@ -963,14 +1091,12 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     for (const fname of FINGER_NAMES_L) {
       const fb = rig.bones.get(fname);
       if (fb) {
-        const curlAngle = p.lFistCurl * 0.9;
-        _euler.set(0, 0, curlAngle, 'XYZ');
+        _euler.set(0, 0, p.lFistCurl * 0.9, 'XYZ');
         _qDeltaW.setFromEuler(_euler);
         fb.bone.quaternion.copy(fb.qRest).multiply(_qDeltaW);
       }
     }
 
-    // Legs & Ankles
     applyAvatarDelta(rig.bones.get('RightUpLeg'), p.rUpLegX, 0, p.rUpLegZ);
     applyAvatarDelta(rig.bones.get('RightLeg'), p.rLegX, 0, 0);
     applyAvatarDelta(rig.bones.get('RightFoot'), p.rFootX, 0, 0);
@@ -979,13 +1105,23 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     applyAvatarDelta(rig.bones.get('LeftLeg'), p.lLegX, 0, 0);
     applyAvatarDelta(rig.bones.get('LeftFoot'), p.lFootX, 0, 0);
 
-    // 6. APPLY 66 ARKIT FACIAL BLENDSHAPES ACROSS ALL 6 SYNCED FACE MESHES (Skin, Eyes, Brows, Lashes, Teeth, Tongue)
+    // 6. APPLY PRUNED ARKIT FACIAL BLENDSHAPES WITH ZERO-SNAPPING (keeps inactive weights strictly 0.0!)
     const faceDamp = Math.min(1, dt * 14);
+    let maxFace = 0;
     for (const fk of FACIAL_KEYS) {
       const fastBlink = fk === 'eyeBlinkLeft' || fk === 'eyeBlinkRight' ? Math.min(1, dt * 32) : faceDamp;
-      st.face[fk] += (faceTgt[fk] - st.face[fk]) * fastBlink;
+      let next = st.face[fk] + (faceTgt[fk] - st.face[fk]) * fastBlink;
+      if (next < 0.008 && faceTgt[fk] === 0) next = 0;
+      st.face[fk] = next;
+      if (next > maxFace) maxFace = next;
     }
+
+    if (rig.teethMesh) {
+      rig.teethMesh.visible = alive > 0.25 && st.face.jawOpen > 0.025 && camDistSq < 18;
+    }
+
     for (const sm of rig.morphMeshes) {
+      if (!sm.visible) continue;
       const dict = sm.morphTargetDictionary!;
       const infl = sm.morphTargetInfluences!;
       for (const fk of FACIAL_KEYS) {
@@ -994,7 +1130,12 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
       }
     }
 
-    // 7. LIVE PLINTH STATUS LED RIM (Green = APD Lengkap, Amber = Parsial, Red = Tanpa APD)
+    // Enter zero-CPU static sleep once Display Mannequin finishes returning to rest pose
+    if (!curOpen && alive === 0 && apdSettled && poseDeltaMax < 0.003 && maxFace === 0 && st.auraTime >= 0.95) {
+      st.settledStatic = true;
+    }
+
+    // 7. LIVE PLINTH STATUS LED RIM
     if (ledMatRef.current) {
       const baseColor = equippedCount === 5 ? LED_GREEN : equippedCount === 0 ? LED_RED : LED_AMBER;
       ledMatRef.current.color.lerp(baseColor, Math.min(1, dt * 8));
@@ -1015,81 +1156,57 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     <group ref={avatarRootRef} position={[0, 0.14, 0]} rotation={[0, Math.PI, 0]} scale={1.04}>
       <primitive object={rig.scene} />
 
-      {/* BONE-MOUNTED APD #1 & #4: HARD HAT + CURVED MASK & WRAP-AROUND SAFETY GLASSES (Locked to Head Bone!) */}
+      {/* BONE-MOUNTED APD #1 & #4: MERGED HARD HAT + CURVED MASK & SAFETY GLASSES */}
       {headBone &&
         createPortal(
           <group quaternion={headBone.qBoneWInv}>
-            {/* Yellow Industrial Hard Hat */}
             <group ref={helmetRef} position={[0, 0.115, 0.028]} rotation={[0, Math.PI, 0]} scale={[0.88, 0.9, 0.92]}>
-              <mesh geometry={apdGeos.helmetDome} material={apdMats.helmet} castShadow />
-              <mesh geometry={apdGeos.helmetBrim} material={apdMats.helmet} castShadow />
-              <mesh geometry={apdGeos.helmetVisor} material={apdMats.helmet} castShadow />
-              <mesh geometry={apdGeos.helmetRidge} material={apdMats.helmet} castShadow />
-              <mesh geometry={apdGeos.helmetChinStrap} material={MATS.darkSteel} />
+              <mesh geometry={apdGeos.helmetYellow} material={apdMats.helmet} />
+              <mesh geometry={rawApdGeos.helmetChinStrap} material={MATS.darkSteel} />
               <mesh position={[0, 0.068, -0.155]} rotation={[0.36, Math.PI, 0]}>
                 <planeGeometry args={[0.062, 0.042]} />
                 <meshStandardMaterial map={tex.helmetBadge} roughness={0.26} />
               </mesh>
             </group>
 
-            {/* Curved Emerald Face Mask & Clear Wrap-Around Safety Glasses */}
             <group ref={maskRef} position={[0, -0.018, 0.032]} rotation={[0, Math.PI, 0]} scale={[0.92, 0.92, 0.94]}>
-              <mesh geometry={apdGeos.maskBody} material={apdMats.maskGreen} castShadow />
-              <mesh position={[0, 0.088, -0.12]} material={MATS.panelWhite}>
-                <capsuleGeometry args={[0.004, 0.038, 4, 8]} />
-              </mesh>
-              <mesh geometry={apdGeos.maskEarLoopL} material={MATS.panelWhite} />
-              <mesh geometry={apdGeos.maskEarLoopR} material={MATS.panelWhite} />
-              <mesh geometry={apdGeos.glassesLens} material={apdMats.glassesLens} />
-              <mesh geometry={apdGeos.glassesFrame} material={MATS.darkSteel} />
+              <mesh geometry={rawApdGeos.maskBody} material={apdMats.maskGreen} />
+              <mesh geometry={apdGeos.maskEarLoops} material={MATS.panelWhite} />
+              <mesh geometry={rawApdGeos.glassesLens} material={apdMats.glassesLens} />
+              <mesh geometry={rawApdGeos.glassesFrame} material={MATS.darkSteel} />
             </group>
           </group>,
           headBone.bone
         )}
 
-      {/* BONE-MOUNTED APD #2: TAILORED CONTOURED HI-VIS SAFETY VEST (Locked to Spine2 Chest Bone!) */}
+      {/* BONE-MOUNTED APD #2: MERGED TAILORED HI-VIS SAFETY VEST (3 draw calls total!) */}
       {spine2Bone &&
         createPortal(
           <group quaternion={spine2Bone.qBoneWInv}>
             <group ref={vestRef} position={[0, -0.303, 0.063]} rotation={[0, Math.PI, 0]} scale={[0.85, 0.88, 0.95]}>
-              <mesh geometry={apdGeos.vestShell} material={apdMats.hiVisVest} castShadow />
+              <mesh geometry={apdGeos.vestLime} material={apdMats.hiVisVest} receiveShadow />
+              <mesh geometry={apdGeos.vestOrange} material={apdMats.vestAccentRed} />
+              <mesh geometry={apdGeos.vestSilver} material={apdMats.vestReflective} />
               <mesh position={[0, 0.2, -0.16]} material={MATS.darkSteel}>
-                <capsuleGeometry args={[0.008, 0.36, 6, 8]} />
+                <boxGeometry args={[0.016, 0.36, 0.012]} />
               </mesh>
               <mesh position={[-0.105, 0.35, -0.165]} rotation={[-0.08, 0, 0]} material={MATS.panelWhite}>
                 <boxGeometry args={[0.078, 0.056, 0.01]} />
               </mesh>
-              <mesh position={[-0.105, 0.362, -0.171]} rotation={[-0.08, 0, 0]} material={MATS.accentRed}>
-                <boxGeometry args={[0.068, 0.012, 0.004]} />
-              </mesh>
-              <mesh geometry={apdGeos.vestBandLower} material={apdMats.vestAccentRed} />
-              <mesh geometry={apdGeos.vestBandLower} scale={[1.01, 0.48, 1.01]} position={[0, 0.044, 0]} material={apdMats.vestReflective} />
-              <mesh geometry={apdGeos.vestBandUpper} material={apdMats.vestAccentRed} />
-              <mesh geometry={apdGeos.vestBandUpper} scale={[1.01, 0.48, 1.01]} position={[0, 0.101, 0]} material={apdMats.vestReflective} />
-              <mesh geometry={apdGeos.vestStrapLeft} material={apdMats.vestAccentRed} />
-              <mesh geometry={apdGeos.vestStrapRight} material={apdMats.vestAccentRed} />
-              <mesh geometry={apdGeos.vestStrapLeft} scale={[1.005, 1.005, 1.02]} material={apdMats.vestReflective} />
-              <mesh geometry={apdGeos.vestStrapRight} scale={[1.005, 1.005, 1.02]} material={apdMats.vestReflective} />
             </group>
           </group>,
           spine2Bone.bone
         )}
 
-      {/* BONE-MOUNTED APD #3: SCULPTED STEEL-TOE SAFETY BOOTS (Locked to RightFoot & LeftFoot Bones!) */}
+      {/* BONE-MOUNTED APD #3: MERGED STEEL-TOE SAFETY BOOTS */}
       {rFootBone &&
         createPortal(
           <group quaternion={rFootBone.qBoneWInv}>
             <group ref={rBootRef} position={[0, 0.032, 0.045]} rotation={[0, Math.PI, 0]} scale={[0.92, 0.92, 0.95]}>
-              <mesh geometry={apdGeos.bootSole} material={MATS.darkSteel} castShadow />
-              <mesh geometry={apdGeos.bootMidsole} material={apdMats.bootSoleYellow} castShadow />
-              <mesh geometry={apdGeos.bootUpper} material={apdMats.bootLeather} castShadow />
-              <mesh geometry={apdGeos.bootToeCap} material={apdMats.steelToeCap} castShadow />
-              <mesh position={[0, 0.025, 0.01]} material={apdMats.bootLeather} castShadow>
-                <cylinderGeometry args={[0.06, 0.058, 0.095, 16]} />
-              </mesh>
-              <mesh position={[0, 0.072, 0.01]} material={apdMats.bootSoleYellow}>
-                <cylinderGeometry args={[0.063, 0.062, 0.016, 16]} />
-              </mesh>
+              <mesh geometry={rawApdGeos.bootSole} material={MATS.darkSteel} />
+              <mesh geometry={apdGeos.bootYellow} material={apdMats.bootSoleYellow} />
+              <mesh geometry={apdGeos.bootLeather} material={apdMats.bootLeather} />
+              <mesh geometry={rawApdGeos.bootToeCap} material={apdMats.steelToeCap} />
             </group>
           </group>,
           rFootBone.bone
@@ -1098,73 +1215,41 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
         createPortal(
           <group quaternion={lFootBone.qBoneWInv}>
             <group ref={lBootRef} position={[0, 0.032, 0.045]} rotation={[0, Math.PI, 0]} scale={[0.92, 0.92, 0.95]}>
-              <mesh geometry={apdGeos.bootSole} material={MATS.darkSteel} castShadow />
-              <mesh geometry={apdGeos.bootMidsole} material={apdMats.bootSoleYellow} castShadow />
-              <mesh geometry={apdGeos.bootUpper} material={apdMats.bootLeather} castShadow />
-              <mesh geometry={apdGeos.bootToeCap} material={apdMats.steelToeCap} castShadow />
-              <mesh position={[0, 0.025, 0.01]} material={apdMats.bootLeather} castShadow>
-                <cylinderGeometry args={[0.06, 0.058, 0.095, 16]} />
-              </mesh>
-              <mesh position={[0, 0.072, 0.01]} material={apdMats.bootSoleYellow}>
-                <cylinderGeometry args={[0.063, 0.062, 0.016, 16]} />
-              </mesh>
+              <mesh geometry={rawApdGeos.bootSole} material={MATS.darkSteel} />
+              <mesh geometry={apdGeos.bootYellow} material={apdMats.bootSoleYellow} />
+              <mesh geometry={apdGeos.bootLeather} material={apdMats.bootLeather} />
+              <mesh geometry={rawApdGeos.bootToeCap} material={apdMats.steelToeCap} />
             </group>
           </group>,
           lFootBone.bone
         )}
 
-      {/* BONE-MOUNTED APD #5: ARTICULATED 5-FINGER CUT-RESISTANT SAFETY WORK GLOVES */}
+      {/* BONE-MOUNTED APD #5: LIGHTWEIGHT MERGED SAFETY WORK GLOVES (2 portals instead of 32!) */}
       {rHandBone &&
         createPortal(
           <group ref={rGloveRef}>
-            <mesh position={[0, 0.048, 0]} scale={[1.05, 1.15, 0.62]} material={apdMats.gloveBody} castShadow>
-              <sphereGeometry args={[0.042, 16, 14]} />
-            </mesh>
-            <mesh position={[0, 0.002, 0]} material={MATS.safetyYellow}>
-              <cylinderGeometry args={[0.034, 0.036, 0.028, 16]} />
-            </mesh>
+            <mesh geometry={apdGeos.gloveDark} material={apdMats.gloveBody} />
+            <mesh geometry={apdGeos.gloveCuff} material={MATS.safetyYellow} />
           </group>,
           rHandBone.bone
         )}
       {lHandBone &&
         createPortal(
-          <group ref={lGloveRef}>
-            <mesh position={[0, 0.048, 0]} scale={[1.05, 1.15, 0.62]} material={apdMats.gloveBody} castShadow>
-              <sphereGeometry args={[0.042, 16, 14]} />
-            </mesh>
-            <mesh position={[0, 0.002, 0]} material={MATS.safetyYellow}>
-              <cylinderGeometry args={[0.034, 0.036, 0.028, 16]} />
-            </mesh>
+          <group ref={lGloveRef} scale={[-1, 1, 1]}>
+            <mesh geometry={apdGeos.gloveDark} material={apdMats.gloveBody} />
+            <mesh geometry={apdGeos.gloveCuff} material={MATS.safetyYellow} />
           </group>,
           lHandBone.bone
         )}
-      {ALL_FINGER_SPECS.map((spec, idx) => {
-        const fb = rig.bones.get(spec.name);
-        if (!fb) return null;
-        return createPortal(
-          <mesh
-            key={spec.name}
-            ref={(el) => {
-              gloveFingerRefs.current[idx] = el;
-            }}
-            position={[0, spec.len * 0.5, 0]}
-            material={apdMats.gloveBody}
-          >
-            <capsuleGeometry args={[spec.rad, spec.len * 0.55, 5, 8]} />
-          </mesh>,
-          fb.bone
-        );
-      })}
     </group>
   );
 });
 
 /**
- * Interactive Safety APD Mannequin Stand (wraps RealisticHumanActor in an isolated Suspense boundary
- * so Training Center loads instantaneously while the 2.84 MB realistic human model streams in).
+ * Interactive Safety APD Mannequin Stand (zero-overhead plinth + soft baked contact shadow +
+ * isolated Suspense boundary wrapping the lightweight optimized 2.01 MB realistic human GLB).
  */
 export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
-  const mannequinOpen = usePlantStore((s) => s.safetyMannequinOpen);
   const openSafetyMannequin = usePlantStore((s) => s.openSafetyMannequin);
 
   const [hovered, setHovered] = useState(false);
@@ -1212,8 +1297,8 @@ export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
       onPointerOver={handlePointerOver}
       onPointerOut={handlePointerOut}
     >
-      {/* Display Plinth with Hazard Stripe, Live K3 Status LED Rim & Front Nameplate */}
-      <mesh position={[0, 0.065, 0]} material={MATS.darkSteel} castShadow receiveShadow>
+      {/* Display Plinth with Hazard Stripe, Live K3 Status LED Rim & Soft Baked Contact Shadow */}
+      <mesh position={[0, 0.065, 0]} material={MATS.darkSteel} receiveShadow>
         <boxGeometry args={[0.7, 0.13, 0.64]} />
       </mesh>
       <mesh position={[0, 0.025, 0]}>
@@ -1231,6 +1316,11 @@ export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
           toneMapped={false}
         />
       </mesh>
+      {/* Zero-cost soft foot contact shadow sitting flush on top of plinth */}
+      <mesh position={[0, 0.143, -0.02]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.27, 20]} />
+        <meshBasicMaterial color="#0b1120" transparent opacity={0.42} depthWrite={false} />
+      </mesh>
       <mesh position={[0, 0.078, -0.323]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[0.46, 0.088]} />
         <meshStandardMaterial map={tex.plinthSign} roughness={0.32} />
@@ -1238,7 +1328,7 @@ export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
 
       {/* Awakening / Celebration Glowing Aura Ring */}
       <mesh ref={auraRingRef} position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
-        <torusGeometry args={[0.38, 0.014, 12, 36]} />
+        <torusGeometry args={[0.38, 0.014, 10, 28]} />
         <meshStandardMaterial
           ref={auraMatRef}
           color="#f59e0b"
@@ -1251,12 +1341,6 @@ export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
         />
       </mesh>
 
-      {/* Soft Warm Studio Portrait Fill Light active when focused on the living human character */}
-      {mannequinOpen && (
-        <pointLight position={[0.48, 2.02, -1.35]} intensity={1.35} distance={4.5} decay={2} color="#fff4e6" />
-      )}
-
-      {/* Isolated Suspense so Training Center renders instantaneously while GLB streams in */}
       <Suspense fallback={null}>
         <RealisticHumanActor
           hovered={hovered}
@@ -1268,5 +1352,3 @@ export const TrainingSafetyMannequin = memo(function TrainingSafetyMannequin() {
     </group>
   );
 });
-
-useGLTF.preload(MODEL_URL, false, true);

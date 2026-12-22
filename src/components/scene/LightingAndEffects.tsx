@@ -8,7 +8,7 @@ import { usePlantStore } from '../../store/usePlantStore';
 
 const NIGHT_BG = '#0E172A';
 const PLAN2_LIGHT_Z = [-40, -22, -4, 11] as const;
-const TRAINING_LIGHT_Z = [-31, -16, 4, 18] as const;
+const TRAINING_LIGHT_Z = [-18, 12] as const;
 
 export function LightingAndEffects() {
   const activeRoom = usePlantStore((s) => s.activeRoom);
@@ -32,9 +32,10 @@ export function LightingAndEffects() {
     if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, 0.55, lvl);
     if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, 0.48, lvl);
 
+    const isTraining = usePlantStore.getState().activeRoom === 'training';
     for (let i = 0; i < aisleLightsRef.current.length; i++) {
       const pl = aisleLightsRef.current[i];
-      if (pl) pl.intensity = 55 * lvl;
+      if (pl) pl.intensity = (isTraining ? 68 : 55) * lvl;
     }
 
     state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, 1.0, lvl);
@@ -101,8 +102,8 @@ export function LightingAndEffects() {
         intensity={0.55}
         color="#9BC2FF"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-near={5}
         shadow-camera-far={135}
         shadow-camera-left={-52}
@@ -123,9 +124,9 @@ export function LightingAndEffects() {
             aisleLightsRef.current[idx] = el;
           }}
           position={[activeRoom === 'training' ? -4 : 0, activeRoom === 'training' ? 6.4 : 7.4, lz]}
-          intensity={55}
-          distance={activeRoom === 'training' ? 34 : 32}
-          decay={1.6}
+          intensity={activeRoom === 'training' ? 68 : 55}
+          distance={activeRoom === 'training' ? 38 : 32}
+          decay={1.5}
           color="#FFE7B8"
         />
       ))}
@@ -134,8 +135,8 @@ export function LightingAndEffects() {
       <EffectComposer multisampling={0}>
         <N8AO
           halfRes
-          aoSamples={8}
-          denoiseSamples={4}
+          aoSamples={5}
+          denoiseSamples={2}
           aoRadius={0.85}
           distanceFalloff={1.0}
           intensity={1.35}

@@ -90,7 +90,7 @@ export function PlantCanvas() {
       <WebGLErrorBoundary>
         <Canvas
           shadows
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           camera={{
             fov: 46,
             near: 0.2,

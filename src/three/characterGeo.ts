@@ -15,7 +15,7 @@ function createSculptedLathe(
     shapeVertex?: (v: THREE.Vector3, u: number) => void;
   } = {}
 ): THREE.BufferGeometry {
-  const { scaleX = 1, scaleZ = 1, radialSegs = 28, curveSegs = 30, shapeVertex } = options;
+  const { scaleX = 1, scaleZ = 1, radialSegs = 20, curveSegs = 18, shapeVertex } = options;
 
   const curvePts = anchors.map(([r, y]) => new THREE.Vector3(Math.max(0.0005, r), y, 0));
   const curve = new THREE.CatmullRomCurve3(curvePts, false, 'centripetal', 0.5);
@@ -123,8 +123,8 @@ function createBootPart(
     bevelEnabled: true,
     bevelThickness: Math.min(0.014, height * 0.32),
     bevelSize: Math.min(0.012, width * 0.12),
-    bevelSegments: 4,
-    curveSegments: 16,
+    bevelSegments: 2,
+    curveSegments: 10,
   });
   // Extrude runs in XY along +Z; rotate so shape lies in XZ with height along +Y
   geo.rotateX(Math.PI / 2);
@@ -227,8 +227,8 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
     {
       scaleX: 1.04,
       scaleZ: 0.66,
-      radialSegs: 32,
-      curveSegs: 34,
+      radialSegs: 20,
+      curveSegs: 18,
       shapeVertex: (v, u) => {
         const chestFactor = Math.exp(-Math.pow((u - 0.68) / 0.22, 2));
         if (v.z < 0) v.z -= chestFactor * 0.024;
@@ -251,7 +251,7 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
         [rad + 0.006, yCenter + 0.02],
         [rad - 0.004, yCenter + 0.026],
       ],
-      { scaleX: 1.05, scaleZ: 0.685, radialSegs: 32, curveSegs: 12 }
+      { scaleX: 1.05, scaleZ: 0.685, radialSegs: 20, curveSegs: 8 }
     );
   const vestBandLower = mkVestBand(0.085, 0.194);
   const vestBandUpper = mkVestBand(0.195, 0.209);
@@ -271,7 +271,7 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
       new THREE.Vector3(xBase * 0.94, 0.09, 0.122),
     ];
     const curve = new THREE.CatmullRomCurve3(pts);
-    const tube = new THREE.TubeGeometry(curve, 36, 0.024, 10, false);
+    const tube = new THREE.TubeGeometry(curve, 20, 0.024, 7, false);
     // Slightly flatten cross-section so it looks like a sleek woven reflective ribbon
     const pos = tube.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -530,7 +530,7 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
       [0.056, 0.168],
       [0.0, 0.175],
     ],
-    { scaleX: 1.0, scaleZ: 1.09, radialSegs: 32, curveSegs: 24 }
+    { scaleX: 1.0, scaleZ: 1.09, radialSegs: 22, curveSegs: 14 }
   );
 
   const helmetBrim = createSculptedLathe(
@@ -540,7 +540,7 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
       [0.168, 0.012],
       [0.14, 0.018],
     ],
-    { scaleX: 1.01, scaleZ: 1.11, radialSegs: 32, curveSegs: 12 }
+    { scaleX: 1.01, scaleZ: 1.11, radialSegs: 22, curveSegs: 8 }
   );
 
   // Smooth curved front visor peak
@@ -554,8 +554,8 @@ export function getHumanCharacterGeos(): HumanCharacterGeos {
     bevelEnabled: true,
     bevelThickness: 0.005,
     bevelSize: 0.005,
-    bevelSegments: 3,
-    curveSegments: 16,
+    bevelSegments: 2,
+    curveSegments: 10,
   });
   helmetVisor.rotateX(Math.PI / 2 - 0.1);
   helmetVisor.translate(0, 0.012, -0.142);
