@@ -58,8 +58,8 @@ function getTvLoungeGeos(): TvLoungeGeos {
   grassMat.push(
     // North leg: from right green portal pillar (X = 2.32) all the way to East corner (X = 13.78)
     { geo: getRoundedBox(11.46, 0.018, 0.62, 0.004, 1), pos: [8.05, 0.014, 0.44] },
-    // East leg: turning South from corner (Z = 0.44) along East wall up to Robot Cell back (Z = 4.35)
-    { geo: getRoundedBox(0.62, 0.018, 3.92, 0.004, 1), pos: [13.47, 0.014, 2.38] }
+    // East leg: turning South from corner (Z = 0.44) along East wall cleanly ahead of Robot Cell (Z = 3.45)
+    { geo: getRoundedBox(0.62, 0.018, 3.04, 0.004, 1), pos: [13.47, 0.014, 1.94] }
   );
 
   // 2. LUSH L-SHAPED ROW OF POTTED ORNAMENTAL PLANTS (White pots with pebbles, large & small alternating — Photo!)
@@ -86,11 +86,10 @@ function getTvLoungeGeos(): TvLoungeGeos {
   // Row of green ornamental plants turning South along the East outer wall beneath "About SAGA Wish Key" board
   const eastPots: Array<[number, number, number]> = [
     [13.42, 0.95, 1.04],
-    [13.42, 1.55, 0.56],
-    [13.42, 2.15, 1.02],
-    [13.42, 2.82, 0.6],
-    [13.42, 3.45, 1.06],
-    [13.42, 4.05, 0.98],
+    [13.42, 1.52, 0.56],
+    [13.42, 2.08, 1.02],
+    [13.42, 2.66, 0.6],
+    [13.42, 3.22, 1.02],
   ];
   for (const [px, pz, sc] of eastPots) {
     pushPot(whitePot, pebbles, greenLeaf, px, pz, sc);

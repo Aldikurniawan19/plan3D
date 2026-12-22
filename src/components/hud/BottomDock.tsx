@@ -30,11 +30,20 @@ const TRAINING_NAV_COLUMNS: Array<
   [
     {
       title: 'Kelas, Office & Skill',
-      keys: ['tcClassroom', 'tcOffice', 'tcBasicSkill'],
+      keys: ['tcClassroom', 'tcOffice', 'tcOfficeNorthBay', 'tcBasicSkill'],
     },
     {
       title: 'Akses & Ruang Mesin',
-      keys: ['tcMachineRoom', 'tcPlatingLine', 'tcRobotCell', 'tcWarehouseSim', 'tcHeatTreat', 'tcDividerDoor'],
+      keys: [
+        'tcMachineRoom',
+        'tcRobotCell',
+        'tcPlatingLine',
+        'tcEdmCorner',
+        'tcWarehouseSim',
+        'tcHeatTreat',
+        'tcGreenMachines',
+        'tcDividerDoor',
+      ],
     },
   ],
   [

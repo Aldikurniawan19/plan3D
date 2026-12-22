@@ -473,7 +473,7 @@ export const TrainingRobotCell = memo(function TrainingRobotCell() {
   });
 
   return (
-    <group name="training-robot-cell" position={[0, 0, 2.0]}>
+    <group name="training-robot-cell" position={[1.18, 0, 1.85]} scale={0.84}>
       {/* Merged Enclosure Cage, Steel Plinth, Conveyor Bay, Conduit & Control Boxes */}
       <mesh geometry={geos.greenParts} material={mats.greenFloor} receiveShadow />
       <mesh geometry={geos.darkSteel} material={MATS.darkSteel} castShadow receiveShadow />

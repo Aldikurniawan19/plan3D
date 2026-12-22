@@ -19,8 +19,11 @@ import { TrainingBasicMentalityZone } from './TrainingBasicMentalityZone';
 import { TrainingBasicSkillZone } from './TrainingBasicSkillZone';
 import { TrainingClassroom } from './TrainingClassroom';
 import { TrainingDividerShoeRack } from './TrainingDividerShoeRack';
+import { TrainingEdmAndCornerMachines } from './TrainingEdmAndCornerMachines';
+import { TrainingGreenMachinesRow } from './TrainingGreenMachinesRow';
 import { TrainingHeatTreatmentLine } from './TrainingHeatTreatmentLine';
 import { TrainingMachiningZone } from './TrainingMachiningZone';
+import { TrainingOfficeNorthBay } from './TrainingOfficeNorthBay';
 import { TrainingOfficeRoom } from './TrainingOfficeRoom';
 import { TrainingPlatingMachine } from './TrainingPlatingMachine';
 import { TrainingPortalTvLounge } from './TrainingPortalTvLounge';
@@ -247,10 +250,10 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       },
       {
         title: 'RUANG TES & KELAS',
-        x: MID_X,
-        z: -33.2,
-        w: 11.4,
-        h: 2.1,
+        x: -15.5,
+        z: -23.4,
+        w: 6.4,
+        h: 1.35,
         tex: getFloorDecalTexture('RUANG TES & KELAS', 'KELAS • TES • OFFICE', '#0F766E', '#FFFFFF'),
       },
     ],
@@ -310,11 +313,15 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     const westCorridorGeo = new THREE.PlaneGeometry(2.87, 21.53); // X: -11.57 .. -8.70, Z: -21.65 .. -0.12
     const southEntryCorridorGeo = new THREE.PlaneGeometry(6.9, 3.58); // X: -8.70 .. -1.80, Z: -3.70 .. -0.12
     const eastSeamGeo = new THREE.PlaneGeometry(0.25, 17.95); // X: -2.05 .. -1.80, Z: -21.65 .. -3.70
+    // Green walkway extending West along Office Room's North glass wall + junction North of Basic Skill Zone
+    const officeNorthWalkGeo = new THREE.PlaneGeometry(20.05, 3.5); // X: -21.85 .. -1.80, Z: -25.15 .. -21.65
+    const basicSkillNorthJoinGeo = new THREE.PlaneGeometry(6.9, 2.25); // X: -8.70 .. -1.80, Z: -21.65 .. -19.40
 
     const edgeLineFullGeo = new THREE.PlaneGeometry(LINE_THICK, aisleLen);
     const edgeLineSouthNorthStubGeo = new THREE.PlaneGeometry(LINE_THICK, 0.99); // Z: 0 .. 0.99
     const edgeLineSouthMainGeo = new THREE.PlaneGeometry(LINE_THICK, southAisleLen - 2.61); // Z: 2.61 .. 25.4
-    const edgeLineNorthBayGeo = new THREE.PlaneGeometry(LINE_THICK, 13.75); // Z: -35.4 .. -21.65
+    const edgeLineNorthBayGeo = new THREE.PlaneGeometry(LINE_THICK, 10.65); // Z: -35.80 .. -25.15 (East edge of blue bay)
+    const edgeLineOfficeNorthBayGeo = new THREE.PlaneGeometry(20.05, LINE_THICK); // X: -21.85 .. -1.80 along Z = -25.23
     const classWallEdgeLineGeo = new THREE.PlaneGeometry(0.12, 21.43); // X = -11.51 along Class & Office wall
 
     const roofSteelBlueParts: GeometryPart[] = [];
@@ -365,7 +372,13 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       { geo: sideWalkEdgeGeo, pos: [sideWalkCx, 0.012, 2.66], rot: [-Math.PI / 2, 0, 0] },
       {
         geo: edgeLineNorthBayGeo,
-        pos: [-(AISLE_W / 2 + LINE_THICK / 2), 0.012, -28.525],
+        pos: [-(AISLE_W / 2 + LINE_THICK / 2), 0.012, -30.475],
+        rot: [-Math.PI / 2, 0, 0],
+      },
+      // Bright yellow safety stripe separating the Office North green corridor from the Sky-Blue bay (Z = -25.23)
+      {
+        geo: edgeLineOfficeNorthBayGeo,
+        pos: [-11.825, 0.012, -25.23],
         rot: [-Math.PI / 2, 0, 0],
       },
       // Yellow safety stripe hugging the Class Room & Office Room East wall along the green walkway
@@ -448,6 +461,8 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
         { geo: westCorridorGeo, pos: [-10.135, 0.008, -10.885], rot: [-Math.PI / 2, 0, 0] },
         { geo: southEntryCorridorGeo, pos: [-5.25, 0.008, -1.91], rot: [-Math.PI / 2, 0, 0] },
         { geo: eastSeamGeo, pos: [-1.925, 0.008, -12.675], rot: [-Math.PI / 2, 0, 0] },
+        { geo: officeNorthWalkGeo, pos: [-11.825, 0.008, -23.4], rot: [-Math.PI / 2, 0, 0] },
+        { geo: basicSkillNorthJoinGeo, pos: [-5.25, 0.008, -20.525], rot: [-Math.PI / 2, 0, 0] },
       ]),
       yellowLines: mergeTransformedGeometries(yellowParts),
       bollards: mergeTransformedGeometries(hazardParts),
@@ -468,10 +483,13 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     westCorridorGeo.dispose();
     southEntryCorridorGeo.dispose();
     eastSeamGeo.dispose();
+    officeNorthWalkGeo.dispose();
+    basicSkillNorthJoinGeo.dispose();
     edgeLineFullGeo.dispose();
     edgeLineSouthNorthStubGeo.dispose();
     edgeLineSouthMainGeo.dispose();
     edgeLineNorthBayGeo.dispose();
+    edgeLineOfficeNorthBayGeo.dispose();
     classWallEdgeLineGeo.dispose();
     westCurbNorth.dispose();
     westCurbSouth.dispose();
@@ -1061,6 +1079,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       {/* Enclosed Glass-Fronted "CLASS ROOM" & "OFFICE ROOM" + All Training Dojo Zones & Divider Shoe Rack */}
       <TrainingClassroom />
       <TrainingOfficeRoom />
+      <TrainingOfficeNorthBay />
       <TrainingBasicSkillZone />
       <TrainingSafetyZone />
       <TrainingBasicMentalityZone />
@@ -1070,9 +1089,11 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       <TrainingDividerShoeRack />
       <TrainingPortalTvLounge />
       <TrainingPlatingMachine />
+      <TrainingEdmAndCornerMachines />
       <TrainingRobotCell />
       <TrainingWarehouseSimulator />
       <TrainingHeatTreatmentLine />
+      <TrainingGreenMachinesRow />
 
       {/* FLOOR ZONE DECALS */}
       <group visible={labelsVisible}>

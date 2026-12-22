@@ -6926,3 +6926,1184 @@ export function getTcAwasKacaStickerTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Cyan EDM "SF-230" tank side decal with red/yellow/green safety warning pictograms (Photo 2!).
+ */
+export function getTcEdmTankDecalTexture(): THREE.CanvasTexture {
+  const key = 'tc-edm-tank-decal-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 192;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#06b6d4';
+  ctx.fillRect(0, 0, W, H);
+
+  // Crisp dark-navy "SF-230" model marking
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '900 46px "Inter", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SF-230', 26, 62);
+
+  // White safety caution placard on right half (matching Photo 2!)
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(210, 26, 276, 134);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(210, 26, 276, 134);
+
+  // Red warning header bar
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(220, 36, 256, 24);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 13px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('WARNING — HIGH VOLTAGE / OIL', 348, 48);
+
+  // 3 circular/triangular caution pictograms (No Fire, Electric Shock, Safety Check)
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(262, 108, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(244, 90);
+  ctx.lineTo(280, 126);
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.moveTo(348, 76);
+  ctx.lineTo(380, 134);
+  ctx.lineTo(316, 134);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(408, 82, 54, 52);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 16px "Inter", sans-serif';
+  ctx.fillText('OK', 435, 109);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Dark industrial EDM electrical cabinet control face with twin analog meters & rows of glowing buttons (Photo 2!).
+ */
+export function getTcEdmControlPanelTexture(): THREE.CanvasTexture {
+  const key = 'tc-edm-ctrl-panel-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 256;
+  const H = 512;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  // Top twin analog ammeter / voltmeter gauges
+  for (const gx of [78, 178]) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(gx - 34, 34, 68, 56);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(gx - 34, 34, 68, 56);
+    ctx.strokeStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(gx, 78, 22, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.strokeStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(gx, 78);
+    ctx.lineTo(gx + 10, 52);
+    ctx.stroke();
+  }
+
+  // Digital pulse-rate LED blocks
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(32, 112, 192, 54);
+  ctx.fillStyle = '#22c55e';
+  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('24.0A   0.18', 128, 139);
+
+  // Matrix of amber, red, green & white illuminated EDM control buttons
+  const rowCols = ['#f59e0b', '#22c55e', '#ef4444', '#38bdf8', '#f59e0b', '#22c55e'];
+  for (let r = 0; r < 6; r++) {
+    for (let col = 0; col < 4; col++) {
+      const bx = 54 + col * 48;
+      const by = 202 + r * 44;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx - 14, by - 11, 28, 22);
+      ctx.fillStyle = (r + col) % 3 === 0 ? rowCols[r] : '#64748b';
+      ctx.fillRect(bx - 10, by - 7, 20, 14);
+    }
+  }
+
+  // Lower rotary power selector & E-stop
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(178, 466, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(178, 466, 13, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * 3-Axis Digital Readout (DRO) box mounted on the side arm of the Cyan EDM SF-230 machine (Photo 2!).
+ */
+export function getTcEdmDroTexture(): THREE.CanvasTexture {
+  const key = 'tc-edm-dro-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 320;
+  const H = 224;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  // 3 dark LED windows (X, Y, Z coordinates)
+  const vals = ['X   012.450', 'Y  -008.200', 'Z   045.000'];
+  vals.forEach((v, i) => {
+    const ry = 24 + i * 54;
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(18, ry, 188, 40);
+    ctx.fillStyle = '#22c55e';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(v, 28, ry + 21);
+  });
+
+  // Right turquoise numeric keypad grid
+  for (let r = 0; r < 4; r++) {
+    for (let col = 0; col < 3; col++) {
+      ctx.fillStyle = r === 3 && col === 2 ? '#22c55e' : '#06b6d4';
+      ctx.fillRect(220 + col * 28, 28 + r * 36, 22, 26);
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * 6-Panel (2x3) Blue-Framed Black-and-White Workplace Safety / 5S Comic Strip Poster mounted on the
+ * white South wall behind the Green Orange-Flywheel Machine (Photo 3!).
+ */
+export function getTcComicSafetyPosterTexture(): THREE.CanvasTexture {
+  const key = 'tc-comic-safety-poster-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 768;
+  const H = 560;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Royal-blue backing board
+  ctx.fillStyle = '#1e40af';
+  ctx.fillRect(0, 0, W, H);
+
+  const titles = [
+    '1. Cek Kondisi Mesin',
+    '2. Fokus Saat Kerja',
+    '3. Gunakan APD Lengkap',
+    '4. Jaga Area Tetap 5R',
+    '5. Laporkan Abnormal',
+    '6. Ingat Zero Accident!',
+  ];
+
+  const pad = 16;
+  const cellW = (W - pad * 4) / 3;
+  const cellH = (H - pad * 3) / 2;
+
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 3; col++) {
+      const idx = r * 3 + col;
+      const x = pad + col * (cellW + pad);
+      const y = pad + r * (cellH + pad);
+
+      // Crisp white comic panel card
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x, y, cellW, cellH);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 4, y + 4, cellW - 8, cellH - 8);
+
+      // Top light-blue caption strip
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(x + 6, y + 6, cellW - 12, 30);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 13px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(titles[idx], x + cellW / 2, y + 21);
+
+      // Simple crisp black-line manga/comic character sketches & speech bubbles (matching Photo 3!)
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.4;
+      for (let sub = 0; sub < 2; sub++) {
+        const sx = x + 18 + sub * (cellW / 2 - 12);
+        const sy = y + 46;
+        const sw = cellW / 2 - 22;
+        const sh = cellH - 64;
+        ctx.strokeRect(sx, sy, sw, sh);
+        // Speech bubble oval
+        ctx.beginPath();
+        ctx.ellipse(sx + sw * 0.56, sy + 28, sw * 0.34, 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Little sketched worker head & shoulders
+        ctx.beginPath();
+        ctx.arc(sx + sw * 0.38, sy + sh - 52, 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sx + sw * 0.38, sy + sh - 12, 22, Math.PI, 0);
+        ctx.stroke();
+        // Text scribbles inside bubble
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(sx + sw * 0.36, sy + 24, sw * 0.4, 3);
+        ctx.fillRect(sx + sw * 0.4, sy + 30, sw * 0.3, 3);
+      }
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Twin-wing Royal-Blue Industrial Kaizen & Training Activity Display Board standing in front of
+ * the Plating Machine facing the center walkway (exact layout matching uploaded photo):
+ * - 'left' (North wing): Full-height A1 SHTS Kaizen Proposal sheet on far left + 3x4 photo gallery grid
+ * - 'right' (South wing): 4x5 photo gallery grid on left + Full-height A1 SHTS Process Innovation sheet on far right
+ */
+export function getTcPlatingKaizenBoardTexture(wing: 'left' | 'right'): THREE.CanvasTexture {
+  const key = `tc-plating-kaizen-board-${wing}-v1`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 480;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1856bd');
+  bg.addColorStop(1, '#12429c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const drawA1KaizenSheet = (sx: number, sy: number, sw: number, sh: number, panelNo: string) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(sx, sy, sw, sh);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(sx + 6, sy + 6, sw - 12, 34);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(sx + 92, sy + 10, sw - 118, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 10px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('PT SAGA HIKARI TEKNINDO SEJATI', sx + 92 + (sw - 118) / 2, sy + 21);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 11px "Inter", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`No. ${panelNo}`, sx + 12, sy + 22);
+
+    ctx.fillStyle = '#dbeafe';
+    ctx.fillRect(sx + 6, sy + 44, sw - 12, 32);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 10px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PROCESS INNOVATION — KAIZEN PROPOSAL', sx + sw / 2, sy + 56);
+    ctx.font = '600 8.5px "Inter", sans-serif';
+    ctx.fillText('Productivity Up • Cost Reduction • Quality Improvement', sx + sw / 2, sy + 69);
+
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    for (let r = 0; r < 5; r++) {
+      const ry = sy + 82 + r * 22;
+      ctx.strokeRect(sx + 8, ry, sw - 16, 22);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(sx + 14, ry + 7, 56, 4);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(sx + 86, ry + 7, sw - 110, 4);
+      ctx.fillRect(sx + 86, ry + 14, sw - 140, 3);
+    }
+
+    const colY = sy + 200;
+    const colW = (sw - 24) / 2;
+    for (let col = 0; col < 2; col++) {
+      const cx = sx + 8 + col * (colW + 8);
+      ctx.fillStyle = col === 0 ? '#cbd5e1' : '#bfdbfe';
+      ctx.fillRect(cx, colY, colW, 18);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 9px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(col === 0 ? 'Current Process' : 'Proposed Process', cx + colW / 2, colY + 9);
+
+      ctx.fillStyle = col === 0 ? '#475569' : '#334155';
+      ctx.fillRect(cx + 4, colY + 22, colW - 8, 52);
+      ctx.fillStyle = col === 0 ? '#94a3b8' : '#38bdf8';
+      ctx.fillRect(cx + 12, colY + 32, colW * 0.45, 28);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(cx + colW * 0.62, colY + 36, colW * 0.25, 24);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(cx + 4, colY + 78, colW - 8, 66);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(cx + 4, colY + 78, colW - 8, 66);
+      ctx.fillStyle = col === 0 ? '#f87171' : '#34d399';
+      ctx.fillRect(cx + 16, colY + (col === 0 ? 92 : 112), 26, col === 0 ? 46 : 26);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx + 52, colY + (col === 0 ? 104 : 118), 26, col === 0 ? 34 : 20);
+    }
+
+    for (let r = 0; r < 3; r++) {
+      const ry = sy + 354 + r * 26;
+      ctx.fillStyle = r === 0 ? '#f1f5f9' : '#ffffff';
+      ctx.fillRect(sx + 8, ry, sw - 16, 24);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeRect(sx + 8, ry, sw - 16, 24);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(sx + 16, ry + 8, 48, 4);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(sx + 82, ry + 8, sw - 108, 4);
+      ctx.fillRect(sx + 82, ry + 15, sw - 148, 3);
+    }
+  };
+
+  const drawPhotoCard = (px: number, py: number, pw: number, ph: number, seed: number) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(px + 3, py + 4, pw, ph);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(px, py, pw, ph);
+
+    const ix = px + 6;
+    const iy = py + 6;
+    const iw = pw - 12;
+    const ih = ph - 14;
+
+    const palettes = [
+      ['#cbd5e1', '#1e3a8a', '#3b82f6'],
+      ['#e2e8f0', '#0f766e', '#facc15'],
+      ['#dbeafe', '#334155', '#22c55e'],
+      ['#f1f5f9', '#1e40af', '#f97316'],
+      ['#e5e7eb', '#374151', '#06b6d4'],
+    ];
+    const pal = palettes[seed % palettes.length];
+
+    ctx.fillStyle = pal[0];
+    ctx.fillRect(ix, iy, iw, ih * 0.62);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(ix, iy + ih * 0.62, iw, ih * 0.38);
+
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(ix + 6 + ((seed * 17) % 28), iy + 10, iw * 0.38, ih * 0.44);
+
+    const people = 2 + (seed % 3);
+    for (let p = 0; p < people; p++) {
+      const ux = ix + 18 + p * ((iw - 34) / Math.max(1, people - 1)) * 0.78;
+      ctx.fillStyle = '#e5b89b';
+      ctx.beginPath();
+      ctx.arc(ux, iy + ih * 0.44, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p % 2 === 0 ? pal[1] : '#1d4ed8';
+      ctx.fillRect(ux - 6, iy + ih * 0.5, 12, ih * 0.24);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(ux - 5, iy + ih * 0.74, 10, ih * 0.22);
+    }
+  };
+
+  if (wing === 'left') {
+    drawA1KaizenSheet(34, 16, 290, H - 32, '2');
+
+    const gridX = 354;
+    const cols = 4;
+    const rows = 3;
+    const gapX = 14;
+    const gapY = 12;
+    const cardW = (W - gridX - 24 - gapX * (cols - 1)) / cols;
+    const cardH = 96;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        drawPhotoCard(gridX + col * (cardW + gapX), 22 + r * (cardH + gapY), cardW, cardH, r * 7 + col * 3 + 1);
+      }
+    }
+  } else {
+    const gridX = 22;
+    const sheetW = 290;
+    const gridRight = W - sheetW - 50;
+    const cols = 5;
+    const rows = 4;
+    const gapX = 10;
+    const gapY = 10;
+    const cardW = (gridRight - gridX - gapX * (cols - 1)) / cols;
+    const cardH = 92;
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        drawPhotoCard(gridX + col * (cardW + gapX), 24 + r * (cardH + gapY), cardW, cardH, r * 11 + col * 5 + 2);
+      }
+    }
+
+    drawA1KaizenSheet(W - sheetW - 28, 16, sheetW, H - 32, '3');
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Standing royal-blue "POST KANBAN — HEADING & ROLLING" board graphic
+ * situated along the center walkway directly in front of the green Cold Heading & Thread Rolling training machines.
+ */
+export function getTcPostKanbanStandingTexture(): THREE.CanvasTexture {
+  const key = 'tc-post-kanban-standing-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 620;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Royal-blue powder-coated metal board background
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#0284c7');
+  grad.addColorStop(0.5, '#0369a1');
+  grad.addColorStop(1, '#0284c7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle white inner trim border
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  // Bright yellow top header strip: "POST KANBAN"
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(24, 24, W - 48, 42);
+  ctx.strokeStyle = '#ca8a04';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, W - 48, 42);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '900 22px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('POST KANBAN', W / 2, 46);
+
+  // Crisp white center plaque: "HEADING / & / ROLLING"
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(102, 82, W - 204, 152);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(102, 82, W - 204, 152);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '800 38px "Inter", sans-serif';
+  ctx.fillText('HEADING', W / 2, 120);
+  ctx.font = '800 32px "Inter", sans-serif';
+  ctx.fillText('&', W / 2, 160);
+  ctx.font = '800 38px "Inter", sans-serif';
+  ctx.fillText('ROLLING', W / 2, 200);
+
+  // Dark recessed slotted kanban card rack housing (mid-section)
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(28, 252, W - 56, 134);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(28, 252, W - 56, 134);
+
+  // Vertical metal slot dividers & colorful kanban cards tucked inside slots
+  const slotCount = 26;
+  const rackX = 40;
+  const rackW = W - 80;
+  const step = rackW / slotCount;
+  const cardColors = ['#f8fafc', '#fde047', '#f8fafc', '#86efac', '#fca5a5', '#93c5fd', '#f8fafc'];
+  for (let i = 0; i < slotCount; i++) {
+    const sx = rackX + i * step;
+    // Vertical steel divider
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(sx, 260, 3, 118);
+    // Colored kanban cards peeking out in varied positions
+    if (i < 5 || (i > 12 && i < 16) || i > 21) {
+      ctx.fillStyle = cardColors[i % cardColors.length];
+      ctx.fillRect(sx + 4, 266 + (i % 3) * 8, Math.max(6, step - 6), 96 - (i % 3) * 8);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx + 6, 274 + (i % 3) * 8, Math.max(3, step - 10), 10);
+    }
+  }
+  // Horizontal bottom retaining lip on card rack
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(28, 366, W - 56, 20);
+
+  // Lower solid bright royal-blue fascia panel with subtle bolt dots
+  ctx.fillStyle = '#0284c7';
+  ctx.fillRect(26, 404, W - 52, H - 432);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(26, 404, W - 52, H - 432);
+
+  for (const [bx, by] of [
+    [42, 420],
+    [W - 42, 420],
+    [42, H - 42],
+    [W - 42, H - 42],
+  ]) {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(bx, by, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Large colorful "Terapkan 5R di Tempat Kerja" wall poster with handprint & 5 colored badges (Ringkas–Rajin).
+ */
+export function getTc5rHandPosterTexture(): THREE.CanvasTexture {
+  const key = 'tc-5r-hand-poster-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 640;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Warm parchment / sage editorial poster background
+  ctx.fillStyle = '#d6d3c4';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3f4e3c';
+  ctx.fillRect(0, 0, W, 38);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 15px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PT SAGA HIKARI TEKNINDO SEJATI', W / 2, 19);
+
+  // Header ribbon "Terapkan" + Huge Red "5R" + Green bubble "agar SEHAT, SELAMAT dan PRODUKTIF"
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(36, 56, 200, 38);
+  ctx.fillStyle = '#fef08a';
+  ctx.font = '800 26px "Inter", sans-serif';
+  ctx.fillText('Terapkan', 136, 75);
+
+  ctx.fillStyle = '#b91c1c';
+  ctx.font = '900 132px "Inter", sans-serif';
+  ctx.fillText('5', 96, 178);
+  ctx.font = '900 72px "Inter", sans-serif';
+  ctx.fillText('R', 178, 150);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '800 22px "Inter", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('di Tempat', 152, 194);
+  ctx.fillText('Kerja', 152, 220);
+
+  // Green rounded callout top-right
+  ctx.fillStyle = '#15803d';
+  ctx.beginPath();
+  ctx.roundRect(272, 68, 210, 128, 26);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 20px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('agar SEHAT,', 377, 108);
+  ctx.fillText('SELAMAT dan', 377, 134);
+  ctx.fillText('PRODUKTIF', 377, 160);
+
+  // 5 Colorful Circular Badges arching over the handprint
+  const badges: Array<[number, number, string, string, string]> = [
+    [92, 412, '#be185d', '1', 'RINGKAS'],
+    [136, 304, '#b91c1c', '2', 'RAPI'],
+    [256, 276, '#0369a1', '3', 'RESIK'],
+    [372, 316, '#1d4ed8', '4', 'RAWAT'],
+    [420, 412, '#4c1d95', '5', 'RAJIN'],
+  ];
+  for (const [bx, by, col, num, title] of badges) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(bx, by, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 18px "Inter", sans-serif';
+    ctx.fillText(title, bx, by - 10);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 24px "Inter", sans-serif';
+    ctx.fillText(num, bx, by + 18);
+  }
+
+  // Stylized warm white open hand silhouette in lower center
+  ctx.fillStyle = '#f8f5ee';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.roundRect(198, 430, 138, 175, 42);
+  ctx.fill();
+  ctx.stroke();
+  const fingers: Array<[number, number, number, number, number]> = [
+    [172, 476, 32, 92, -0.58],
+    [206, 376, 30, 104, -0.14],
+    [248, 356, 32, 114, 0],
+    [292, 376, 30, 104, 0.14],
+    [332, 426, 28, 92, 0.34],
+  ];
+  for (const [fx, fy, fw, fh, rot] of fingers) {
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.roundRect(-fw / 2, -fh / 2, fw, fh, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#ef4444';
+  ctx.font = '900 44px "Inter", sans-serif';
+  ctx.fillText('5R', 268, 520);
+
+  // Bottom-right dark "P1" badge
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(444, 578, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 24px "Inter", sans-serif';
+  ctx.fillText('P1', 444, 580);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Dark motivational quote wall posters in the Office North Bay ("PENDAPATAN BESAR KECIL" & "HARUS ADA YANG DIKORBANKAN").
+ */
+export function getTcDarkQuotePosterTexture(variant: 'pendapatan' | 'korbankan'): THREE.CanvasTexture {
+  const key = `tc-dark-quote-poster-${variant}-v1`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 420;
+  const H = 560;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1e242b');
+  bg.addColorStop(1, '#0f1318');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  ctx.textBaseline = 'middle';
+  if (variant === 'pendapatan') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 24px "Inter", sans-serif';
+    ctx.fillText('Bekerjalah dengan ikhlas', W / 2, 86);
+    ctx.fillText('Jangan mengeluh soal', W / 2, 124);
+
+    ctx.fillStyle = '#eab308';
+    ctx.font = '900 44px "Inter", sans-serif';
+    ctx.fillText('PENDAPATAN', W / 2, 188);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 26px "Inter", sans-serif';
+    ctx.fillText('Tidak ada orang yang', W / 2, 256);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 84px "Inter", sans-serif';
+    ctx.fillText('BESAR', W / 2, 336);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 24px "Inter", sans-serif';
+    ctx.fillText('Jika tak di mulai dari yang', W / 2, 420);
+
+    ctx.fillStyle = '#facc15';
+    ctx.font = '900 52px "Inter", sans-serif';
+    ctx.fillText('KECIL', W / 2, 480);
+  } else {
+    ctx.textAlign = 'left';
+    const lines = [
+      '"HARUS ADA',
+      'YANG',
+      'DIKORBANKAN',
+      'KETIKA KAMU',
+      'INGIN MENGUBAH',
+      'MASA DEPAN',
+      'YANG LEBIH',
+      'MAPAN."',
+    ];
+    lines.forEach((line, idx) => {
+      ctx.fillStyle = idx === 2 || idx === 7 ? '#f8fafc' : '#cbd5e1';
+      ctx.font = idx === 2 || idx === 7 ? '900 36px "Inter", sans-serif' : '800 32px "Inter", sans-serif';
+      ctx.fillText(line, 36, 74 + idx * 52);
+    });
+    // Subtle monochrome portrait badge bottom-right
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(340, 486, 46, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(340, 474, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(318, 496, 44, 30);
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Large wall-mounted royal-blue "TOOL LICENSE" board with 2 rows x 9 columns (18 red/white operator license cards).
+ */
+export function getTcToolLicenseBoardTexture(): THREE.CanvasTexture {
+  const key = 'tc-tool-license-board-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1280;
+  const H = 480;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  // Centered white header plaque "TOOL LICENSE"
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(W / 2 - 140, 14, 280, 38);
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = '900 22px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TOOL LICENSE', W / 2, 34);
+
+  // Horizontal blue divider bar
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 62);
+  ctx.lineTo(W - 20, 62);
+  ctx.stroke();
+
+  // 2 rows x 9 columns of white-top / crimson-bottom vertical license cards (matching Photo 1 & 2!)
+  const cols = 9;
+  const rows = 2;
+  const padX = 28;
+  const gapX = 16;
+  const cardW = (W - padX * 2 - gapX * (cols - 1)) / cols;
+  const cardH = 182;
+
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      // Leave far-right bottom slot empty/spare like Photo 2 for authenticity
+      if (r === 1 && col === 8) continue;
+      const x = padX + col * (cardW + gapX);
+      const y = 76 + r * (cardH + 22);
+
+      // White upper license card
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x, y, cardW, cardH * 0.56);
+      // Crimson-red lower sleeve pocket
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(x, y + cardH * 0.56, cardW, cardH * 0.44);
+
+      // Small blue/grey top title + miniature tool icon / photo box
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(x + 8, y + 8, cardW - 16, 12);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x + 12, y + 28, cardW - 24, 42);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 18, y + 40, cardW - 36, 18);
+
+      // Subtle white text lines on red sleeve
+      ctx.fillStyle = '#fee2e2';
+      ctx.fillRect(x + 14, y + cardH * 0.68, cardW - 28, 6);
+      ctx.fillRect(x + 22, y + cardH * 0.8, cardW - 44, 6);
+
+      ctx.strokeStyle = '#1e40af';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, cardW, cardH);
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Tall vertical "Mari kita berHEMAT & beRUBAH — SHTS GOES CARBON NEUTRAL" banner (Save Energy / Water / Gas, Air & Oil).
+ */
+export function getTcCarbonNeutralBannerTexture(): THREE.CanvasTexture {
+  const key = 'tc-carbon-neutral-banner-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 440;
+  const H = 820;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  // Header SHTS strip
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = '800 16px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PT SAGA HIKARI TEKNINDO SEJATI', W / 2, 42);
+
+  // Teal/Orange Hero Title Card
+  ctx.fillStyle = '#0f766e';
+  ctx.beginPath();
+  ctx.roundRect(30, 74, W - 60, 152, 18);
+  ctx.fill();
+  ctx.fillStyle = '#fb923c';
+  ctx.fillRect(54, 96, W - 108, 108);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 28px "Inter", sans-serif';
+  ctx.fillText('Mari kita', W / 2, 122);
+  ctx.fillText('berHEMAT &', W / 2, 154);
+  ctx.fillText('beRUBAH', W / 2, 186);
+
+  // 3 Numbered Eco-Action Sections
+  const sections: Array<[number, string, string, string]> = [
+    [264, '1. SAVE ENERGY', 'Matikan lampu & AC bila tidak dipakai.', '#0284c7'],
+    [442, '2. SAVE WATER', 'Matikan keran air setelah digunakan.', '#0ea5e9'],
+    [612, '3. SAVE GAS, AIR & OIL', 'Hindari kebocoran gas, angin dan oli.', '#16a34a'],
+  ];
+  for (const [sy, title, desc, col] of sections) {
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.roundRect(28, sy, W - 56, 146, 14);
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 24px "Inter", sans-serif';
+    ctx.fillText(title, W / 2, sy + 32);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 17px "Inter", sans-serif';
+    ctx.fillText(desc, W / 2, sy + 64);
+
+    // Mini graphic badges
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(96, sy + 110, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(220, sy + 110, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(344, sy + 110, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Bottom orange footer "SHTS GOES CARBON NEUTRAL"
+  ctx.fillStyle = '#ea580c';
+  ctx.fillRect(16, H - 56, W - 32, 40);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 20px "Inter", sans-serif';
+  ctx.fillText('SHTS GOES CARBON NEUTRAL', W / 2, H - 36);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Slanted tripod display plaque "SAGA TEMPO DOELOE" in front of the vintage green Heading CH4 machine (Photo 3 left!).
+ */
+export function getTcSagaTempoDoeloeTexture(): THREE.CanvasTexture {
+  const key = 'tc-saga-tempo-doeloe-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 380;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // Warm vintage parchment paper background inside dark frame
+  ctx.fillStyle = '#e7dcc2';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#78716c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  ctx.fillStyle = '#1c1917';
+  ctx.font = '900 32px "Georgia", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SAGA TEMPO DOELOE', W / 2, 46);
+
+  // 3 Vintage Sepia/Monochrome Factory Archive Photos
+  const frames: Array<[number, number, number, number]> = [
+    [34, 82, 206, 130],
+    [270, 82, 206, 130],
+    [136, 228, 240, 124],
+  ];
+  frames.forEach(([fx, fy, fw, fh], i) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(fx - 4, fy - 4, fw + 8, fh + 8);
+    ctx.fillStyle = i === 1 ? '#64748b' : '#57534e';
+    ctx.fillRect(fx, fy, fw, fh);
+    ctx.fillStyle = '#a8a29e';
+    ctx.fillRect(fx + 14, fy + 20, fw * 0.48, fh * 0.55);
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(fx + fw * 0.62, fy + 32, fw * 0.28, fh * 0.44);
+  });
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Brushed silver/acrylic commemorative founding plaque "TRAINING CENTER SAGA WISH KEY" & gold-framed gallery photos (Photo 3 right!).
+ */
+export function getTcFoundingPlaqueTexture(variant: 'main' | 'cert' | 'photo1' | 'photo2' | 'photo3'): THREE.CanvasTexture {
+  const key = `tc-founding-plaque-${variant}-v1`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = variant === 'main' ? 640 : 380;
+  const H = variant === 'cert' ? 480 : 380;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  if (variant === 'main') {
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#e2e8f0');
+    grad.addColorStop(0.5, '#f8fafc');
+    grad.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+
+    // Top SHTS emblem + partner emblem
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W / 2 - 96, 30, 82, 54);
+    ctx.strokeRect(W / 2 + 14, 30, 82, 54);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = '900 22px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SHTS', W / 2 - 55, 58);
+    ctx.fillText('SWK', W / 2 + 55, 58);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 30px "Inter", sans-serif';
+    ctx.fillText('TRAINING CENTER SAGA WISH KEY', W / 2, 134);
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 22px "Inter", sans-serif';
+    ctx.fillText('PT. SAGA HIKARI TEKNINDO SEJATI', W / 2, 174);
+
+    // Engraved inauguration text & signature lines
+    ctx.fillStyle = '#64748b';
+    for (let r = 0; r < 3; r++) {
+      ctx.fillRect(110, 214 + r * 22, W - 220, 6);
+    }
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(140, 320);
+    ctx.bezierCurveTo(180, 286, 220, 336, 260, 304);
+    ctx.moveTo(370, 320);
+    ctx.bezierCurveTo(410, 288, 450, 334, 495, 302);
+    ctx.stroke();
+  } else if (variant === 'cert') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(14, 14, W - 28, H - 28);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = '800 24px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PIAGAM PENGHARGAAN', W / 2, 66);
+    ctx.fillStyle = '#64748b';
+    for (let i = 0; i < 10; i++) {
+      ctx.fillRect(46, 110 + i * 28, W - 92, 8);
+    }
+    ctx.fillStyle = '#ca8a04';
+    ctx.beginPath();
+    ctx.arc(W / 2, 412, 28, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const pal =
+      variant === 'photo1'
+        ? ['#cbd5e1', '#1e40af', '#0f766e']
+        : variant === 'photo2'
+          ? ['#e2e8f0', '#334155', '#b45309']
+          : ['#dbeafe', '#1e3a8a', '#15803d'];
+    ctx.fillStyle = pal[0];
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(0, H * 0.62, W, H * 0.38);
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(36, 62, 132, 168);
+    // Group inauguration figures
+    for (let p = 0; p < 4; p++) {
+      const px = 110 + p * 58;
+      ctx.fillStyle = '#e5b89b';
+      ctx.beginPath();
+      ctx.arc(px, 164, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p % 2 === 0 ? pal[1] : '#f8fafc';
+      ctx.fillRect(px - 18, 184, 36, 84);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(px - 14, 268, 28, 66);
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Overhead green glowing "JALUR EVAKUASI" directional exit sign (Photo 1 top-left!).
+ */
+export function getTcEvacuationSignTexture(): THREE.CanvasTexture {
+  const key = 'tc-evacuation-sign-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 420;
+  const H = 160;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#065f46';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  // Left chevron arrow
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(32, H / 2);
+  ctx.lineTo(78, 34);
+  ctx.lineTo(96, 34);
+  ctx.lineTo(54, H / 2);
+  ctx.lineTo(96, H - 34);
+  ctx.lineTo(78, H - 34);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 32px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('JALUR', 202, 58);
+  ctx.fillText('EVAKUASI', 202, 102);
+
+  // Running exit pictogram on right
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(326, 32, 62, 96);
+  ctx.fillStyle = '#065f46';
+  ctx.beginPath();
+  ctx.arc(356, 54, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(346, 68, 22, 34);
+  ctx.fillRect(334, 100, 18, 22);
+  ctx.fillRect(362, 102, 18, 20);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
