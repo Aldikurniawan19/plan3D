@@ -7,6 +7,7 @@ import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
 import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
 import { SafetyApdModal } from './components/hud/SafetyApdModal';
+import { SagaLogoLoader } from './components/hud/SagaLogoLoader';
 import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
@@ -21,6 +22,9 @@ const MACHINE_META = new Map(INITIAL_MACHINES.map((m) => [m.id, m]));
 export function App() {
   const activeRoom = usePlantStore((s) => s.activeRoom);
   const roomTransitioning = usePlantStore((s) => s.roomTransitioning);
+  const roomTransitionPhase = usePlantStore((s) => s.roomTransitionPhase);
+  const roomTransitionTarget = usePlantStore((s) => s.roomTransitionTarget);
+  const roomTransitionKey = usePlantStore((s) => s.roomTransitionKey);
   const hoveredId = usePlantStore((s) => s.hoveredId);
   const hoveredProcessId = usePlantStore((s) => s.hoveredProcessId);
   const selectedId = usePlantStore((s) => s.selectedId);
@@ -100,11 +104,25 @@ export function App() {
       <BottomDock />
       <SplashCurtain />
 
-      {/* Brief smooth fade veil when swapping between Plan 2 and Training Center */}
+      {/* Smooth branded fade veil with custom line-drawing Saga logo animation */}
       <div
         className={`room-transition-veil ${roomTransitioning ? 'active' : ''}`}
-        aria-hidden="true"
-      />
+        role="status"
+        aria-live="polite"
+        aria-hidden={!roomTransitioning}
+      >
+        {roomTransitionKey > 0 && (
+          <div className="room-transition-center">
+            <SagaLogoLoader key={roomTransitionKey} phase={roomTransitionPhase} />
+            <div className="room-transition-caption">
+              <span className="room-transition-dest">
+                {roomTransitionTarget === 'training' ? 'Training Center' : 'Plan 2'}
+              </span>
+              <span className="room-transition-sub">PT Saga Hikari Tekindo Sejati</span>
+            </div>
+          </div>
+        )}
+      </div>
 
       {activeRoom === 'plan2' && !cleanMode && hoveredMeta && (
         <div className="panel hover-pill">

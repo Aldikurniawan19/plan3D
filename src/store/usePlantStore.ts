@@ -109,6 +109,9 @@ export const simRuntime = {
 interface PlantUIState {
   activeRoom: ActiveRoomId;
   roomTransitioning: boolean;
+  roomTransitionPhase: 'idle' | 'entering' | 'drawing';
+  roomTransitionTarget: ActiveRoomId | null;
+  roomTransitionKey: number;
   activeTrainingPreset: TrainingCamPresetKey;
   selectedId: string | null;
   hoveredId: string | null;
@@ -248,6 +251,9 @@ function countRunning(): number {
 export const usePlantStore = create<PlantUIState>((set, get) => ({
   activeRoom: 'plan2',
   roomTransitioning: false,
+  roomTransitionPhase: 'idle',
+  roomTransitionTarget: null,
+  roomTransitionKey: 0,
   activeTrainingPreset: 'tcAisle',
   selectedId: null,
   hoveredId: null,
@@ -302,6 +308,9 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     simRuntime.camLerp.active = false;
     set((s) => ({
       roomTransitioning: true,
+      roomTransitionPhase: 'entering',
+      roomTransitionTarget: room,
+      roomTransitionKey: s.roomTransitionKey + 1,
       selectedId: null,
       hoveredId: null,
       hoveredProcessId: null,
@@ -319,6 +328,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       panels: { ...s.panels, leftHidden: true },
     }));
 
+    // Step 1: Wait until the opaque veil finishes fading in (pure compositor opacity),
+    // then perform the heavy React unmount/mount & WebGL shader compile behind the veil.
     window.setTimeout(() => {
       if (room === 'training') {
         const def = TRAINING_CAM_PRESETS.tcAisle;
@@ -336,10 +347,25 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
         simRuntime.cameraControlBridge.snapTo?.(def.pos, def.target);
       }
 
-      window.setTimeout(() => {
-        set({ roomTransitioning: false });
-      }, 90);
-    }, 150);
+      // Step 2: Wait for 3 animation frames so React commit + initial WebGL texture upload
+      // & shader compile are 100% finished BEFORE starting the SVG line-drawing animation!
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            set({ roomTransitionPhase: 'drawing' });
+
+            // Step 3: Hold just long enough for the uninterrupted 60fps line draw + glow beat,
+            // then dissolve smoothly straight into the already-warm 3D room.
+            window.setTimeout(() => {
+              set({
+                roomTransitioning: false,
+                roomTransitionPhase: 'idle',
+              });
+            }, 1050);
+          });
+        });
+      });
+    }, 220);
   },
 
   activateTrainingPreset: (preset) => {

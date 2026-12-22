@@ -211,20 +211,167 @@ body,
   min-height: 13.5px;
 }
 
-/* Smooth brief fade overlay when unmounting/switching 3D rooms */
+/* Smooth branded fade overlay with custom line-drawing Saga logo loader */
 .room-transition-veil {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background-color: #0e172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 44%, #101c34 0%, #080e1c 100%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 150ms ease;
+  will-change: opacity;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .room-transition-veil.active {
-  opacity: 0.92;
+  opacity: 1;
   pointer-events: auto;
+}
+
+.room-transition-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transform: scale(0.95) translateY(4px);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+.room-transition-veil.active .room-transition-center {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+/* Custom Animated SVG Line-Drawing Saga Logo */
+.saga-loader-wrap {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.saga-loader-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(29, 120, 255, 0.26) 0%, rgba(56, 189, 248, 0.07) 52%, transparent 74%);
+  opacity: 0;
+  transform: scale(0.75);
+  will-change: transform, opacity;
+}
+
+.saga-loader-wrap.is-drawing::before {
+  animation: sagaHaloPulse 940ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.saga-loader-svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.saga-blueprint-guide {
+  stroke: rgba(148, 163, 184, 0.2);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 3;
+}
+
+.saga-aura-strokes,
+.saga-live-strokes {
+  opacity: 0.98;
+}
+
+.saga-path {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-cube {
+  animation: sagaDrawLine 540ms cubic-bezier(0.42, 0, 0.22, 1) 0ms forwards;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-side-left,
+.saga-loader-wrap.is-drawing .saga-path-side-right {
+  animation: sagaDrawLine 390ms cubic-bezier(0.38, 0, 0.2, 1) 180ms forwards;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-h-left,
+.saga-loader-wrap.is-drawing .saga-path-h-right {
+  animation: sagaDrawLine 220ms cubic-bezier(0.22, 1, 0.36, 1) 390ms forwards;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-h-bar {
+  animation: sagaDrawLine 230ms cubic-bezier(0.22, 1, 0.36, 1) 500ms forwards;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-notch-1,
+.saga-loader-wrap.is-drawing .saga-path-notch-3 {
+  animation: sagaDrawLine 220ms cubic-bezier(0.22, 1, 0.36, 1) 540ms forwards;
+}
+
+.saga-loader-wrap.is-drawing .saga-path-notch-2,
+.saga-loader-wrap.is-drawing .saga-path-notch-4 {
+  animation: sagaDrawLine 220ms cubic-bezier(0.22, 1, 0.36, 1) 620ms forwards;
+}
+
+@keyframes sagaDrawLine {
+  0% {
+    stroke-dashoffset: 102;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sagaHaloPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  68% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  88% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.88;
+    transform: scale(1.02);
+  }
+}
+
+.room-transition-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.room-transition-dest {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  color: #f8fafc;
+}
+
+.room-transition-sub {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
 }
 
 @media (max-width: 720px) {
@@ -2115,8 +2262,8 @@ input[type='range']::-moz-range-thumb {
 
 .splash-lock-ring {
   position: relative;
-  width: 156px;
-  height: 156px;
+  width: 176px;
+  height: 176px;
   border-radius: 50%;
   padding: 12px;
   background: linear-gradient(145deg, #6b7a8f 0%, #343e4c 45%, #202731 75%, #5b697c 100%);
@@ -2139,31 +2286,30 @@ input[type='range']::-moz-range-thumb {
   background: linear-gradient(135deg, #cbd5e1 0%, #475569 70%, #1e293b 100%);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
-.emblem-screw.es-tl { top: 18px; left: 26px; }
-.emblem-screw.es-tr { top: 18px; right: 26px; }
-.emblem-screw.es-bl { bottom: 18px; left: 26px; }
-.emblem-screw.es-br { bottom: 18px; right: 26px; }
+.emblem-screw.es-tl { top: 20px; left: 29px; }
+.emblem-screw.es-tr { top: 20px; right: 29px; }
+.emblem-screw.es-bl { bottom: 20px; left: 29px; }
+.emblem-screw.es-br { bottom: 20px; right: 29px; }
 
 .splash-logo-plate {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #edf3fb 100%);
-  border: 2px solid #94a3b8;
+  background: radial-gradient(circle at 50% 42%, #132240 0%, #081020 100%);
+  border: 2px solid #475569;
   box-shadow:
-    inset 0 4px 10px rgba(15, 23, 42, 0.18),
-    0 1px 3px rgba(255, 255, 255, 0.25);
-  padding: 20px;
+    inset 0 4px 14px rgba(0, 0, 0, 0.62),
+    0 1px 3px rgba(255, 255, 255, 0.22);
+  padding: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
-.splash-logo-plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+.saga-loader-splash {
+  width: 126px;
+  height: 126px;
 }
 
 /* =====================================================================

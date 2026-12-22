@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import shtsLogo from '../../assets/shts-logo.webp';
+import { usePlantStore } from '../../store/usePlantStore';
+import { SagaLogoLoader } from './SagaLogoLoader';
 
 type SplashPhase = 'closed' | 'opening' | 'done';
 
@@ -20,14 +21,41 @@ const PANEL_BOLTS: Array<{ top: string; left?: string; right?: string }> = [
 ];
 
 export function SplashCurtain() {
+  const sceneReady = usePlantStore((s) => s.sceneReady);
   const [phase, setPhase] = useState<SplashPhase>('closed');
+  const [logoPhase, setLogoPhase] = useState<'entering' | 'drawing'>('entering');
 
-  // Auto-open directly after displaying the steel doors & Saga logo (5s total sequence: 3s hold + 2s slide)
+  // Start the line-drawing Saga logo strictly AFTER initial WebGL sceneReady + 3 animation frames
+  // so main-thread shader/geometry init never stutters the stroke animation (with 900ms fallback)
   useEffect(() => {
-    if (phase !== 'closed') return;
-    const tOpen = window.setTimeout(() => setPhase('opening'), 3000);
+    if (logoPhase !== 'entering') return;
+    if (sceneReady) {
+      let raf1 = 0;
+      let raf2 = 0;
+      let raf3 = 0;
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          raf3 = window.requestAnimationFrame(() => {
+            setLogoPhase('drawing');
+          });
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+        window.cancelAnimationFrame(raf3);
+      };
+    }
+    const fallback = window.setTimeout(() => setLogoPhase('drawing'), 900);
+    return () => window.clearTimeout(fallback);
+  }, [sceneReady, logoPhase]);
+
+  // Slide steel doors open smoothly once the line-drawn Saga logo completes + brief illuminated hold
+  useEffect(() => {
+    if (phase !== 'closed' || logoPhase !== 'drawing') return;
+    const tOpen = window.setTimeout(() => setPhase('opening'), 1450);
     return () => window.clearTimeout(tOpen);
-  }, [phase]);
+  }, [phase, logoPhase]);
 
   useEffect(() => {
     if (phase !== 'opening') return;
@@ -37,6 +65,7 @@ export function SplashCurtain() {
 
   const handleSkip = () => {
     if (phase === 'closed') {
+      setLogoPhase('drawing');
       setPhase('opening');
     }
   };
@@ -130,7 +159,7 @@ export function SplashCurtain() {
       {/* Natural Dark Steel Meeting Seam */}
       <div className="steel-meeting-shadow" />
 
-      {/* Center Saga Logo Medallion Only (No text/progress bar box) */}
+      {/* Center Animated Line-Drawing Saga Logo inside Steel Vault Lock Ring */}
       <div className="splash-center-emblem">
         <div className="splash-lock-ring">
           <span className="emblem-screw es-tl" />
@@ -138,7 +167,7 @@ export function SplashCurtain() {
           <span className="emblem-screw es-bl" />
           <span className="emblem-screw es-br" />
           <div className="splash-logo-plate">
-            <img src={shtsLogo} alt="Logo PT Saga Hikari Teknindo Sejati" />
+            <SagaLogoLoader phase={logoPhase} className="saga-loader-splash" />
           </div>
         </div>
       </div>
