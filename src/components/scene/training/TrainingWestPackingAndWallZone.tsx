@@ -12,9 +12,9 @@ import {
   getTcWhiteboardNotesTexture,
 } from '../../../three/textures';
 
-// West Wing behind Heat Treatment Simulator Line (X: -21.85 .. -10.25, Z: 3.4 .. 19.30):
+// West Wing behind Heat Treatment Simulator Line (X: -17.85 .. -10.25, Z: 3.4 .. 19.30):
 // 1) Full-height White South-West Partition Wall at Z = 19.30 closing seamlessly into Warehouse Simulator wall (X = -10.25)
-// 2) Parallel West Packing & QC Inspection Line (X = -12.15, Z = 4.4 .. 17.8, facing West -X):
+// 2) Parallel West Packing & QC Inspection Line (X = -13.15, Z = 4.4 .. 17.8, facing West -X):
 //    - Mini lime-green truck & "AREA PARKING TRUCK" grey tote rack
 //    - 3-tier blue "RAK FINISH GOOD" carton shelf + red hand-trolley
 //    - "FQ-PACKING" silver-pipe workstation (blue backboard, clamp lamp, LCD monitor, keyboard tray, label printer, cartons, red scrap bin)
@@ -25,11 +25,12 @@ import {
 //    - Wall TV + Euro pallet with royal-blue polybox stacks
 //    - Long silver-pipe Die-Setup showcase table w/ mechanical fixtures, 4-panel "TR DAN SETUP DIE ROLLING" board & 12-pocket sample organizer above
 //    - Large dry-erase whiteboard + 2-tier storage rack w/ 2 black backpacks, books & green crates
-// 4) West Outer Wall (X = -21.85, facing East +X):
+// 4) West Outer Wall (X = -17.85, facing East +X):
 //    - Blue glass-fronted "LEMARI ALAT KEBERSIHAN" in yellow floor box right South of Side Door
 //    - High "HUMAN DEVELOPMENT TRAINING CENTER" banner, 2 large "Aktivitas Training" photo boards & 3 black folding tablet-arm chairs
 
 const WALL_Z = 19.3;
+const PACKING_X = -13.15;
 
 interface WestPackingGeos {
   wallWhite: THREE.BufferGeometry;
@@ -185,15 +186,15 @@ function getWestPackingGeos(): WestPackingGeos {
   // =========================================================================
   // 2. 5S FLOOR TAPE BOUNDARIES (Photo 1 & Photo 4!)
   // =========================================================================
-  pushTapeBox(greenTape, -12.18, 11.4, 2.58, 13.7); // Continuous West Packing & QC corridor tape
-  pushTapeBox(greenTape, -12.18, 4.45, 1.55, 1.25); // Foreground mini-truck bay
-  pushTapeBox(greenTape, -15.1, 16.4, 2.9, 2.35); // Open discussion floor square in front of South wall (Photo 4!)
+  pushTapeBox(greenTape, PACKING_X, 11.4, 1.9, 13.7); // Continuous West Packing & QC corridor tape
+  pushTapeBox(greenTape, PACKING_X, 4.45, 1.45, 1.25); // Foreground mini-truck bay
+  pushTapeBox(greenTape, -15.48, 16.4, 2.1, 2.35); // Open discussion floor square in front of South wall (Photo 4!)
   pushTapeBox(yellowTape, -17.22, 4.38, 1.18, 1.72); // Yellow box framing Blue Cleaning Cabinet (Photo 1 bottom-right!)
 
   // =========================================================================
-  // 3. PARALLEL WEST PACKING & QC INSPECTION LINE (X = -12.15, Z = 4.4 .. 17.8, facing West -X — Photos 1, 2 & 3!)
+  // 3. PARALLEL WEST PACKING & QC INSPECTION LINE (X = -13.15, Z = 4.4 .. 17.8, facing West -X — Photos 1, 2 & 3!)
   // =========================================================================
-  const px = -12.15;
+  const px = PACKING_X;
 
   // 3A. Miniature Lime-Green Delivery Box Truck in "AREA PARKING TRUCK" (Z = 4.45 — Photo 1 bottom-left!)
   limeTruck.push(
@@ -519,25 +520,25 @@ export const TrainingWestPackingAndWallZone = memo(function TrainingWestPackingA
 
       {/* LABELS ALONG WEST PACKING & QC INSPECTION LINE */}
       {/* "AREA PARKING TRUCK" sign facing North (-Z) toward Side Door corridor (Photo 1!) */}
-      <mesh position={[-12.15, 0.44, 5.125]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[PACKING_X, 0.44, 5.125]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[0.44, 0.18]} />
         <meshStandardMaterial map={tex.lblParking} roughness={0.34} />
       </mesh>
       {/* FQ-PACKING hanging banner + TEMPAT ATK + AREA BOX NG SCRAP facing West (-X, Photo 2!) */}
-      <mesh position={[-11.825, 1.5, 11.75]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[PACKING_X + 0.325, 1.5, 11.75]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.42, 0.34]} />
         <meshStandardMaterial map={tex.lblFqPacking} roughness={0.34} />
       </mesh>
-      <mesh position={[-12.55, 0.62, 12.42]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[PACKING_X - 0.4, 0.62, 12.42]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.32, 0.085]} />
         <meshStandardMaterial map={tex.lblTempatAtk} roughness={0.34} />
       </mesh>
-      <mesh position={[-12.55, 0.16, 12.5]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[PACKING_X - 0.4, 0.16, 12.5]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.32, 0.13]} />
         <meshStandardMaterial map={tex.lblAreaNg} roughness={0.34} />
       </mesh>
       {/* QC INSPECTION "BOX NG SCRAP" facing West (-X, Photo 3!) */}
-      <mesh position={[-12.55, 0.79, 15.22]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[PACKING_X - 0.4, 0.79, 15.22]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.36, 0.12]} />
         <meshStandardMaterial map={tex.lblBoxNg} roughness={0.34} />
       </mesh>

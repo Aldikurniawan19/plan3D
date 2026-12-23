@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { SMAAPreset, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { usePlantStore } from '../../store/usePlantStore';
 
@@ -28,17 +28,17 @@ export function LightingAndEffects() {
     lightLevelRef.current = lvl;
 
     const isTraining = usePlantStore.getState().activeRoom === 'training';
-    if (ambientRef.current) ambientRef.current.intensity = THREE.MathUtils.lerp(0.07, isTraining ? 0.2 : 0.3, lvl);
-    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(0.14, isTraining ? 0.29 : 0.42, lvl);
-    if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, isTraining ? 0.4 : 0.55, lvl);
-    if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, isTraining ? 0.32 : 0.48, lvl);
+    if (ambientRef.current) ambientRef.current.intensity = THREE.MathUtils.lerp(0.07, isTraining ? 0.21 : 0.26, lvl);
+    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(0.14, isTraining ? 0.3 : 0.38, lvl);
+    if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, isTraining ? 0.38 : 0.48, lvl);
+    if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, isTraining ? 0.32 : 0.42, lvl);
 
     for (let i = 0; i < aisleLightsRef.current.length; i++) {
       const pl = aisleLightsRef.current[i];
-      if (pl) pl.intensity = (isTraining ? 40 : 55) * lvl;
+      if (pl) pl.intensity = (isTraining ? 26 : 34) * lvl;
     }
 
-    state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, isTraining ? 0.72 : 1.0, lvl);
+    state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, isTraining ? 0.68 : 0.86, lvl);
   });
 
   return (
@@ -47,7 +47,7 @@ export function LightingAndEffects() {
       <fog attach="fog" args={[NIGHT_BG, 92, 225]} />
 
       {/* Night-shift studio & skylight IBL for silky specular wrap on rounded bevels */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={512} frames={1}>
         <group rotation={[-Math.PI / 3, 0, 1]}>
           <Lightformer
             form="rect"
@@ -93,17 +93,17 @@ export function LightingAndEffects() {
       </Environment>
 
       {/* Night-shift moonlight key, cool sky fill & switchable warm high-bay aisle lighting */}
-      <ambientLight ref={ambientRef} intensity={0.3} color="#FFFBF5" />
-      <hemisphereLight ref={hemiRef} args={['#25446E', '#111827', 0.42]} position={[0, 30, 0]} />
+      <ambientLight ref={ambientRef} intensity={0.26} color="#FFFBF5" />
+      <hemisphereLight ref={hemiRef} args={['#25446E', '#111827', 0.38]} position={[0, 30, 0]} />
 
       <directionalLight
         ref={keyDirRef}
         position={[22, 36, 22]}
-        intensity={0.55}
+        intensity={0.48}
         color="#9BC2FF"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-camera-near={5}
         shadow-camera-far={135}
         shadow-camera-left={-52}
@@ -114,7 +114,7 @@ export function LightingAndEffects() {
         shadow-radius={3}
       />
 
-      <directionalLight ref={fillDirRef} position={[-24, 20, -20]} intensity={0.48} color="#CFE4FF" />
+      <directionalLight ref={fillDirRef} position={[-24, 20, -20]} intensity={0.42} color="#CFE4FF" />
 
       {/* Switchable warm high-bay aisle fill lights adapted per active room */}
       {(activeRoom === 'training' ? TRAINING_LIGHT_Z : PLAN2_LIGHT_Z).map((lz, idx) => (
@@ -124,34 +124,34 @@ export function LightingAndEffects() {
             aisleLightsRef.current[idx] = el;
           }}
           position={[activeRoom === 'training' ? -2 : 0, activeRoom === 'training' ? 6.8 : 7.4, lz]}
-          intensity={activeRoom === 'training' ? 40 : 55}
+          intensity={activeRoom === 'training' ? 26 : 34}
           distance={activeRoom === 'training' ? 36 : 32}
           decay={1.5}
           color="#FFE7B8"
         />
       ))}
 
-      {/* Soft Pixar Contact AO + Bloom + ACES ToneMapping + Vignette + SMAA */}
+      {/* Soft Pixar Contact AO + Controlled Non-Glare Bloom + ACES ToneMapping + Vignette + SMAA High */}
       <EffectComposer multisampling={0}>
         <N8AO
           halfRes
-          aoSamples={5}
-          denoiseSamples={2}
+          aoSamples={8}
+          denoiseSamples={4}
           aoRadius={0.85}
           distanceFalloff={1.0}
           intensity={1.35}
           color="#2B3648"
         />
         <Bloom
-          intensity={0.85}
-          luminanceThreshold={1.0}
-          luminanceSmoothing={0.38}
-          radius={0.72}
+          intensity={0.3}
+          luminanceThreshold={1.3}
+          luminanceSmoothing={0.28}
+          radius={0.42}
           mipmapBlur
         />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        <Vignette offset={0.28} darkness={0.38} />
-        <SMAA />
+        <Vignette offset={0.28} darkness={0.24} />
+        <SMAA preset={SMAAPreset.HIGH} />
       </EffectComposer>
     </>
   );

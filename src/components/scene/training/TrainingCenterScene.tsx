@@ -174,14 +174,14 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       bulb: new THREE.MeshStandardMaterial({
         color: 0xfff8e7,
         emissive: new THREE.Color(1, 0.895, 0.7),
-        emissiveIntensity: 2.2,
+        emissiveIntensity: 1.35,
         roughness: 0.2,
         toneMapped: false,
       }),
       testPlafon: new THREE.MeshStandardMaterial({
         color: 0xf4f7fb,
         emissive: new THREE.Color(0xe2e8f0),
-        emissiveIntensity: 0.08,
+        emissiveIntensity: 0.04,
         roughness: 0.72,
         metalness: 0.02,
       }),
@@ -193,7 +193,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       testPlafonLed: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xf0f7ff),
-        emissiveIntensity: 1.75,
+        emissiveIntensity: 1.2,
         roughness: 0.15,
         toneMapped: false,
       }),
@@ -209,7 +209,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       }),
       lightPool: (() => {
         const m = createLightPoolMaterial();
-        m.opacity = 0.1;
+        m.opacity = 0.06;
         return m;
       })(),
     };
@@ -608,12 +608,12 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     const lvl = Math.abs(targetLight - next) < 0.002 ? targetLight : next;
     lightLevelRef.current = lvl;
 
-    mats.bulb.emissiveIntensity = 2.2 * lvl;
+    mats.bulb.emissiveIntensity = 1.35 * lvl;
     mats.bulb.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
-    mats.testPlafonLed.emissiveIntensity = 1.75 * lvl;
+    mats.testPlafonLed.emissiveIntensity = 1.2 * lvl;
     mats.testPlafonLed.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
-    mats.testPlafon.emissiveIntensity = 0.08 * lvl;
-    mats.lightPool.opacity = 0.1 * lvl;
+    mats.testPlafon.emissiveIntensity = 0.04 * lvl;
+    mats.lightPool.opacity = 0.06 * lvl;
     if (poolsInstRef.current) poolsInstRef.current.visible = lvl > 0.01;
 
     // Smoothly slide double glass doors open/closed when clicked

@@ -148,7 +148,7 @@ export const BuildingShell = memo(function BuildingShell() {
       new THREE.MeshStandardMaterial({
         color: 0xfff8e7,
         emissive: new THREE.Color(1, 0.895, 0.7),
-        emissiveIntensity: 4.2,
+        emissiveIntensity: 1.55,
         roughness: 0.2,
         toneMapped: false,
       }),
@@ -156,7 +156,7 @@ export const BuildingShell = memo(function BuildingShell() {
   );
   const lightPoolMat = useMemo(() => {
     const mat = createLightPoolMaterial();
-    mat.opacity = 0.56;
+    mat.opacity = 0.22;
     return mat;
   }, []);
 
@@ -397,9 +397,9 @@ export const BuildingShell = memo(function BuildingShell() {
     const nextLvl = lightLevelRef.current + (lightTarget - lightLevelRef.current) * Math.min(1, dt * 7);
     const lvl = Math.abs(lightTarget - nextLvl) < 0.002 ? lightTarget : nextLvl;
     lightLevelRef.current = lvl;
-    highBayBulbMat.emissiveIntensity = 4.2 * lvl;
+    highBayBulbMat.emissiveIntensity = 1.55 * lvl;
     highBayBulbMat.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
-    lightPoolMat.opacity = 0.56 * lvl;
+    lightPoolMat.opacity = 0.22 * lvl;
     if (poolsInstRef.current) {
       poolsInstRef.current.visible = lvl > 0.015;
     }

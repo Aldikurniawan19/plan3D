@@ -449,7 +449,7 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
       ledTube: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xeef6ff),
-        emissiveIntensity: 1.65,
+        emissiveIntensity: 1.15,
         roughness: 0.15,
         toneMapped: false,
       }),
@@ -480,7 +480,7 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
       ceilingGroupRef.current.visible = showCeiling;
     }
 
-    mats.ledTube.emissiveIntensity = lightsOn ? 1.65 : 0.05;
+    mats.ledTube.emissiveIntensity = lightsOn ? 1.15 : 0.05;
   });
 
   const eWinLen = WIN_Z_START - WIN_Z_END;

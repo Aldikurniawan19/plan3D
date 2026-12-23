@@ -371,7 +371,7 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
       ledTube: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xeef6ff),
-        emissiveIntensity: 1.65,
+        emissiveIntensity: 1.15,
         roughness: 0.15,
         toneMapped: false,
       }),
@@ -411,7 +411,7 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
       ceilingGroupRef.current.visible = showCeiling;
     }
 
-    mats.ledTube.emissiveIntensity = lightsOn ? 1.65 : 0.05;
+    mats.ledTube.emissiveIntensity = lightsOn ? 1.15 : 0.05;
   });
 
   const pierZ = (DOOR_Z_END + PIER_Z_END) / 2; // -2.58

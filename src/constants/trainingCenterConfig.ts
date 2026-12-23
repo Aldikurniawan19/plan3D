@@ -96,8 +96,8 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'FQ-Packing & Diskusi',
     shortLabel: 'FQ-Packing',
     subtitle: 'Stasiun FQ-Packing, Box NG Scrap, Rak Finish Good, Setup Die & Whiteboard',
-    pos: [-15.2, 2.05, 4.6],
-    target: [-13.6, 1.25, 16.5],
+    pos: [-15.45, 2.05, 4.4],
+    target: [-14.1, 1.25, 16.5],
   },
   {
     key: 'tcGreenMachines',

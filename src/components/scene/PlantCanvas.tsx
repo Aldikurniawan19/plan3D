@@ -90,7 +90,7 @@ export function PlantCanvas() {
       <WebGLErrorBoundary>
         <Canvas
           shadows
-          dpr={[1, 1.25]}
+          dpr={[1, 2]}
           camera={{
             fov: 46,
             near: 0.2,
@@ -101,7 +101,7 @@ export function PlantCanvas() {
             antialias: false,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.04,
+            toneMappingExposure: 0.96,
           }}
         >
           <Suspense fallback={null}>
