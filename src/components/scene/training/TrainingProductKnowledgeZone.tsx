@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react';
+import { Suspense, memo, useMemo } from 'react';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { GeometryPart, mergeTransformedGeometries } from '../../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../../three/materials';
@@ -7,10 +8,31 @@ import {
   getTcBasicSkillSignTexture,
   getTcEngineeringBlueprintTexture,
   getTcFastenerBoardTexture,
-  getTcSagaPlateTexture,
   getTcScwPosterTexture,
   getTcVehiclePartsPosterTexture,
 } from '../../../three/textures';
+
+const AEROX_MODEL_URL = `${import.meta.env.BASE_URL}models/yamaha-aerox-alpha-cybercity.glb`;
+
+function AeroxCyberCityDisplayModel() {
+  const { scene } = useGLTF(AEROX_MODEL_URL);
+
+  const model = useMemo(() => {
+    const cloned = scene.clone(true);
+    cloned.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    return cloned;
+  }, [scene]);
+
+  // Blender front (-Y) exports as glTF +Z; rotating -90 deg around Y points front West (-X) toward the center aisle
+  return <primitive object={model} rotation={[0, -Math.PI / 2, 0]} />;
+}
+
+useGLTF.preload(AEROX_MODEL_URL);
 
 // PRODUCT KNOWLEDGE bay sits immediately North of BASIC MENTALITY with the EXACT same 6.0 m span
 // (X: +2.05 .. +13.85, Z: -22.8 .. -16.8), leaving Z: -32 .. -22.8 open for future Quality Awareness bay
@@ -214,7 +236,6 @@ export const TrainingProductKnowledgeZone = memo(function TrainingProductKnowled
       vehicleParts: getTcVehiclePartsPosterTexture(),
       blueprint: getTcEngineeringBlueprintTexture(),
       fastenerBoard: getTcFastenerBoardTexture(),
-      sagaPlate: getTcSagaPlateTexture(),
       signProductKnowledge: getTcBasicSkillSignTexture('PRODUCT', 'KNOWLEDGE'),
       hazardOutlet: getHazardStripeTexture(2),
     }),
@@ -255,47 +276,6 @@ export const TrainingProductKnowledgeZone = memo(function TrainingProductKnowled
         opacity: 0.26,
         depthWrite: false,
       }),
-      // Iridescent metallic chameleon purple-teal Yamaha Aerox body fairing
-      motoPurple: new THREE.MeshPhysicalMaterial({
-        color: 0x5b21b6,
-        emissive: new THREE.Color(0x1e1b4b),
-        emissiveIntensity: 0.22,
-        roughness: 0.14,
-        metalness: 0.62,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      }),
-      motoTeal: new THREE.MeshPhysicalMaterial({
-        color: 0x0e7490,
-        emissive: new THREE.Color(0x083344),
-        emissiveIntensity: 0.18,
-        roughness: 0.16,
-        metalness: 0.58,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      }),
-      motoRimOrangeRed: new THREE.MeshPhysicalMaterial({
-        color: 0xea3c12,
-        roughness: 0.24,
-        metalness: 0.48,
-        clearcoat: 0.85,
-      }),
-      motoRubber: new THREE.MeshStandardMaterial({
-        color: 0x111827,
-        roughness: 0.88,
-        metalness: 0.04,
-      }),
-      motoSeat: new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.76,
-        metalness: 0.05,
-      }),
-      motoHeadlight: new THREE.MeshStandardMaterial({
-        color: 0xe0f2fe,
-        emissive: new THREE.Color(0xbae6fd),
-        emissiveIntensity: 1.2,
-        roughness: 0.12,
-      }),
     }),
     []
   );
@@ -317,134 +297,11 @@ export const TrainingProductKnowledgeZone = memo(function TrainingProductKnowled
       <mesh geometry={geos.darkWood} material={mats.darkWood} castShadow receiveShadow />
       <mesh geometry={geos.clearGlass} material={mats.clearGlass} />
 
-      {/* HERO CENTERPIECE: SPORTY CHAMELEON PURPLE-TEAL "SAGA HIKARI" MOTORCYCLE (Yamaha Aerox Style) */}
-      <group name="pk-display-motorcycle" position={[7.5, 0, -19.75]} rotation={[0, 0.26, 0]}>
-        {/* Front Wheel (Tire + Red-Orange Alloy Rim + Spokes + Brake Disc) at local X = -0.68 */}
-        <group position={[-0.68, 0.31, 0]}>
-          <mesh material={mats.motoRubber} castShadow>
-            <torusGeometry args={[0.23, 0.082, 14, 24]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.motoRimOrangeRed} castShadow>
-            <cylinderGeometry args={[0.175, 0.175, 0.095, 18]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.darkSteel}>
-            <cylinderGeometry args={[0.075, 0.075, 0.115, 14]} />
-          </mesh>
-          <mesh position={[0, 0, 0.068]} rotation={[Math.PI / 2, 0, 0]} material={MATS.silverMetal}>
-            <cylinderGeometry args={[0.125, 0.125, 0.012, 16]} />
-          </mesh>
-        </group>
-
-        {/* Rear Wheel (Wider Sport Tire + Red-Orange Alloy Rim) at local X = +0.68 */}
-        <group position={[0.68, 0.31, 0]}>
-          <mesh material={mats.motoRubber} castShadow>
-            <torusGeometry args={[0.23, 0.095, 14, 24]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={mats.motoRimOrangeRed} castShadow>
-            <cylinderGeometry args={[0.175, 0.175, 0.11, 18]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.darkSteel}>
-            <cylinderGeometry args={[0.08, 0.08, 0.13, 14]} />
-          </mesh>
-        </group>
-
-        {/* Telescopic Front Forks + Sculpted Chameleon Front Fender */}
-        <mesh position={[-0.56, 0.56, 0.1]} rotation={[0, 0, -0.36]} material={MATS.silverMetal} castShadow>
-          <cylinderGeometry args={[0.024, 0.028, 0.64, 10]} />
-        </mesh>
-        <mesh position={[-0.56, 0.56, -0.1]} rotation={[0, 0, -0.36]} material={MATS.silverMetal} castShadow>
-          <cylinderGeometry args={[0.024, 0.028, 0.64, 10]} />
-        </mesh>
-        <mesh position={[-0.72, 0.54, 0]} rotation={[0, 0, 0.28]} material={mats.motoPurple} castShadow>
-          <boxGeometry args={[0.38, 0.08, 0.21]} />
-        </mesh>
-        <mesh position={[-0.84, 0.5, 0]} rotation={[0, 0, 0.55]} material={mats.motoTeal} castShadow>
-          <boxGeometry args={[0.16, 0.055, 0.18]} />
-        </mesh>
-
-        {/* Aggressive Sport Front Shield / Nose Fairing (Chameleon Purple + Teal Lower Cheeks + Twin LED Headlights) */}
-        <mesh position={[-0.54, 0.84, 0]} rotation={[0, 0, -0.38]} material={mats.motoPurple} castShadow>
-          <boxGeometry args={[0.32, 0.44, 0.44]} />
-        </mesh>
-        <mesh position={[-0.64, 0.72, 0]} rotation={[0, 0, -0.25]} material={mats.motoTeal} castShadow>
-          <boxGeometry args={[0.24, 0.22, 0.4]} />
-        </mesh>
-        {/* Twin Sharp Headlight Eyes */}
-        <mesh position={[-0.74, 0.78, 0.12]} rotation={[0, 0.22, -0.22]} material={mats.motoHeadlight}>
-          <boxGeometry args={[0.04, 0.075, 0.14]} />
-        </mesh>
-        <mesh position={[-0.74, 0.78, -0.12]} rotation={[0, -0.22, -0.22]} material={mats.motoHeadlight}>
-          <boxGeometry args={[0.04, 0.075, 0.14]} />
-        </mesh>
-
-        {/* Crisp White Front License Plate "SAGA HIKARI" */}
-        <group position={[-0.71, 0.9, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <mesh rotation={[-0.36, 0, 0]}>
-            <boxGeometry args={[0.32, 0.12, 0.016]} />
-            <meshStandardMaterial map={tex.sagaPlate} roughness={0.28} />
-          </mesh>
-        </group>
-
-        {/* Smoked Black Sport Windscreen Visor, Handlebars, Grips & Dual Side Mirrors */}
-        <mesh position={[-0.45, 1.12, 0]} rotation={[0, 0, -0.45]} material={MATS.darkSteel} castShadow>
-          <boxGeometry args={[0.04, 0.26, 0.28]} />
-        </mesh>
-        <mesh position={[-0.36, 1.07, 0]} rotation={[Math.PI / 2, 0, 0]} material={MATS.darkSteel} castShadow>
-          <cylinderGeometry args={[0.02, 0.02, 0.72, 10]} />
-        </mesh>
-        {/* Left & Right Mirror Stalks + Angled Mirror Heads */}
-        <mesh position={[-0.38, 1.2, 0.26]} rotation={[0.42, 0, 0]} material={MATS.darkSteel}>
-          <cylinderGeometry args={[0.008, 0.008, 0.22, 6]} />
-        </mesh>
-        <mesh position={[-0.38, 1.2, -0.26]} rotation={[-0.42, 0, 0]} material={MATS.darkSteel}>
-          <cylinderGeometry args={[0.008, 0.008, 0.22, 6]} />
-        </mesh>
-        <mesh position={[-0.39, 1.29, 0.34]} rotation={[0, 0.18, 0]} material={MATS.darkSteel} castShadow>
-          <boxGeometry args={[0.05, 0.085, 0.14]} />
-        </mesh>
-        <mesh position={[-0.39, 1.29, -0.34]} rotation={[0, -0.18, 0]} material={MATS.darkSteel} castShadow>
-          <boxGeometry args={[0.05, 0.085, 0.14]} />
-        </mesh>
-
-        {/* Lower Chassis, Engine/CVT Block, Center Tunnel & Footboards */}
-        <mesh position={[0.0, 0.44, 0]} material={MATS.darkSteel} castShadow>
-          <boxGeometry args={[0.98, 0.34, 0.34]} />
-        </mesh>
-        <mesh position={[0.36, 0.38, 0.19]} material={MATS.darkSteel} castShadow>
-          <boxGeometry args={[0.56, 0.18, 0.12]} />
-        </mesh>
-        {/* Side Sport Exhaust Muffler */}
-        <mesh position={[0.56, 0.38, -0.23]} rotation={[0, 0, 0.28]} material={MATS.darkSteel} castShadow>
-          <cylinderGeometry args={[0.065, 0.052, 0.58, 12]} />
-        </mesh>
-        <mesh position={[0.8, 0.46, -0.23]} rotation={[0, 0, 0.28]} material={MATS.silverMetal}>
-          <cylinderGeometry args={[0.048, 0.056, 0.08, 12]} />
-        </mesh>
-
-        {/* Sculpted Side Body Cowls (Chameleon Purple + Teal Tail Fin) & Stepped Matte-Black Seat */}
-        <mesh position={[0.26, 0.68, 0]} rotation={[0, 0, 0.14]} material={mats.motoPurple} castShadow>
-          <boxGeometry args={[0.92, 0.26, 0.42]} />
-        </mesh>
-        <mesh position={[0.76, 0.8, 0]} rotation={[0, 0, 0.24]} material={mats.motoTeal} castShadow>
-          <boxGeometry args={[0.38, 0.16, 0.32]} />
-        </mesh>
-        {/* Stepped Contoured Scooter Saddle (Rider + Pillion) */}
-        <mesh position={[0.06, 0.82, 0]} material={mats.motoSeat} castShadow>
-          <boxGeometry args={[0.48, 0.12, 0.34]} />
-        </mesh>
-        <mesh position={[0.48, 0.88, 0]} rotation={[0, 0, 0.08]} material={mats.motoSeat} castShadow>
-          <boxGeometry args={[0.42, 0.13, 0.3]} />
-        </mesh>
-        {/* Rear Twin Shock Springs & Center Kickstand */}
-        <mesh position={[0.62, 0.52, 0.18]} rotation={[0, 0, 0.18]} material={MATS.accentRed}>
-          <cylinderGeometry args={[0.026, 0.026, 0.32, 8]} />
-        </mesh>
-        <mesh position={[0.62, 0.52, -0.18]} rotation={[0, 0, 0.18]} material={MATS.accentRed}>
-          <cylinderGeometry args={[0.026, 0.026, 0.32, 8]} />
-        </mesh>
-        <mesh position={[0.16, 0.16, 0.16]} rotation={[0.35, 0, 0.15]} material={MATS.darkSteel}>
-          <cylinderGeometry args={[0.014, 0.014, 0.36, 8]} />
-        </mesh>
+      {/* HERO CENTERPIECE: HIGH-DETAIL BLENDER 3D YAMAHA AEROX ALPHA CYBERCITY */}
+      <group name="pk-display-motorcycle" position={[7.5, 0.021, -19.75]} rotation={[0, 0.26, 0]} scale={1.28}>
+        <Suspense fallback={null}>
+          <AeroxCyberCityDisplayModel />
+        </Suspense>
       </group>
 
       {/* NORTH PARTITION WALL GRAPHICS (facing South +Z into Product Knowledge bay) */}

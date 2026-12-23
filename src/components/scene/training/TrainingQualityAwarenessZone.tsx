@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react';
+import { Suspense, memo, useMemo } from 'react';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { GeometryPart, mergeTransformedGeometries } from '../../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../../three/materials';
@@ -7,8 +8,29 @@ import {
   getTcBasicSkillSignTexture,
   getTcNgCriteriaBoardTexture,
   getTcQualityControlBannerTexture,
-  getTcSagaPlateTexture,
 } from '../../../three/textures';
+
+const VESPA_MODEL_URL = `${import.meta.env.BASE_URL}models/vespa-spartan-p200xe.glb`;
+
+function VespaSpartanDisplayModel() {
+  const { scene } = useGLTF(VESPA_MODEL_URL);
+
+  const model = useMemo(() => {
+    const cloned = scene.clone(true);
+    cloned.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+    return cloned;
+  }, [scene]);
+
+  // Blender front (-Y) exports as glTF +Z; rotating -90 deg around Y points front West (-X) toward the center aisle
+  return <primitive object={model} rotation={[0, -Math.PI / 2, 0]} />;
+}
+
+useGLTF.preload(VESPA_MODEL_URL);
 
 // QUALITY AWARENESS bay sits immediately North of PRODUCT KNOWLEDGE with the EXACT same 6.0 m span
 // (X: +2.05 .. +13.85, Z: -28.8 .. -22.8)
@@ -215,7 +237,6 @@ export const TrainingQualityAwarenessZone = memo(function TrainingQualityAwarene
     () => ({
       qcBanner: getTcQualityControlBannerTexture(),
       ngCriteria: getTcNgCriteriaBoardTexture(),
-      sagaPlate: getTcSagaPlateTexture(),
       signQuality: getTcBasicSkillSignTexture('QUALITY', 'AWARENESS'),
       hazardOutlet: getHazardStripeTexture(2),
     }),
@@ -249,37 +270,6 @@ export const TrainingQualityAwarenessZone = memo(function TrainingQualityAwarene
         transparent: true,
         opacity: 0.32,
         depthWrite: false,
-      }),
-      // Classic Pure-White Vespa Gloss Paint
-      vespaWhite: new THREE.MeshPhysicalMaterial({
-        color: 0xf8fafc,
-        roughness: 0.16,
-        metalness: 0.08,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
-      }),
-      vespaRubber: new THREE.MeshStandardMaterial({
-        color: 0x111827,
-        roughness: 0.88,
-        metalness: 0.04,
-      }),
-      vespaSeat: new THREE.MeshStandardMaterial({
-        color: 0x18181b,
-        roughness: 0.72,
-        metalness: 0.06,
-      }),
-      vespaAmber: new THREE.MeshPhysicalMaterial({
-        color: 0xd97706,
-        emissive: new THREE.Color(0xb45309),
-        emissiveIntensity: 0.35,
-        roughness: 0.2,
-        clearcoat: 0.9,
-      }),
-      vespaHeadlight: new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        emissive: new THREE.Color(0xe0f2fe),
-        emissiveIntensity: 0.95,
-        roughness: 0.15,
       }),
       andonRed: new THREE.MeshStandardMaterial({
         color: 0xef4444,
@@ -332,135 +322,11 @@ export const TrainingQualityAwarenessZone = memo(function TrainingQualityAwarene
         </mesh>
       </group>
 
-      {/* HERO CENTERPIECE: CLASSIC PURE-WHITE VESPA PX SCOOTER ("SAGA HIKARI") */}
-      <group name="qa-display-vespa" position={[8.35, 0, -25.82]} rotation={[0, -0.18, 0]}>
-        {/* Classic 10-inch Front Wheel (Black Tire + Silver Steel Rim + Trailing-Link Fork) */}
-        <group position={[-0.6, 0.24, 0]}>
-          <mesh material={mats.vespaRubber} castShadow>
-            <torusGeometry args={[0.17, 0.068, 12, 22]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.silverMetal} castShadow>
-            <cylinderGeometry args={[0.125, 0.125, 0.085, 16]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.chromeMetal}>
-            <cylinderGeometry args={[0.052, 0.052, 0.105, 12]} />
-          </mesh>
-        </group>
-
-        {/* Classic 10-inch Rear Wheel */}
-        <group position={[0.58, 0.24, 0]}>
-          <mesh material={mats.vespaRubber} castShadow>
-            <torusGeometry args={[0.17, 0.072, 12, 22]} />
-          </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} material={MATS.silverMetal} castShadow>
-            <cylinderGeometry args={[0.125, 0.125, 0.09, 16]} />
-          </mesh>
-        </group>
-
-        {/* Front Steering Column & Iconic Rounded Pure-White Vespa Tear-Drop Mudguard */}
-        <mesh position={[-0.5, 0.56, 0]} rotation={[0, 0, -0.22]} material={MATS.silverMetal} castShadow>
-          <cylinderGeometry args={[0.028, 0.028, 0.68, 10]} />
-        </mesh>
-        <mesh position={[-0.6, 0.43, 0]} material={mats.vespaWhite} castShadow>
-          <sphereGeometry args={[0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
-        </mesh>
-        <mesh position={[-0.65, 0.52, 0]} material={MATS.chromeMetal}>
-          <boxGeometry args={[0.14, 0.028, 0.022]} />
-        </mesh>
-
-        {/* Iconic Wide Curved Pure-White Vespa Legshield + Black Perimeter Beading Trim */}
-        <mesh position={[-0.4, 0.66, 0]} rotation={[0, 0, -0.18]} material={mats.vespaWhite} castShadow>
-          <boxGeometry args={[0.14, 0.72, 0.54]} />
-        </mesh>
-        <mesh position={[-0.46, 0.68, 0]} rotation={[0, 0, -0.18]} material={mats.vespaWhite} castShadow>
-          <boxGeometry args={[0.08, 0.56, 0.14]} />
-        </mesh>
-        {/* Black Horncast Grille + Twin Lower Amber Rectangular Blinker Indicators */}
-        <mesh position={[-0.51, 0.72, 0]} rotation={[0, 0, -0.18]} material={MATS.darkSteel}>
-          <boxGeometry args={[0.02, 0.11, 0.09]} />
-        </mesh>
-        <mesh position={[-0.45, 0.52, 0.23]} rotation={[0, 0, -0.18]} material={mats.vespaAmber}>
-          <boxGeometry args={[0.04, 0.12, 0.065]} />
-        </mesh>
-        <mesh position={[-0.45, 0.52, -0.23]} rotation={[0, 0, -0.18]} material={mats.vespaAmber}>
-          <boxGeometry args={[0.04, 0.12, 0.065]} />
-        </mesh>
-
-        {/* Crisp White Front License Plate "SAGA HIKARI" centered on Vespa Legshield */}
-        <group position={[-0.51, 0.62, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <mesh rotation={[-0.18, 0, 0]}>
-            <boxGeometry args={[0.32, 0.12, 0.016]} />
-            <meshStandardMaterial map={tex.sagaPlate} roughness={0.28} />
-          </mesh>
-        </group>
-
-        {/* White Handlebar Headset, Square Chrome-Bezel Headlight, Handgrips & Dual Chrome Mirrors */}
-        <mesh position={[-0.38, 1.04, 0]} material={mats.vespaWhite} castShadow>
-          <boxGeometry args={[0.18, 0.14, 0.24]} />
-        </mesh>
-        <mesh position={[-0.48, 1.04, 0]} material={MATS.chromeMetal}>
-          <boxGeometry args={[0.03, 0.12, 0.16]} />
-        </mesh>
-        <mesh position={[-0.495, 1.04, 0]} material={mats.vespaHeadlight}>
-          <boxGeometry args={[0.014, 0.095, 0.135]} />
-        </mesh>
-        {/* Left & Right Handlebar Tubes + Black Rubber Grips */}
-        <mesh position={[-0.36, 1.04, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.vespaWhite} castShadow>
-          <cylinderGeometry args={[0.024, 0.024, 0.58, 10]} />
-        </mesh>
-        <mesh position={[-0.36, 1.04, 0.3]} rotation={[Math.PI / 2, 0, 0]} material={mats.vespaRubber}>
-          <cylinderGeometry args={[0.026, 0.026, 0.14, 10]} />
-        </mesh>
-        <mesh position={[-0.36, 1.04, -0.3]} rotation={[Math.PI / 2, 0, 0]} material={mats.vespaRubber}>
-          <cylinderGeometry args={[0.026, 0.026, 0.14, 10]} />
-        </mesh>
-        {/* Tall Angled Chrome Mirror Stalks + Chrome/Blue-Tinted Mirror Heads */}
-        <mesh position={[-0.37, 1.2, 0.18]} rotation={[0.38, 0, 0]} material={MATS.chromeMetal}>
-          <cylinderGeometry args={[0.008, 0.008, 0.28, 6]} />
-        </mesh>
-        <mesh position={[-0.37, 1.2, -0.18]} rotation={[-0.38, 0, 0]} material={MATS.chromeMetal}>
-          <cylinderGeometry args={[0.008, 0.008, 0.28, 6]} />
-        </mesh>
-        <mesh position={[-0.37, 1.32, 0.26]} rotation={[0, 0.15, 0]} material={MATS.chromeMetal} castShadow>
-          <boxGeometry args={[0.04, 0.085, 0.13]} />
-        </mesh>
-        <mesh position={[-0.37, 1.32, -0.26]} rotation={[0, -0.15, 0]} material={MATS.chromeMetal} castShadow>
-          <boxGeometry args={[0.04, 0.085, 0.13]} />
-        </mesh>
-
-        {/* Floorboard Step-Through Deck + Ribbed Center Tunnel */}
-        <mesh position={[-0.02, 0.28, 0]} material={mats.vespaWhite} castShadow>
-          <boxGeometry args={[0.72, 0.06, 0.44]} />
-        </mesh>
-        <mesh position={[-0.02, 0.34, 0]} material={MATS.darkSteel}>
-          <boxGeometry args={[0.64, 0.08, 0.14]} />
-        </mesh>
-
-        {/* Iconic Bulbous White Rear Body Frame + Twin Rounded Side Cowls (Engine & Spare Wheel Cheeks) */}
-        <mesh position={[0.42, 0.56, 0]} material={mats.vespaWhite} castShadow>
-          <boxGeometry args={[0.78, 0.4, 0.38]} />
-        </mesh>
-        <mesh position={[0.46, 0.52, 0.2]} scale={[1.35, 0.78, 0.55]} material={mats.vespaWhite} castShadow>
-          <sphereGeometry args={[0.26, 16, 12]} />
-        </mesh>
-        <mesh position={[0.46, 0.52, -0.2]} scale={[1.35, 0.78, 0.55]} material={mats.vespaWhite} castShadow>
-          <sphereGeometry args={[0.26, 16, 12]} />
-        </mesh>
-
-        {/* Classic Plush Matte-Black Single-Piece Vespa Bench Saddle */}
-        <mesh position={[0.38, 0.82, 0]} material={mats.vespaSeat} castShadow>
-          <boxGeometry args={[0.68, 0.15, 0.34]} />
-        </mesh>
-        {/* Rear Tail Lamp + Black Center Stand resting on Green Pad */}
-        <mesh position={[0.82, 0.62, 0]} material={MATS.accentRed}>
-          <boxGeometry args={[0.05, 0.1, 0.12]} />
-        </mesh>
-        <mesh position={[0.12, 0.14, 0.15]} rotation={[0.15, 0, 0.12]} material={MATS.darkSteel}>
-          <cylinderGeometry args={[0.014, 0.014, 0.28, 8]} />
-        </mesh>
-        <mesh position={[0.12, 0.14, -0.15]} rotation={[-0.15, 0, 0.12]} material={MATS.darkSteel}>
-          <cylinderGeometry args={[0.014, 0.014, 0.28, 8]} />
-        </mesh>
+      {/* HERO CENTERPIECE: HIGH-DETAIL BLENDER 3D VESPA SPARTAN P200XE WHITE ("SAGA HIKARI") */}
+      <group name="qa-display-vespa" position={[8.35, 0.021, -25.82]} rotation={[0, -0.18, 0]} scale={1.32}>
+        <Suspense fallback={null}>
+          <VespaSpartanDisplayModel />
+        </Suspense>
       </group>
 
       {/* NORTH PARTITION WALL GRAPHICS (facing South +Z into Quality Awareness bay) */}
