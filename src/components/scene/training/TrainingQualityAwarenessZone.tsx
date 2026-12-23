@@ -156,7 +156,7 @@ function getQualityAwarenessGeos(): QualityAwarenessGeos {
   );
 
   // Small green protective pad beneath the classic white Vespa stand
-  greenMat.push({ geo: getRoundedBox(0.46, 0.018, 0.36, 0.005, 1), pos: [8.48, 0.015, -25.84] });
+  greenMat.push({ geo: getRoundedBox(0.54, 0.018, 0.42, 0.005, 1), pos: [7.63, 0.015, -25.84] });
 
   // 2. NORTH PARTITION WALL (Z = -28.66, extending flush to East outer wall X = 13.82, H = 1.74 m)
   const pMinX = 2.38;
@@ -323,7 +323,7 @@ export const TrainingQualityAwarenessZone = memo(function TrainingQualityAwarene
       </group>
 
       {/* HERO CENTERPIECE: HIGH-DETAIL BLENDER 3D VESPA SPARTAN P200XE WHITE ("SAGA HIKARI") */}
-      <group name="qa-display-vespa" position={[8.35, 0.021, -25.82]} rotation={[0, -0.18, 0]} scale={1.32}>
+      <group name="qa-display-vespa" position={[7.5, 0.021, -25.82]} rotation={[0, -0.18, 0]} scale={1.32}>
         <Suspense fallback={null}>
           <VespaSpartanDisplayModel />
         </Suspense>
