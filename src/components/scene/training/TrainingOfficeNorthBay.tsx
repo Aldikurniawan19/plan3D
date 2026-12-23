@@ -200,7 +200,7 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
   // =========================================================================
   // 1. WEST WALL — SOUTH HALF (INSIDE GREEN CORRIDOR BESIDE OFFICE ROOM): 3D PRINTER WORKBENCH (Photo 1 & 2 left!)
   // =========================================================================
-  const tbX = -21.35;
+  const tbX = -17.35;
   const tbZ = -23.55;
   warmWood.push({ geo: getRoundedBox(0.76, 0.04, 2.02, 0.01, 1), pos: [tbX, 0.85, tbZ] });
   darkSteel.push(
@@ -242,20 +242,20 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
   );
 
   // =========================================================================
-  // 2. WEST FENCED STUDY / TEST DESK ZONE (X: -21.6 .. -17.65, Z: -34.5 .. -26.2 — Photos 1, 2 & 4!)
+  // 2. WEST FENCED STUDY / TEST DESK ZONE (X: -17.65 .. -14.35, Z: -34.5 .. -26.2 — Photos 1, 2 & 4!)
   // =========================================================================
   // Silver aluminum-pipe partition guardrail in front (East) of study tables with 3 hanging white clipboards
-  pushSilverGuardrail(silverPipe, darkSteel, -17.65, -26.25, -32.75, 6, 1.08);
+  pushSilverGuardrail(silverPipe, darkSteel, -14.35, -26.25, -32.75, 6, 1.08);
   for (const cz of [-28.55, -29.45, -30.35]) {
-    whiteParts.push({ geo: getRoundedBox(0.025, 0.56, 0.44, 0.006, 1), pos: [-17.61, 0.78, cz] });
-    royalBlue.push({ geo: getRoundedBox(0.032, 0.06, 0.44, 0.004, 1), pos: [-17.61, 1.04, cz] });
+    whiteParts.push({ geo: getRoundedBox(0.025, 0.56, 0.44, 0.006, 1), pos: [-14.31, 0.78, cz] });
+    royalBlue.push({ geo: getRoundedBox(0.032, 0.06, 0.44, 0.004, 1), pos: [-14.31, 1.04, cz] });
   }
   // Draped navy & yellow hi-vis safety vest hanging inside the guardrail (Photo 4 right!)
-  navyToolCase.push({ geo: getRoundedBox(0.06, 0.34, 0.36, 0.015, 1), pos: [-17.71, 0.88, -28.95] });
-  yellowAccent.push({ geo: getRoundedBox(0.065, 0.08, 0.36, 0.006, 1), pos: [-17.71, 0.88, -28.95] });
+  navyToolCase.push({ geo: getRoundedBox(0.06, 0.34, 0.36, 0.015, 1), pos: [-14.41, 0.88, -28.95] });
+  yellowAccent.push({ geo: getRoundedBox(0.065, 0.08, 0.36, 0.006, 1), pos: [-14.41, 0.88, -28.95] });
 
   // 2x2 Paired Cream-Topped Student Desks (white steel frames + blue foot caps — Photo 4!)
-  const dCx = -19.85;
+  const dCx = -16.05;
   const dCz = -29.75;
   for (const dx of [-0.34, 0.34]) {
     for (const dz of [-0.46, 0.46]) {
@@ -296,17 +296,17 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
   );
   royalBlue.push({ geo: new THREE.CylinderGeometry(0.032, 0.032, 0.22, 10), pos: [dCx - 0.45, 0.11, dCz + 1.05] });
 
-  // Royal-Blue Corner Information Board behind West end of Study Desk (X = -21.2, Z = -32.6 — Photo 4 back-left!)
-  royalBlue.push({ geo: getRoundedBox(0.05, 1.56, 1.18, 0.01, 1), pos: [-21.15, 1.08, -32.6], rot: [0, 0.38, 0] });
+  // Royal-Blue Corner Information Board behind West end of Study Desk (X = -17.25, Z = -32.6 — Photo 4 back-left!)
+  royalBlue.push({ geo: getRoundedBox(0.05, 1.56, 1.18, 0.01, 1), pos: [-17.25, 1.08, -32.6], rot: [0, 0.38, 0] });
   whiteParts.push(
-    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-21.13, 1.38, -32.85], rot: [0, 0.38, 0] },
-    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-21.13, 1.38, -32.35], rot: [0, 0.38, 0] },
-    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-21.13, 0.82, -32.85], rot: [0, 0.38, 0] },
-    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-21.13, 0.82, -32.35], rot: [0, 0.38, 0] }
+    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-17.23, 1.38, -32.85], rot: [0, 0.38, 0] },
+    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-17.23, 1.38, -32.35], rot: [0, 0.38, 0] },
+    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-17.23, 0.82, -32.85], rot: [0, 0.38, 0] },
+    { geo: getRoundedBox(0.06, 0.46, 0.36, 0.004, 1), pos: [-17.23, 0.82, -32.35], rot: [0, 0.38, 0] }
   );
 
-  // Mobile Rolling Standing Black 50" Display TV facing South (+Z) toward Trainees (X = -19.8, Z = -34.25 — Photo 4!)
-  const stvX = -19.8;
+  // Mobile Rolling Standing Black 50" Display TV facing South (+Z) toward Trainees (X = -16.05, Z = -34.25 — Photo 4!)
+  const stvX = -16.05;
   const stvZ = -34.25;
   darkSteel.push(
     { geo: getRoundedBox(0.92, 0.045, 0.56, 0.01, 1), pos: [stvX, 0.06, stvZ] },
@@ -316,33 +316,33 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
   );
 
   // =========================================================================
-  // 3. NORTH-WEST WALL: TWIN SLIM SILVER SHOWCASE TABLES + TOOL TRAYS & LAPTOP (X: -17.05 .. -11.45, Z = -35.30 — Photos 1 & 2!)
+  // 3. NORTH-WEST WALL: TWIN SLIM SILVER SHOWCASE TABLES + TOOL TRAYS & LAPTOP (X: -14.28 .. -10.05, Z = -35.30 — Photos 1 & 2!)
   // =========================================================================
-  // Left table (5 dark-blue molded tool cases) & Right table (3 angled black tool stands + open laptop)
-  pushSlimShowcaseTable(silverPipe, darkSteel, -15.98, -35.3, 2.15, 0.62, 0.8);
-  pushSlimShowcaseTable(silverPipe, darkSteel, -13.15, -35.3, 3.4, 0.62, 0.8);
-  for (let i = 0; i < 5; i++) {
-    navyToolCase.push({ geo: getRoundedBox(0.32, 0.075, 0.24, 0.01, 1), pos: [-16.72 + i * 0.37, 0.855, -35.3] });
+  // Left table (4 dark-blue molded tool cases) & Right table (3 angled black tool stands + open laptop)
+  pushSlimShowcaseTable(silverPipe, darkSteel, -13.45, -35.3, 1.66, 0.62, 0.8);
+  pushSlimShowcaseTable(silverPipe, darkSteel, -11.3, -35.3, 2.5, 0.62, 0.8);
+  for (let i = 0; i < 4; i++) {
+    navyToolCase.push({ geo: getRoundedBox(0.32, 0.075, 0.24, 0.01, 1), pos: [-14.02 + i * 0.38, 0.855, -35.3] });
   }
   for (let i = 0; i < 3; i++) {
     darkSteel.push(
-      { geo: getRoundedBox(0.28, 0.03, 0.26, 0.005, 1), pos: [-14.25 + i * 0.62, 0.835, -35.3] },
-      { geo: getRoundedBox(0.24, 0.22, 0.025, 0.005, 1), pos: [-14.25 + i * 0.62, 0.93, -35.36], rot: [-0.36, 0, 0] }
+      { geo: getRoundedBox(0.26, 0.03, 0.26, 0.005, 1), pos: [-12.15 + i * 0.52, 0.835, -35.3] },
+      { geo: getRoundedBox(0.22, 0.22, 0.025, 0.005, 1), pos: [-12.15 + i * 0.52, 0.93, -35.36], rot: [-0.36, 0, 0] }
     );
   }
   // Open dark-blue laptop at far-right end of showcase table (Photo 1 & 2!)
   navyToolCase.push(
-    { geo: getRoundedBox(0.38, 0.022, 0.28, 0.005, 1), pos: [-12.05, 0.83, -35.25] },
-    { geo: getRoundedBox(0.38, 0.27, 0.02, 0.005, 1), pos: [-12.05, 0.96, -35.39], rot: [-0.24, 0, 0] }
+    { geo: getRoundedBox(0.36, 0.022, 0.28, 0.005, 1), pos: [-10.42, 0.83, -35.25] },
+    { geo: getRoundedBox(0.36, 0.26, 0.02, 0.005, 1), pos: [-10.42, 0.96, -35.39], rot: [-0.24, 0, 0] }
   );
 
   // Subtle yellow floor line separating Tool License tables from Heritage Machine carpet (Photo 3 far-left!)
-  yellowAccent.push({ geo: getRoundedBox(0.08, 0.015, 2.6, 0.002, 1), pos: [-11.15, 0.012, -34.55] });
+  yellowAccent.push({ geo: getRoundedBox(0.08, 0.015, 2.6, 0.002, 1), pos: [-9.85, 0.012, -34.55] });
 
   // =========================================================================
-  // 4. HERITAGE VINTAGE MACHINE "SAGA TEMPO DOELOE" (HEADING CH4) ON GREEN CARPET (X = -9.65, Z = -34.05 — Photo 3 left!)
+  // 4. HERITAGE VINTAGE MACHINE "SAGA TEMPO DOELOE" (HEADING CH4) ON GREEN CARPET (X = -8.55, Z = -34.05 — Photo 3 left!)
   // =========================================================================
-  const hx = -9.65;
+  const hx = -8.55;
   const hz = -34.18;
   // Dark-trimmed emerald-green exhibition carpet
   darkSteel.push({ geo: getRoundedBox(2.16, 0.014, 2.58, 0.003, 1), pos: [hx, 0.011, -34.05] });
@@ -392,8 +392,8 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
     { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.68, 8), pos: [hx + 0.24, 1.12, hz + 0.24], rot: [Math.PI / 2, 0, 0] }
   );
 
-  // Freestanding Silver 3-Legged Tripod Easel holding "SAGA TEMPO DOELOE" placard (X = -10.02, Z = -32.95 — Photo 3 front-left!)
-  const tpX = -10.02;
+  // Freestanding Silver 3-Legged Tripod Easel holding "SAGA TEMPO DOELOE" placard (X = -8.92, Z = -32.95 — Photo 3 front-left!)
+  const tpX = -8.92;
   const tpZ = -32.95;
   silverPipe.push({ geo: new THREE.CylinderGeometry(0.018, 0.018, 0.86, 10), pos: [tpX, 0.56, tpZ] });
   for (let i = 0; i < 3; i++) {
@@ -416,10 +416,10 @@ function getOfficeNorthBayGeos(): OfficeNorthBayGeos {
   });
 
   // =========================================================================
-  // 5. WALL-MOUNTED BLACK FLATSCREEN TV (X = -6.75, y = 2.52, Z = -35.75 — Photo 1 & 3 center!)
+  // 5. WALL-MOUNTED BLACK FLATSCREEN TV (X = -6.35, y = 2.52, Z = -35.75 — Photo 1 & 3 center!)
   // =========================================================================
-  darkSteel.push({ geo: getRoundedBox(1.56, 0.92, 0.06, 0.018, 2), pos: [-6.75, 2.52, -35.74] });
-  whiteParts.push({ geo: getRoundedBox(0.045, 2.1, 0.028, 0.004, 1), pos: [-6.12, 1.15, -35.79] });
+  darkSteel.push({ geo: getRoundedBox(1.42, 0.86, 0.06, 0.018, 2), pos: [-6.35, 2.52, -35.74] });
+  whiteParts.push({ geo: getRoundedBox(0.045, 2.1, 0.028, 0.004, 1), pos: [-5.78, 1.15, -35.79] });
 
   // =========================================================================
   // 6. FOUNDING PLAQUE & GOLD-FRAMED AWARD STAND + POTTED PLANT ON GREEN CARPET (X = -4.25, Z = -34.15 — Photo 1 & 3 right!)
@@ -572,12 +572,11 @@ export const TrainingOfficeNorthBay = memo(function TrainingOfficeNorthBay() {
 
   const mats = useMemo(
     () => ({
-      skyBlueFloor: new THREE.MeshPhysicalMaterial({
+      skyBlueFloor: new THREE.MeshStandardMaterial({
         color: 0x3b8dc4,
-        roughness: 0.2,
-        metalness: 0.05,
-        clearcoat: 0.82,
-        clearcoatRoughness: 0.14,
+        roughness: 0.66,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       creamDesk: new THREE.MeshStandardMaterial({ color: 0xe7dcc6, roughness: 0.42 }),
       warmWood: new THREE.MeshStandardMaterial({ color: 0x9a6b43, roughness: 0.52 }),
@@ -610,7 +609,7 @@ export const TrainingOfficeNorthBay = memo(function TrainingOfficeNorthBay() {
       sunlitWindow: new THREE.MeshStandardMaterial({
         color: 0xf0fdf4,
         emissive: new THREE.Color(0xdcfce7),
-        emissiveIntensity: 0.85,
+        emissiveIntensity: 0.55,
         roughness: 0.14,
       }),
     }),
@@ -645,9 +644,9 @@ export const TrainingOfficeNorthBay = memo(function TrainingOfficeNorthBay() {
 
   return (
     <group name="training-office-north-bay">
-      {/* Glossy Sky-Blue Epoxy Floor Pad filling North-West Bay (X: -21.82 .. -1.96, Z: -35.82 .. -25.25) */}
-      <mesh position={[-11.89, 0.009, -30.535]} rotation={[-Math.PI / 2, 0, 0]} material={mats.skyBlueFloor} receiveShadow>
-        <planeGeometry args={[19.86, 10.57]} />
+      {/* Satin Sky-Blue Epoxy Floor Pad filling North-West Bay (X: -17.82 .. -1.96, Z: -35.82 .. -25.25) */}
+      <mesh position={[-9.89, 0.009, -30.535]} rotation={[-Math.PI / 2, 0, 0]} material={mats.skyBlueFloor} receiveShadow>
+        <planeGeometry args={[15.86, 10.57]} />
       </mesh>
 
       {/* Merged Static Geometry Meshes */}
@@ -668,63 +667,63 @@ export const TrainingOfficeNorthBay = memo(function TrainingOfficeNorthBay() {
       <mesh geometry={geos.skinTone} material={mats.skinTone} />
 
       {/* TWO Animated Bright-Orange 5-Spoke Flywheels flanking Vintage "Heading CH4" Machine (Photo 1 & 3!) */}
-      <group position={[-10.19, 1.15, -34.36]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[-9.09, 1.15, -34.36]} rotation={[0, Math.PI / 2, 0]}>
         <group ref={westWheelRef}>
           <mesh geometry={orangeFlywheelGeo} material={mats.orangeWheel} />
         </group>
       </group>
-      <group position={[-9.11, 1.15, -34.36]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[-8.01, 1.15, -34.36]} rotation={[0, Math.PI / 2, 0]}>
         <group ref={eastWheelRef}>
           <mesh geometry={orangeFlywheelGeo} material={mats.orangeWheel} />
         </group>
       </group>
 
       {/* WEST WALL POSTERS: "PENDAPATAN BESAR KECIL" (Green Corridor) & "Terapkan 5R" (Study Area) */}
-      <mesh position={[-21.74, 2.02, -23.55]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[-17.74, 2.02, -23.55]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.88, 1.18]} />
         <meshStandardMaterial map={tex.quotePendapatan} roughness={0.34} />
       </mesh>
-      <mesh position={[-21.74, 2.55, -28.15]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[-17.74, 2.55, -28.15]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[1.48, 1.88]} />
         <meshStandardMaterial map={tex.poster5r} roughness={0.34} />
       </mesh>
 
       {/* STUDY ZONE STANDING MOBILE TV SCREEN */}
-      <mesh position={[-19.8, 1.62, -34.178]} material={mats.tvScreen}>
+      <mesh position={[-16.05, 1.62, -34.178]} material={mats.tvScreen}>
         <planeGeometry args={[1.2, 0.66]} />
       </mesh>
 
       {/* NORTH WALL GRAPHICS (West -> East): Quote Poster, Tool License 18-Card Board, Carbon Neutral Banner, Wall TV, Hazard Switch & Sunlit Daylight Window */}
-      <mesh position={[-18.2, 2.25, -35.75]}>
+      <mesh position={[-14.65, 2.25, -35.75]}>
         <planeGeometry args={[0.84, 1.12]} />
         <meshStandardMaterial map={tex.quoteKorbankan} roughness={0.34} />
       </mesh>
-      <mesh position={[-16.65, 2.15, -35.75]}>
+      <mesh position={[-13.95, 2.15, -35.75]}>
         <planeGeometry args={[0.48, 0.14]} />
         <meshStandardMaterial map={tex.lblToolSub} roughness={0.34} />
       </mesh>
-      <mesh position={[-13.55, 2.08, -35.75]}>
-        <planeGeometry args={[3.78, 1.4]} />
+      <mesh position={[-11.85, 2.08, -35.75]}>
+        <planeGeometry args={[3.28, 1.35]} />
         <meshStandardMaterial map={tex.toolLicense} roughness={0.3} />
       </mesh>
-      <mesh position={[-9.65, 2.68, -35.75]}>
+      <mesh position={[-8.55, 2.68, -35.75]}>
         <planeGeometry args={[1.18, 2.14]} />
         <meshStandardMaterial map={tex.carbonNeutral} roughness={0.34} />
       </mesh>
 
       {/* Heading CH4 Control Box Header Badge & Tripod "SAGA TEMPO DOELOE" Historical Placard */}
-      <mesh position={[-9.65, 2.1, -34.632]}>
+      <mesh position={[-8.55, 2.1, -34.632]}>
         <planeGeometry args={[0.28, 0.13]} />
         <meshStandardMaterial map={tex.lblCh4} roughness={0.32} />
       </mesh>
-      <mesh position={[-10.02, 1.055, -32.905]} rotation={[-0.54, 0, 0]}>
+      <mesh position={[-8.92, 1.055, -32.905]} rotation={[-0.54, 0, 0]}>
         <planeGeometry args={[0.64, 0.46]} />
         <meshStandardMaterial map={tex.sagaTempo} roughness={0.36} />
       </mesh>
 
       {/* Wall-Mounted Black Flatscreen TV Reflective Panel */}
-      <mesh position={[-6.75, 2.52, -35.706]} material={mats.tvScreen}>
-        <planeGeometry args={[1.48, 0.84]} />
+      <mesh position={[-6.35, 2.52, -35.706]} material={mats.tvScreen}>
+        <planeGeometry args={[1.34, 0.78]} />
       </mesh>
 
       {/* Award & Founding Plaque Showcase Stand Textures (Upper Center Plaque + 2 Flanking Certs + 3 Lower Historical Photos) */}
@@ -765,7 +764,7 @@ export const TrainingOfficeNorthBay = memo(function TrainingOfficeNorthBay() {
       </mesh>
 
       {/* Overhead Hanging Green "JALUR EVAKUASI" Illuminated Exit Sign (auto-hides with drop ceiling from above) */}
-      <group ref={evacGroupRef} position={[-13.2, 4.18, -25.2]}>
+      <group ref={evacGroupRef} position={[-10.8, 4.18, -25.2]}>
         <mesh position={[-0.25, 0.26, 0]} material={MATS.silverMetal}>
           <cylinderGeometry args={[0.008, 0.008, 0.36, 6]} />
         </mesh>

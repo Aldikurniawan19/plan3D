@@ -41,6 +41,7 @@ const TRAINING_NAV_COLUMNS: Array<
         'tcEdmCorner',
         'tcWarehouseSim',
         'tcHeatTreat',
+        'tcWestPacking',
         'tcGreenMachines',
         'tcDividerDoor',
       ],

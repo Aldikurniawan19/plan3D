@@ -9,7 +9,6 @@ import {
   getTcHeatTreatPanelTexture,
   getTcHeatTreatPosterTexture,
   getTcHtTagTexture,
-  getTcSmallLabelTexture,
   getTcYellowPerforatedTexture,
 } from '../../../three/textures';
 
@@ -30,12 +29,8 @@ interface HeatTreatGeos {
   whiteParts: THREE.BufferGeometry;
   greenCrates: THREE.BufferGeometry;
   greenTape: THREE.BufferGeometry;
-  limeTruck: THREE.BufferGeometry;
   redCrate: THREE.BufferGeometry;
-  royalBlue: THREE.BufferGeometry;
-  cartonBrown: THREE.BufferGeometry;
   darkBlack: THREE.BufferGeometry;
-  clearGlass: THREE.BufferGeometry;
 }
 
 let cachedHtGeos: HeatTreatGeos | null = null;
@@ -65,17 +60,12 @@ function getHeatTreatGeos(): HeatTreatGeos {
   const whiteParts: GeometryPart[] = [];
   const greenCrates: GeometryPart[] = [];
   const greenTape: GeometryPart[] = [];
-  const limeTruck: GeometryPart[] = [];
   const redCrate: GeometryPart[] = [];
-  const royalBlue: GeometryPart[] = [];
-  const cartonBrown: GeometryPart[] = [];
   const darkBlack: GeometryPart[] = [];
-  const clearGlass: GeometryPart[] = [];
 
   // 1. DARK-GREEN 5S FLOOR BOUNDARY TAPE LINES + FLOOR CONDUIT PIPE FROM CABINETS TO PLATFORM
-  pushGreenTapeRect(greenTape, -11.35, 3.35, 1.55, 1.15); // Mini green box truck bay
   pushGreenTapeRect(greenTape, -8.85, 12.5, 4.4, 12.4); // Main Heat Treatment simulator staging border
-  // Low white/silver floor power trunking conduit running from Control Cabinets to TV & Platform (Photo 1 bottom-right!)
+  // Low white/silver floor power trunking conduit running from Control Cabinets to Platform
   silverPipe.push(
     { geo: getRoundedBox(4.3, 0.04, 0.06, 0.006, 1), pos: [-8.1, 0.025, 4.45] },
     { geo: getRoundedBox(0.06, 0.04, 2.55, 0.006, 1), pos: [-10.22, 0.025, 5.72] }
@@ -103,61 +93,7 @@ function getHeatTreatGeos(): HeatTreatGeos {
   });
   whiteParts.push({ geo: getRoundedBox(0.32, 0.04, 0.09, 0.006, 1), pos: [-9.25, 0.03, cabZ + 0.06] });
 
-  // 3. MINIATURE LIME-GREEN BOX DELIVERY TRUCK (Photo 1 bottom-right!)
-  const tx = -11.35;
-  const tz = 3.35;
-  limeTruck.push(
-    { geo: getRoundedBox(0.64, 0.34, 0.32, 0.015, 2), pos: [tx - 0.12, 0.26, tz] },
-    { geo: getRoundedBox(0.26, 0.26, 0.3, 0.02, 2), pos: [tx + 0.34, 0.21, tz] }
-  );
-  darkBlack.push(
-    { geo: getRoundedBox(0.88, 0.04, 0.28, 0.006, 1), pos: [tx + 0.02, 0.08, tz] },
-    { geo: new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), pos: [tx + 0.32, 0.055, tz - 0.15], rot: [Math.PI / 2, 0, 0] },
-    { geo: new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), pos: [tx + 0.32, 0.055, tz + 0.15], rot: [Math.PI / 2, 0, 0] },
-    { geo: new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), pos: [tx - 0.26, 0.055, tz - 0.15], rot: [Math.PI / 2, 0, 0] },
-    { geo: new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), pos: [tx - 0.26, 0.055, tz + 0.15], rot: [Math.PI / 2, 0, 0] }
-  );
-
-  // 4. STANDING BLACK DISPLAY TV + 8-CRATE GREEN DOLLY (3+3+2) + GREY TOTES + CLEANING CABINET + CARTON RACK (Photo 1!)
-  // Standing Black TV facing East (+X) at X = -10.75, Z = 5.55
-  const tvX = -10.75;
-  const tvZ = 5.55;
-  darkBlack.push(
-    { geo: getRoundedBox(0.56, 0.04, 0.92, 0.01, 1), pos: [tvX, 0.04, tvZ] },
-    { geo: getRoundedBox(0.08, 1.48, 0.12, 0.01, 1), pos: [tvX, 0.78, tvZ] },
-    { geo: getRoundedBox(0.42, 0.03, 0.68, 0.008, 1), pos: [tvX + 0.08, 0.68, tvZ] },
-    { geo: getRoundedBox(0.06, 0.86, 1.44, 0.02, 2), pos: [tvX + 0.04, 1.56, tvZ] }
-  );
-
-  // Stacked Grey Plastic Totes resting on a low blue-deck shelf right under/behind TV (Photo 1!)
-  royalBlue.push({ geo: getRoundedBox(0.76, 0.04, 0.94, 0.006, 1), pos: [-11.35, 0.26, 5.65] });
-  for (const dz of [-0.22, 0.22]) {
-    for (let st = 0; st < 2; st++) {
-      deckGrey.push({ geo: getRoundedBox(0.48, 0.22, 0.36, 0.012, 1), pos: [-11.35, 0.39 + st * 0.23, 5.65 + dz] });
-    }
-  }
-
-  // Blue-and-White Glass-Fronted "LEMARI ALAT KEBERSIHAN" Cabinet behind TV (X = -12.15, Z = 5.45 — Photo 1 & 2!)
-  const clX = -12.15;
-  const clZ = 5.45;
-  royalBlue.push(
-    { geo: getRoundedBox(0.48, 1.88, 0.96, 0.015, 2), pos: [clX, 0.94, clZ] }
-  );
-  whiteParts.push(
-    { geo: getRoundedBox(0.05, 1.88, 0.06, 0.006, 1), pos: [clX + 0.24, 0.94, clZ - 0.45] },
-    { geo: getRoundedBox(0.05, 1.88, 0.06, 0.006, 1), pos: [clX + 0.24, 0.94, clZ] },
-    { geo: getRoundedBox(0.05, 1.88, 0.06, 0.006, 1), pos: [clX + 0.24, 0.94, clZ + 0.45] },
-    { geo: getRoundedBox(0.05, 0.06, 0.96, 0.006, 1), pos: [clX + 0.24, 1.86, clZ] },
-    { geo: getRoundedBox(0.05, 0.06, 0.96, 0.006, 1), pos: [clX + 0.24, 0.04, clZ] }
-  );
-  clearGlass.push({ geo: new THREE.BoxGeometry(0.016, 1.76, 0.86), pos: [clX + 0.25, 0.95, clZ] });
-  // Broom & mop handles visible inside glass cleaning cabinet
-  silverPipe.push(
-    { geo: new THREE.CylinderGeometry(0.014, 0.014, 1.32, 6), pos: [clX + 0.08, 0.78, clZ - 0.18], rot: [0.06, 0, 0] },
-    { geo: new THREE.CylinderGeometry(0.014, 0.014, 1.32, 6), pos: [clX + 0.08, 0.78, clZ + 0.18], rot: [-0.08, 0, 0] }
-  );
-
-  // 8-Crate Green Industrial Crate Dolly (3+3+2 columns with white label pockets! Photo 1 foreground-right!)
+  // 3. 8-CRATE GREEN INDUSTRIAL CRATE DOLLY (3+3+2 columns with white label pockets! North of Dump Feeder)
   const gcX = -9.65;
   const gcZ = 5.95;
   silverPipe.push({ geo: getRoundedBox(1.38, 0.04, 0.56, 0.008, 1), pos: [gcX, 0.12, gcZ] });
@@ -177,25 +113,6 @@ function getHeatTreatGeos(): HeatTreatGeos {
       greenCrates.push({ geo: getRoundedBox(0.39, 0.25, 0.44, 0.015, 2), pos: [gcX + dx, cy, gcZ] });
       // White label card pocket on front of each green crate
       whiteParts.push({ geo: getRoundedBox(0.11, 0.075, 0.014, 0.002, 1), pos: [gcX + dx, cy, gcZ + 0.222] });
-    }
-  }
-
-  // 2-Tier Carton Box Rack "RAK FINISH GOOD" behind North Dump Feeder (X = -11.45, Z = 7.75 — Photo 1 & 2!)
-  const crX = -11.45;
-  const crZ = 7.75;
-  for (const dx of [-0.36, 0.36]) {
-    for (const dz of [-0.88, 0.88]) {
-      silverPipe.push({ geo: new THREE.CylinderGeometry(0.016, 0.016, 1.24, 8), pos: [crX + dx, 0.62, crZ + dz] });
-    }
-  }
-  royalBlue.push(
-    { geo: getRoundedBox(0.74, 0.035, 1.82, 0.006, 1), pos: [crX, 1.24, crZ] },
-    { geo: getRoundedBox(0.74, 0.035, 1.82, 0.006, 1), pos: [crX, 0.68, crZ] },
-    { geo: getRoundedBox(0.74, 0.035, 1.82, 0.006, 1), pos: [crX, 0.16, crZ] }
-  );
-  for (const yOff of [0.33, 0.85]) {
-    for (let b = 0; b < 5; b++) {
-      cartonBrown.push({ geo: getRoundedBox(0.56, 0.28, 0.3, 0.008, 1), pos: [crX, yOff, crZ - 0.66 + b * 0.33] });
     }
   }
 
@@ -436,11 +353,11 @@ function getHeatTreatGeos(): HeatTreatGeos {
     { geo: new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8), pos: [LINE_X - 0.16, y0 + 1.66, 10.48] }
   );
 
-  // Wall-mounted Black Oscillating Industrial Fan high on West outer wall
+  // Wall-mounted Black Oscillating Industrial Fan high on West outer wall (-18.0)
   darkBlack.push(
-    { geo: getRoundedBox(0.36, 0.08, 0.14, 0.01, 1), pos: [-21.65, 3.35, 12.2] },
-    { geo: new THREE.TorusGeometry(0.34, 0.025, 8, 20), pos: [-21.42, 3.52, 12.2], rot: [0, Math.PI / 2, 0] },
-    { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.16, 12), pos: [-21.48, 3.52, 12.2], rot: [0, 0, Math.PI / 2] }
+    { geo: getRoundedBox(0.36, 0.08, 0.14, 0.01, 1), pos: [-17.65, 3.35, 12.2] },
+    { geo: new THREE.TorusGeometry(0.34, 0.025, 8, 20), pos: [-17.42, 3.52, 12.2], rot: [0, Math.PI / 2, 0] },
+    { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.16, 12), pos: [-17.48, 3.52, 12.2], rot: [0, 0, Math.PI / 2] }
   );
 
   cachedHtGeos = {
@@ -450,12 +367,8 @@ function getHeatTreatGeos(): HeatTreatGeos {
     whiteParts: mergeTransformedGeometries(whiteParts),
     greenCrates: mergeTransformedGeometries(greenCrates),
     greenTape: mergeTransformedGeometries(greenTape),
-    limeTruck: mergeTransformedGeometries(limeTruck),
     redCrate: mergeTransformedGeometries(redCrate),
-    royalBlue: mergeTransformedGeometries(royalBlue),
-    cartonBrown: mergeTransformedGeometries(cartonBrown),
     darkBlack: mergeTransformedGeometries(darkBlack),
-    clearGlass: mergeTransformedGeometries(clearGlass),
   };
 
   return cachedHtGeos;
@@ -490,8 +403,6 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
       lblWasher: getTcHtTagTexture('WASHER'),
       lblOilTank: getTcHtTagTexture('TANGKI OIL'),
       lblPostWasher: getTcHtTagTexture('POST WASHER'),
-      lblRakFg: getTcSmallLabelTexture('RAK FINISH GOOD', '', '#f8fafc', '#1e3a8a', '#2563eb'),
-      lblLemari: getTcSmallLabelTexture('LEMARI ALAT', 'KEBERSIHAN', '#f8fafc', '#1e293b', '#64748b'),
       posterBangga: getTcHeatTreatPosterTexture('bangga'),
       posterMalas: getTcHeatTreatPosterTexture('malas'),
       posterSabar: getTcHeatTreatPosterTexture('sabar'),
@@ -521,30 +432,6 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
       greenTape: new THREE.MeshStandardMaterial({
         color: 0x14532d,
         roughness: 0.42,
-      }),
-      limeTruck: new THREE.MeshPhysicalMaterial({
-        color: 0xa3c940,
-        roughness: 0.34,
-        clearcoat: 0.45,
-      }),
-      royalBlue: new THREE.MeshPhysicalMaterial({
-        color: 0x1d4ed8,
-        roughness: 0.34,
-        metalness: 0.08,
-        clearcoat: 0.34,
-      }),
-      cartonBrown: new THREE.MeshStandardMaterial({
-        color: 0x9c8265,
-        roughness: 0.78,
-      }),
-      clearGlass: new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe,
-        roughness: 0.08,
-        metalness: 0.06,
-        clearcoat: 1.0,
-        transparent: true,
-        opacity: 0.26,
-        depthWrite: false,
       }),
       andonRed: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.5, roughness: 0.2 }),
       andonYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 1.5, roughness: 0.2 }),
@@ -577,12 +464,8 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
       <mesh geometry={geos.silverPipe} material={MATS.silverMetal} castShadow receiveShadow />
       <mesh geometry={geos.whiteParts} material={MATS.panelWhite} castShadow />
       <mesh geometry={geos.greenCrates} material={mats.greenCrate} castShadow />
-      <mesh geometry={geos.limeTruck} material={mats.limeTruck} castShadow />
       <mesh geometry={geos.redCrate} material={MATS.accentRed} castShadow />
-      <mesh geometry={geos.royalBlue} material={mats.royalBlue} castShadow />
-      <mesh geometry={geos.cartonBrown} material={mats.cartonBrown} castShadow />
       <mesh geometry={geos.darkBlack} material={MATS.darkSteel} castShadow />
-      <mesh geometry={geos.clearGlass} material={mats.clearGlass} />
 
       {/* 3 DETAILED CONTROL CABINET FACES (facing South +Z) */}
       {[
@@ -636,16 +519,6 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
       <mesh position={[LINE_X + 0.488, y0 + 1.12, 10.68]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[0.24, 0.1]} />
         <meshStandardMaterial map={tex.arrowTeal} transparent alphaTest={0.2} roughness={0.35} />
-      </mesh>
-
-      {/* RAK FINISH GOOD & LEMARI ALAT KEBERSIHAN SIGN LABELS (Photo 1 & 2 background!) */}
-      <mesh position={[-11.06, 1.18, 7.75]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[0.56, 0.18]} />
-        <meshStandardMaterial map={tex.lblRakFg} roughness={0.34} />
-      </mesh>
-      <mesh position={[-11.88, 1.56, 5.45]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[0.42, 0.2]} />
-        <meshStandardMaterial map={tex.lblLemari} roughness={0.34} />
       </mesh>
 
       {/* INCLINED OIL-QUENCH ELEVATOR CHUTE TEAL FLOW ARROW & POST-WASHER / TANGKI OIL NAMEPLATES (Photo 3!) */}
@@ -740,7 +613,7 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
           <meshStandardMaterial map={tex.posterBangga} roughness={0.28} />
         </mesh>
       </group>
-      <group position={[-21.74, 2.48, 9.4]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[-17.74, 2.48, 9.4]} rotation={[0, Math.PI / 2, 0]}>
         <mesh material={MATS.silverMetal} castShadow>
           <boxGeometry args={[0.88, 1.18, 0.04]} />
         </mesh>
@@ -749,7 +622,7 @@ export const TrainingHeatTreatmentLine = memo(function TrainingHeatTreatmentLine
           <meshStandardMaterial map={tex.posterMalas} roughness={0.28} />
         </mesh>
       </group>
-      <group position={[-21.74, 2.52, 6.2]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[-17.74, 2.52, 6.2]} rotation={[0, Math.PI / 2, 0]}>
         <mesh material={MATS.silverMetal} castShadow>
           <boxGeometry args={[1.38, 0.92, 0.04]} />
         </mesh>

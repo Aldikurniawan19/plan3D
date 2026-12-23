@@ -2,15 +2,15 @@ import type { TrainingCamPresetKey } from '../types/plant';
 
 /**
  * Spatial configuration for the Training Center building:
- * - Asymmetric rectangular hall widened to the LEFT (-X) and elongated along Z (36 m wide x 52 m long):
- *   Left wing: 20.2 m (X: -22 .. -1.8) | Center Walkway: 3.6 m (X: -1.8 .. +1.8) | Right wing: 12.2 m (X: +1.8 .. +14)
- * - Divided into 2 large 26 m-long rooms by a full-height dividing wall at Z = 0 with a central doorway:
+ * - Asymmetric rectangular hall with Left wing (16.2 m) slightly wider than Right wing (12.2 m):
+ *   Left wing: 16.2 m (X: -18 .. -1.8) | Center Walkway: 3.6 m (X: -1.8 .. +1.8) | Right wing: 12.2 m (X: +1.8 .. +14)
+ * - Divided into 2 large rooms by a full-height dividing wall at Z = 0 with a central doorway:
  *   1) South (Z: 0 .. +26): Ruang Training Mesin
- *   2) North (Z: -26 .. 0): Ruang Tes & Kelas
+ *   2) North (Z: -36 .. 0): Ruang Tes & Kelas
  */
 export const TRAINING_CENTER = {
-  minX: -22, // Extended +8 m wider to the Left (West)
-  maxX: 14, // Total width = 36 m
+  minX: -18, // 16.2 m Left wing (wider than 12.2 m Right wing, tightened by 4 m for compact unified proportions)
+  maxX: 14, // Total width = 32 m
   minZ: -36, // North wall (Ruang Tes & Kelas — 36 m deep, comfortably fitting Safety, Mentality, Product, Quality & Area Machining)
   maxZ: 26, // South wall (Ruang Training Mesin — 26 m deep; total length = 62 m)
   dividerZ: 0, // Center dividing wall
@@ -92,12 +92,20 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     target: [-9.5, 1.25, 11.6],
   },
   {
+    key: 'tcWestPacking',
+    label: 'FQ-Packing & Diskusi',
+    shortLabel: 'FQ-Packing',
+    subtitle: 'Stasiun FQ-Packing, Box NG Scrap, Rak Finish Good, Setup Die & Whiteboard',
+    pos: [-15.2, 2.05, 4.6],
+    target: [-13.6, 1.25, 16.5],
+  },
+  {
     key: 'tcGreenMachines',
     label: 'Mesin Barrel–Heading',
     shortLabel: 'Barrel–Heading',
     subtitle: 'Mesin Barrel, Washing, Cutting, Post Kanban, Thread Rolling & Cold Heading',
-    pos: [0.85, 2.25, 16.2],
-    target: [-5.2, 1.0, 14.2],
+    pos: [1.1, 2.25, 17.6],
+    target: [-5.2, 1.0, 14.4],
   },
   {
     key: 'tcTestRoom',
@@ -112,40 +120,40 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Class Room',
     shortLabel: 'Ruang Kelas',
     subtitle: 'Ruang kelas kaca, 18 meja, proyektor & papan tulis',
-    pos: [-6.8, 2.05, -2.2],
-    target: [-16.6, 1.3, -6.2],
+    pos: [-4.4, 2.05, -2.2],
+    target: [-12.2, 1.3, -6.2],
   },
   {
     key: 'tcOffice',
     label: 'Office Room',
     shortLabel: 'Office Room',
     subtitle: 'Ruang rapat, TV presentasi, meja kerja & sertifikat',
-    pos: [-5.6, 2.05, -16.4],
-    target: [-16.8, 1.35, -16.4],
+    pos: [-4.2, 2.05, -16.0],
+    target: [-11.5, 1.35, -15.6],
   },
   {
     key: 'tcOfficeNorthBay',
     label: 'Galeri & Tool License',
     shortLabel: 'Galeri SHTS',
     subtitle: 'Saga Tempo Doeloe, Tool License, Plakat Penghargaan & Area Belajar 5R',
-    pos: [-2.8, 2.15, -24.2],
-    target: [-11.8, 1.25, -33.2],
+    pos: [-2.4, 2.1, -24.0],
+    target: [-10.2, 1.25, -33.2],
   },
   {
     key: 'tcBasicSkill',
     label: 'Basic Skill Zone',
     shortLabel: 'Basic Skill',
-    subtitle: 'Brazilian Game, Meja 5R Ideal & Electrical Trainer',
-    pos: [-0.8, 2.35, -22.2],
-    target: [-6.8, 1.15, -10.7],
+    subtitle: 'Brazilian Game, Meja 5R Ideal & Electrical Trainer di antara 3 tiang',
+    pos: [0.65, 2.15, -22.2],
+    target: [-2.1, 1.15, -10.5],
   },
   {
     key: 'tcSafetyZone',
     label: 'Safety Zone',
     shortLabel: 'Safety Zone',
     subtitle: 'Gerbang K3, Tangga Handrail, 3 Tong Sampah & Simulator 5R',
-    pos: [-2.8, 2.05, -5.8],
-    target: [7.6, 1.4, -5.8],
+    pos: [0.65, 2.05, -5.8],
+    target: [8.0, 1.4, -5.8],
   },
   {
     key: 'tcSafetyMannequin',
@@ -160,7 +168,7 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Basic Mentality',
     shortLabel: 'Mentality',
     subtitle: 'Rambu Safety, Work Habits, SOP 5R & Corporate Values',
-    pos: [-1.4, 2.05, -13.8],
+    pos: [0.65, 2.05, -13.8],
     target: [8.8, 1.45, -13.8],
   },
   {
@@ -168,7 +176,7 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Product Knowledge',
     shortLabel: 'Product',
     subtitle: 'Motor Display Saga Hikari, Lemari Kaca Sampel & Blueprint',
-    pos: [-1.4, 2.05, -19.8],
+    pos: [0.65, 2.05, -19.8],
     target: [8.8, 1.35, -19.8],
   },
   {
@@ -176,7 +184,7 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Quality Awareness',
     shortLabel: 'Quality',
     subtitle: 'Vespa Putih Saga Hikari, Meja Inspeksi NG/OK & Tower Andon',
-    pos: [-1.4, 2.05, -25.8],
+    pos: [0.65, 2.05, -25.8],
     target: [8.8, 1.35, -25.8],
   },
   {
@@ -184,7 +192,7 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Area Machining',
     shortLabel: 'Machining',
     subtitle: 'Area Inspection & Production, Meja Granite, C.O.I. & Simulator Bubut',
-    pos: [-1.4, 2.05, -31.8],
+    pos: [0.65, 2.05, -31.8],
     target: [8.8, 1.35, -31.8],
   },
   {
@@ -200,16 +208,16 @@ export const TRAINING_CAM_PRESET_LIST: TrainingCamPresetInfo[] = [
     label: 'Isometrik',
     shortLabel: 'Isometrik',
     subtitle: 'Sudut 3D menyeluruh Training Center',
-    pos: [-44.0, 36.0, 32.0],
-    target: [-4.0, 1.0, -5.0],
+    pos: [-38.0, 34.0, 30.0],
+    target: [-2.0, 1.0, -5.0],
   },
   {
     key: 'tcTop90',
     label: 'Tampak Atas',
     shortLabel: 'Atas',
     subtitle: 'Denah penuh 2 ruangan dari atas',
-    pos: [-4.0, 78.0, -4.95],
-    target: [-4.0, 0.0, -5.0],
+    pos: [-2.0, 74.0, -4.95],
+    target: [-2.0, 0.0, -5.0],
   },
 ];
 

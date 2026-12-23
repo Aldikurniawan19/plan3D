@@ -13,6 +13,7 @@ import {
   getTcAwasKacaStickerTexture,
   getTcPillarPosterTexture,
   getTcPortalFasciaTexture,
+  getTcToiletSignTexture,
   getTcWelcomeBannerTexture,
 } from '../../../three/textures';
 import { TrainingBasicMentalityZone } from './TrainingBasicMentalityZone';
@@ -32,6 +33,7 @@ import { TrainingQualityAwarenessZone } from './TrainingQualityAwarenessZone';
 import { TrainingRobotCell } from './TrainingRobotCell';
 import { TrainingSafetyZone } from './TrainingSafetyZone';
 import { TrainingWarehouseSimulator } from './TrainingWarehouseSimulator';
+import { TrainingWestPackingAndWallZone } from './TrainingWestPackingAndWallZone';
 
 const WIDTH = TRAINING_CENTER.maxX - TRAINING_CENTER.minX; // 36 (X: -22 .. +14)
 const DEPTH = TRAINING_CENTER.maxZ - TRAINING_CENTER.minZ; // 58 (Z: -32 .. +26)
@@ -47,7 +49,7 @@ const TEST_PLAFON_Y = 4.62; // Flat acoustic drop ceiling height inside Ruang Te
 const TRUSS_Z_POSITIONS = [-34.5, -28.5, -22.5, -15, -7.5, 0, 7.5, 15, 22.5] as const;
 // High-bay hanging bell lamps belong ONLY to Ruang Training Mesin (z > 0);
 // Ruang Tes & Kelas (z < 0) uses its recessed plafon LED tubes which hide together with the plafon
-const HIGHBAY_X_POSITIONS = [-16, -8.5, 0, 7.5] as const;
+const HIGHBAY_X_POSITIONS = [-13.5, -7.0, 0, 7.5] as const;
 const HIGHBAY_COORDS: [number, number][] = TRUSS_Z_POSITIONS.filter((z) => z > 0).flatMap((z) =>
   HIGHBAY_X_POSITIONS.map((lx): [number, number] => [lx, z])
 );
@@ -58,32 +60,6 @@ const LIGHT_POOL_COORDS: [number, number][] = TRUSS_Z_POSITIONS.filter((z) => z 
 const _lookVec = new THREE.Vector3();
 const BULB_ON_COLOR = new THREE.Color(0xfff8e7);
 const BULB_OFF_COLOR = new THREE.Color(0x475569);
-
-function pushCornerBrackets(
-  target: GeometryPart[],
-  cx: number,
-  cz: number,
-  w: number,
-  d: number,
-  arm = 1.25,
-  thick = 0.13
-) {
-  const barX = getRoundedBox(arm, 0.02, thick, 0.006, 1);
-  const barZ = getRoundedBox(thick, 0.02, arm - thick, 0.006, 1);
-  const y = 0.013;
-  const signs: [number, number][] = [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ];
-  for (const [sx, sz] of signs) {
-    target.push(
-      { geo: barX, pos: [cx + sx * (w / 2 - arm / 2), y, cz + sz * (d / 2 - thick / 2)] },
-      { geo: barZ, pos: [cx + sx * (w / 2 - thick / 2), y, cz + sz * (d / 2 - thick - (arm - thick) / 2)] }
-    );
-  }
-}
 
 /**
  * Training Center 3D Shell (strictly mounted only when activeRoom === 'training'):
@@ -156,29 +132,34 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
         opacity: 0.24,
         depthWrite: false,
       }),
-      floorMachineYellow: new THREE.MeshPhysicalMaterial({
+      floorMachineYellow: new THREE.MeshStandardMaterial({
         color: 0xdcc866,
-        roughness: 0.24,
-        metalness: 0.04,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.18,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       floorTest: new THREE.MeshStandardMaterial({
         color: 0xdbe3ee,
-        roughness: 0.46,
-        metalness: 0.04,
+        roughness: 0.72,
+        metalness: 0.02,
+        envMapIntensity: 0.3,
       }),
-      walkwayGreen: new THREE.MeshPhysicalMaterial({
+      walkwayGrey: new THREE.MeshStandardMaterial({
+        color: 0x6c7a89,
+        roughness: 0.74,
+        metalness: 0.02,
+        envMapIntensity: 0.3,
+      }),
+      walkwayGreen: new THREE.MeshStandardMaterial({
         color: 0x0d7244,
-        roughness: 0.22,
-        metalness: 0.05,
-        clearcoat: 0.78,
-        clearcoatRoughness: 0.16,
+        roughness: 0.66,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       clerestory: new THREE.MeshStandardMaterial({
         color: 0xe0f2fe,
         emissive: 0x93c5fd,
-        emissiveIntensity: 0.26,
+        emissiveIntensity: 0.15,
         roughness: 0.2,
         transparent: true,
         opacity: 0.72,
@@ -193,14 +174,14 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       bulb: new THREE.MeshStandardMaterial({
         color: 0xfff8e7,
         emissive: new THREE.Color(1, 0.895, 0.7),
-        emissiveIntensity: 4.0,
+        emissiveIntensity: 2.2,
         roughness: 0.2,
         toneMapped: false,
       }),
       testPlafon: new THREE.MeshStandardMaterial({
         color: 0xf4f7fb,
         emissive: new THREE.Color(0xe2e8f0),
-        emissiveIntensity: 0.24,
+        emissiveIntensity: 0.08,
         roughness: 0.72,
         metalness: 0.02,
       }),
@@ -212,13 +193,23 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       testPlafonLed: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xf0f7ff),
-        emissiveIntensity: 3.1,
+        emissiveIntensity: 1.75,
         roughness: 0.15,
         toneMapped: false,
       }),
+      columnPlinth: new THREE.MeshStandardMaterial({
+        color: 0xe3e0d8,
+        roughness: 0.78,
+        metalness: 0.02,
+      }),
+      columnShaft: new THREE.MeshStandardMaterial({
+        color: 0xeae6dc,
+        roughness: 0.52,
+        metalness: 0.14,
+      }),
       lightPool: (() => {
         const m = createLightPoolMaterial();
-        m.opacity = 0.52;
+        m.opacity = 0.1;
         return m;
       })(),
     };
@@ -234,6 +225,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       backToPlan2: getSignTexture('KEMBALI KE PLAN 2', 'KLIK PINTU UNTUK PINDAH', '#1E3A8A', '#FDE047'),
       awasKaca: getTcAwasKacaStickerTexture(),
       sideDoorSign: getSignTexture('PINTU SAMPING', 'JALUR AKSES SAMPING', '#0F766E', '#FEF08A'),
+      toiletSign: getTcToiletSignTexture(),
     }),
     []
   );
@@ -250,10 +242,10 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       },
       {
         title: 'RUANG TES & KELAS',
-        x: -15.5,
+        x: -12.4,
         z: -23.4,
-        w: 6.4,
-        h: 1.35,
+        w: 6.0,
+        h: 1.3,
         tex: getFloorDecalTexture('RUANG TES & KELAS', 'KELAS • TES • OFFICE', '#0F766E', '#FFFFFF'),
       },
     ],
@@ -304,25 +296,28 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     const northAisleLen = NORTH_LEN - 0.6; // 31.4 (Z: -31.4 .. 0)
     const aisleLen = DEPTH - 1.2;
     const southAisleGeo = new THREE.PlaneGeometry(AISLE_W, southAisleLen);
-    // East-West pedestrian walkway branch through gap between Shoe Rack & Heat Treatment cabinets straight to West Side Door (Z: 0.99..2.61, X: -21.86..-1.80)
-    const sideWalkLen = 20.06;
-    const sideWalkCx = -11.83;
+    // East-West pedestrian walkway branch through gap between Shoe Rack & Heat Treatment cabinets straight to West Side Door (Z: 0.99..2.61, X: -17.86..-1.80)
+    const sideWalkLen = 16.06;
+    const sideWalkCx = -9.83;
     const sideWalkGeo = new THREE.PlaneGeometry(sideWalkLen, 1.62);
     const sideWalkEdgeGeo = new THREE.PlaneGeometry(sideWalkLen, 0.12);
     const northAisleGeo = new THREE.PlaneGeometry(AISLE_W, northAisleLen);
-    const westCorridorGeo = new THREE.PlaneGeometry(2.87, 21.53); // X: -11.57 .. -8.70, Z: -21.65 .. -0.12
-    const southEntryCorridorGeo = new THREE.PlaneGeometry(6.9, 3.58); // X: -8.70 .. -1.80, Z: -3.70 .. -0.12
-    const eastSeamGeo = new THREE.PlaneGeometry(0.25, 17.95); // X: -2.05 .. -1.80, Z: -21.65 .. -3.70
-    // Green walkway extending West along Office Room's North glass wall + junction North of Basic Skill Zone
-    const officeNorthWalkGeo = new THREE.PlaneGeometry(20.05, 3.5); // X: -21.85 .. -1.80, Z: -25.15 .. -21.65
-    const basicSkillNorthJoinGeo = new THREE.PlaneGeometry(6.9, 2.25); // X: -8.70 .. -1.80, Z: -21.65 .. -19.40
+    // Seamless emerald-green walkway corridors flanking the compact Blue Basic Skill Island (X: -3.45 .. -0.35, Z: -19.45 .. -1.95):
+    // - West Green Corridor directly outside Class Room & Office Room East glass wall (X: -6.75 .. -3.45, Z: -21.65 .. -0.12)
+    // - Full-width green foyer & connecting band around Basic Skill island (X: -6.75 .. +1.80, Z: -25.15 .. -0.12)
+    const westCorridorGeo = new THREE.PlaneGeometry(3.35, 21.53); // X: -6.75 .. -3.40, Z: -21.65 .. -0.12
+    const southEntryCorridorGeo = new THREE.PlaneGeometry(6.75, 2.05); // X: -6.75 .. 0.0, Z: -2.05 .. 0.0
+    const eastSeamGeo = new THREE.PlaneGeometry(0.45, 35.4); // X: +1.60 .. +2.05, Z: -35.4 .. 0.0
+    // Green walkway extending West along Office Room's North glass wall + wide junction North of Basic Skill Island
+    const officeNorthWalkGeo = new THREE.PlaneGeometry(16.05, 3.5); // X: -17.85 .. -1.80, Z: -25.15 .. -21.65
+    const basicSkillNorthJoinGeo = new THREE.PlaneGeometry(5.1, 2.35); // X: -6.75 .. -1.65, Z: -21.70 .. -19.35
 
     const edgeLineFullGeo = new THREE.PlaneGeometry(LINE_THICK, aisleLen);
     const edgeLineSouthNorthStubGeo = new THREE.PlaneGeometry(LINE_THICK, 0.99); // Z: 0 .. 0.99
     const edgeLineSouthMainGeo = new THREE.PlaneGeometry(LINE_THICK, southAisleLen - 2.61); // Z: 2.61 .. 25.4
     const edgeLineNorthBayGeo = new THREE.PlaneGeometry(LINE_THICK, 10.65); // Z: -35.80 .. -25.15 (East edge of blue bay)
-    const edgeLineOfficeNorthBayGeo = new THREE.PlaneGeometry(20.05, LINE_THICK); // X: -21.85 .. -1.80 along Z = -25.23
-    const classWallEdgeLineGeo = new THREE.PlaneGeometry(0.12, 21.43); // X = -11.51 along Class & Office wall
+    const edgeLineOfficeNorthBayGeo = new THREE.PlaneGeometry(16.05, LINE_THICK); // X: -17.85 .. -1.80 along Z = -25.23
+    const classWallEdgeLineGeo = new THREE.PlaneGeometry(0.12, 21.43); // X = -6.62 along Class & Office East glass wall
 
     const roofSteelBlueParts: GeometryPart[] = [];
     const roofShadeParts: GeometryPart[] = [];
@@ -378,15 +373,12 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       // Bright yellow safety stripe separating the Office North green corridor from the Sky-Blue bay (Z = -25.23)
       {
         geo: edgeLineOfficeNorthBayGeo,
-        pos: [-11.825, 0.012, -25.23],
+        pos: [-9.825, 0.012, -25.23],
         rot: [-Math.PI / 2, 0, 0],
       },
-      // Yellow safety stripe hugging the Class Room & Office Room East wall along the green walkway
-      { geo: classWallEdgeLineGeo, pos: [-11.51, 0.012, -10.935], rot: [-Math.PI / 2, 0, 0] }
+      // Yellow safety stripe hugging the Class Room & Office Room East glass wall along the West green corridor
+      { geo: classWallEdgeLineGeo, pos: [-6.62, 0.012, -10.935], rot: [-Math.PI / 2, 0, 0] }
     );
-
-    // 5S yellow L-corner floor marker outlining the remaining far-West open bay in Training Mesin (clear of side walkway!)
-    pushCornerBrackets(yellowParts, -16.8, 14.2, 8.2, 19.0); // Training Mesin — Far West side (Z: 4.7 .. 23.7)
 
     // Protective bollards flanking South exit door back to Plan 2 (center glass portal uses green pillars & floor mat)
     hazardParts.push(
@@ -417,11 +409,55 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       }
     }
     // Extra LED rows in the North-West open bay beyond Office Room (Z: -24.5, -28.8, -33.2)
-    for (const lx of [-17.6, -13.6]) {
+    for (const lx of [-14.6, -11.0]) {
       for (const lz of [-24.5, -28.8, -33.2]) {
         plafonLedBodyParts.push({ geo: ledBodyGeo, pos: [lx, TEST_PLAFON_Y - 0.022, lz] });
         plafonLedDiffuserParts.push({ geo: ledDiffuserGeo, pos: [lx, TEST_PLAFON_Y - 0.046, lz] });
       }
+    }
+
+    // 6 Interior Structural H-Beam Steel Columns on Square Concrete Plinths (3 per room, aligned straight along X = -2.26!):
+    // - Ruang Tes & Kelas (North / Dalam): 3 columns aligned straight at X = -2.26 (Z = -7.5, -15.0, -22.5) under roof trusses, rising flush to drop ceiling (TEST_PLAFON_Y = 4.62m)
+    // - Ruang Training Mesin (South): 3 columns aligned straight at X = -2.26 (Z = 7.5, 15.0, 22.5) along West edge of center walkway under roof trusses, rising full height to eaveY (7.6m)
+    const plinthParts: GeometryPart[] = [];
+    const shaftParts: GeometryPart[] = [];
+    const plateParts: GeometryPart[] = [];
+
+    const addStructuralColumn = (cx: number, cz: number, plinthH: number, topY: number, withGusset: boolean) => {
+      const shaftH = topY - plinthH - 0.03;
+      const shaftCy = plinthH + 0.03 + shaftH / 2;
+      // Square painted concrete plinth pedestal + subtle chamfered top cap
+      plinthParts.push(
+        { geo: getRoundedBox(0.56, plinthH, 0.56, 0.02, 1), pos: [cx, plinthH / 2, cz] },
+        { geo: getRoundedBox(0.58, 0.036, 0.58, 0.01, 1), pos: [cx, plinthH - 0.01, cz] }
+      );
+      // Dark steel anchor base plate & top mounting collar
+      plateParts.push(
+        { geo: getRoundedBox(0.36, 0.032, 0.36, 0.006, 1), pos: [cx, plinthH + 0.024, cz] },
+        { geo: getRoundedBox(0.36, 0.04, 0.36, 0.006, 1), pos: [cx, topY - 0.02, cz] }
+      );
+      // 3-piece structural steel H-beam shaft (North/South flanges + central web so flange grooves catch crisp shadows!)
+      shaftParts.push(
+        { geo: getRoundedBox(0.3, shaftH, 0.046, 0.006, 1), pos: [cx, shaftCy, cz - 0.125] },
+        { geo: getRoundedBox(0.3, shaftH, 0.046, 0.006, 1), pos: [cx, shaftCy, cz + 0.125] },
+        { geo: getRoundedBox(0.052, shaftH, 0.22, 0.005, 1), pos: [cx, shaftCy, cz] }
+      );
+      if (withGusset) {
+        // Angled structural haunch knee-braces tying column head into overhead steel roof truss
+        shaftParts.push(
+          { geo: getRoundedBox(0.62, 0.14, 0.14, 0.008, 1), pos: [cx - 0.32, topY - 0.28, cz], rot: [0, 0, -0.58] },
+          { geo: getRoundedBox(0.62, 0.14, 0.14, 0.008, 1), pos: [cx + 0.32, topY - 0.28, cz], rot: [0, 0, 0.58] }
+        );
+      }
+    };
+
+    // Room 2 (Ruang Tes & Kelas): 3 columns aligned straight at X = -2.26 right inside & flanking the Blue Basic Skill / Game Zone Island!
+    for (const cz of [-2.65, -10.65, -18.65]) {
+      addStructuralColumn(-2.26, cz, 1.12, TEST_PLAFON_Y, false);
+    }
+    // Room 1 (Ruang Training Mesin): 3 columns along West edge of center grey aisle aligned with roof trusses
+    for (const cz of [7.5, 15.0, 22.5]) {
+      addStructuralColumn(-2.26, cz, 1.05, eaveY, true);
     }
 
     const out = {
@@ -458,17 +494,20 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       ]),
       aisleRoadNorthGreen: mergeTransformedGeometries([
         { geo: northAisleGeo, pos: [0, 0.008, -northAisleLen / 2], rot: [-Math.PI / 2, 0, 0] },
-        { geo: westCorridorGeo, pos: [-10.135, 0.008, -10.885], rot: [-Math.PI / 2, 0, 0] },
-        { geo: southEntryCorridorGeo, pos: [-5.25, 0.008, -1.91], rot: [-Math.PI / 2, 0, 0] },
-        { geo: eastSeamGeo, pos: [-1.925, 0.008, -12.675], rot: [-Math.PI / 2, 0, 0] },
-        { geo: officeNorthWalkGeo, pos: [-11.825, 0.008, -23.4], rot: [-Math.PI / 2, 0, 0] },
-        { geo: basicSkillNorthJoinGeo, pos: [-5.25, 0.008, -20.525], rot: [-Math.PI / 2, 0, 0] },
+        { geo: westCorridorGeo, pos: [-5.075, 0.008, -10.885], rot: [-Math.PI / 2, 0, 0] },
+        { geo: southEntryCorridorGeo, pos: [-3.375, 0.008, -1.025], rot: [-Math.PI / 2, 0, 0] },
+        { geo: eastSeamGeo, pos: [1.825, 0.008, -17.7], rot: [-Math.PI / 2, 0, 0] },
+        { geo: officeNorthWalkGeo, pos: [-9.825, 0.008, -23.4], rot: [-Math.PI / 2, 0, 0] },
+        { geo: basicSkillNorthJoinGeo, pos: [-4.2, 0.008, -20.525], rot: [-Math.PI / 2, 0, 0] },
       ]),
       yellowLines: mergeTransformedGeometries(yellowParts),
       bollards: mergeTransformedGeometries(hazardParts),
       testPlafonGrid: mergeTransformedGeometries(plafonGridParts),
       testPlafonLedBodies: mergeTransformedGeometries(plafonLedBodyParts),
       testPlafonLedDiffusers: mergeTransformedGeometries(plafonLedDiffuserParts),
+      structuralPlinths: mergeTransformedGeometries(plinthParts),
+      structuralColumnShafts: mergeTransformedGeometries(shaftParts),
+      structuralColumnPlates: mergeTransformedGeometries(plateParts),
       midHeader,
       exitHeader,
     };
@@ -569,12 +608,12 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     const lvl = Math.abs(targetLight - next) < 0.002 ? targetLight : next;
     lightLevelRef.current = lvl;
 
-    mats.bulb.emissiveIntensity = 4.0 * lvl;
+    mats.bulb.emissiveIntensity = 2.2 * lvl;
     mats.bulb.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
-    mats.testPlafonLed.emissiveIntensity = 3.1 * lvl;
+    mats.testPlafonLed.emissiveIntensity = 1.75 * lvl;
     mats.testPlafonLed.color.lerpColors(BULB_OFF_COLOR, BULB_ON_COLOR, lvl);
-    mats.testPlafon.emissiveIntensity = 0.24 * lvl;
-    mats.lightPool.opacity = 0.52 * lvl;
+    mats.testPlafon.emissiveIntensity = 0.08 * lvl;
+    mats.lightPool.opacity = 0.1 * lvl;
     if (poolsInstRef.current) poolsInstRef.current.visible = lvl > 0.01;
 
     // Smoothly slide double glass doors open/closed when clicked
@@ -620,10 +659,10 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
         <boxGeometry args={[WIDTH, 0.1, NORTH_LEN]} />
       </mesh>
 
-      {/* Center Walkway: grey epoxy in Training Mesin (South) & glossy emerald green in Ruang Tes & Kelas (North) */}
+      {/* Center Walkway: satin-matte grey epoxy in Training Mesin (South) & emerald green in Ruang Tes & Kelas (North) */}
       <mesh
         geometry={merged.aisleRoadSouth}
-        material={MATS.aisleGrey}
+        material={mats.walkwayGrey}
         receiveShadow
         onDoubleClick={handleFloorDoubleClick}
       />
@@ -635,9 +674,22 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       />
       <mesh geometry={merged.yellowLines} material={MATS.safetyYellow} />
 
-      {/* Concrete Curbs & Protective Bollards (side walls stay clean without protruding steel pillars) */}
+      {/* Concrete Curbs, Protective Bollards & 6 Interior Structural Columns (3 per room, matching factory photos) */}
       <mesh geometry={merged.curbs} material={MATS.curbConcrete} receiveShadow />
       <mesh geometry={merged.bollards} material={mats.hazard} castShadow />
+      <mesh geometry={merged.structuralPlinths} material={mats.columnPlinth} castShadow receiveShadow />
+      <mesh geometry={merged.structuralColumnShafts} material={mats.columnShaft} castShadow receiveShadow />
+      <mesh geometry={merged.structuralColumnPlates} material={MATS.darkSteel} />
+
+      {/* Wayfinding "Toilet & Mushola" Plaque on North & East faces of Front Column S1 in Ruang Training Mesin (Photo 2!) */}
+      <mesh position={[-2.26, 2.02, 7.345]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[0.28, 0.56]} />
+        <meshStandardMaterial map={signTex.toiletSign} roughness={0.34} />
+      </mesh>
+      <mesh position={[-2.104, 2.02, 7.5]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[0.28, 0.56]} />
+        <meshStandardMaterial map={signTex.toiletSign} roughness={0.34} />
+      </mesh>
 
       {/* 4 PERMANENT OUTER CORRUGATED WALLS */}
       <group name="tc-wall-west">
@@ -1093,6 +1145,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
       <TrainingRobotCell />
       <TrainingWarehouseSimulator />
       <TrainingHeatTreatmentLine />
+      <TrainingWestPackingAndWallZone />
       <TrainingGreenMachinesRow />
 
       {/* FLOOR ZONE DECALS */}

@@ -8107,3 +8107,363 @@ export function getTcEvacuationSignTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Twin stacked blue-bordered directional "Toilet & Mushola" wayfinding plaque
+ * mounted on the front structural steel column in Ruang Training Mesin (Photo 2 foreground!).
+ */
+export function getTcToiletSignTexture(): THREE.CanvasTexture {
+  const key = 'tc-toilet-mushola-sign-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 280;
+  const H = 560;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(0, 0, W, H);
+
+  const drawPanel = (y0: number, subtitle: string, arrowType: 'up' | 'turn') => {
+    const ph = 266;
+    // White panel card + bold royal-blue top & bottom bands
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(8, y0, W - 16, ph);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(8, y0, W - 16, 22);
+    ctx.fillRect(8, y0 + ph - 22, W - 16, 22);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 18px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Toilet & Mushola', W / 2, y0 + 52);
+    ctx.font = '600 14px "Inter", sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText(subtitle, W / 2, y0 + 76);
+
+    // Left pictogram icons (WC + Mosque/Prayer)
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(42, y0 + 104, 64, 54);
+    ctx.strokeRect(42, y0 + 168, 64, 54);
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '900 20px "Inter", sans-serif';
+    ctx.fillText('WC', 74, y0 + 132);
+    // Mosque dome silhouette
+    ctx.beginPath();
+    ctx.arc(74, y0 + 198, 15, Math.PI, 0);
+    ctx.lineTo(89, y0 + 214);
+    ctx.lineTo(59, y0 + 214);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right directional arrow
+    ctx.strokeStyle = '#0f172a';
+    ctx.fillStyle = '#0f172a';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (arrowType === 'up') {
+      ctx.beginPath();
+      ctx.moveTo(188, y0 + 208);
+      ctx.lineTo(188, y0 + 124);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(188, y0 + 108);
+      ctx.lineTo(166, y0 + 140);
+      ctx.lineTo(210, y0 + 140);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(166, y0 + 134);
+      ctx.lineTo(196, y0 + 134);
+      ctx.lineTo(196, y0 + 208);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(152, y0 + 134);
+      ctx.lineTo(176, y0 + 116);
+      ctx.lineTo(176, y0 + 152);
+      ctx.closePath();
+      ctx.fill();
+    }
+  };
+
+  drawPanel(10, '(Samping Pos Security)', 'up');
+  drawPanel(284, '(Plant 2)', 'turn');
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Large royal-blue "Aktivitas Training" wall photo gallery board mounted along West outer wall (Photo 1 & 4 right!).
+ */
+export function getTcAktivitasTrainingBoardTexture(variant: 1 | 2): THREE.CanvasTexture {
+  const key = `tc-aktivitas-training-board-v1-${variant}`;
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 640;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  // White top header strip
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(W / 2 - 140, 14, 280, 36);
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = '800 22px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(variant === 1 ? 'Aktivitas Training' : 'Dokumentasi Training', W / 2, 33);
+
+  // Thin white grid lines like Photo 4 right wall!
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 62);
+  ctx.lineTo(W - 20, 62);
+  ctx.moveTo(20, 412);
+  ctx.lineTo(W - 20, 412);
+  ctx.stroke();
+
+  const cols = 6;
+  const rows = 3;
+  const padX = 28;
+  const gapX = 16;
+  const cardW = (W - padX * 2 - gapX * (cols - 1)) / cols;
+  const rowYs = [74, 240, 430];
+  const cardH = 148;
+  const palettes = [
+    ['#cbd5e1', '#1e3a8a', '#3b82f6'],
+    ['#e2e8f0', '#0f766e', '#facc15'],
+    ['#dbeafe', '#334155', '#22c55e'],
+    ['#f1f5f9', '#1e40af', '#f97316'],
+  ];
+
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const seed = variant * 23 + r * 7 + col * 3;
+      const x = padX + col * (cardW + gapX);
+      const y = rowYs[r];
+      const pal = palettes[seed % palettes.length];
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, y, cardW, cardH);
+      ctx.fillStyle = pal[0];
+      ctx.fillRect(x + 7, y + 7, cardW - 14, cardH * 0.58);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x + 7, y + 7 + cardH * 0.58, cardW - 14, cardH * 0.3);
+      // Small factory machine block + trainees
+      ctx.fillStyle = pal[2];
+      ctx.fillRect(x + 14, y + 22, cardW * 0.36, 48);
+      for (let p = 0; p < 3; p++) {
+        const px = x + cardW * 0.5 + p * 22;
+        ctx.fillStyle = '#e5b89b';
+        ctx.beginPath();
+        ctx.arc(px, y + 66, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = p % 2 === 0 ? pal[1] : '#1d4ed8';
+        ctx.fillRect(px - 8, y + 75, 16, 36);
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x + 16, y + cardH - 12, cardW - 32, 4);
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * 4-Panel royal-blue "TR & ROLLING — SETUP DIE" technical instruction board mounted on the showcase table (Photo 4 center!).
+ */
+export function getTcSetupDieBoardTexture(): THREE.CanvasTexture {
+  const key = 'tc-setup-die-board-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 360;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  // Orange header bar centered at top
+  ctx.fillStyle = '#ea580c';
+  ctx.fillRect(W / 2 - 180, 10, 360, 26);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 15px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TR DAN SETUP DIE ROLLING', W / 2, 23);
+
+  // 4 Laminated White Technical Sheets side-by-side
+  const cols = 4;
+  const padX = 24;
+  const gapX = 18;
+  const sw = (W - padX * 2 - gapX * (cols - 1)) / cols;
+  for (let i = 0; i < cols; i++) {
+    const sx = padX + i * (sw + gapX);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(sx, 48, sw, H - 68);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(sx + 10, 58, sw - 20, 20);
+    // Technical table lines & mini step photos
+    ctx.fillStyle = '#94a3b8';
+    for (let r = 0; r < 5; r++) {
+      ctx.fillRect(sx + 12, 90 + r * 16, sw - 24, 6);
+    }
+    if (i === 1 || i === 2) {
+      for (let g = 0; g < 4; g++) {
+        const gx = sx + 14 + (g % 2) * (sw * 0.46);
+        const gy = 182 + Math.floor(g / 2) * 62;
+        ctx.fillStyle = g % 2 === 0 ? '#475569' : '#334155';
+        ctx.fillRect(gx, gy, sw * 0.4, 52);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(gx + 8, gy + 12, sw * 0.22, 24);
+      }
+    } else {
+      ctx.fillStyle = '#cbd5e1';
+      for (let r = 0; r < 6; r++) {
+        ctx.fillRect(sx + 12, 182 + r * 18, sw - 24, 9);
+      }
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * 12-Pocket (3x4) royal-blue small sample pouch organizer mounted above the Die Setup showcase table (Photo 4 center-top!).
+ */
+export function getTcPocketOrganizerTexture(): THREE.CanvasTexture {
+  const key = 'tc-pocket-organizer-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 380;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(W / 2 - 90, 12, 180, 24);
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = '800 13px "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('SAMPLE PART & BOLT', W / 2, 24);
+
+  const cols = 4;
+  const rows = 3;
+  const padX = 24;
+  const gapX = 14;
+  const gapY = 14;
+  const pw = (W - padX * 2 - gapX * (cols - 1)) / cols;
+  const ph = (H - 64 - gapY * (rows - 1)) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const px = padX + col * (pw + gapX);
+      const py = 48 + r * (ph + gapY);
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.42)';
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px, py, pw, ph);
+      // Small white sample tag + bolt silhouette inside clear pouch
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(px + 8, py + 8, pw - 16, 16);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px + pw / 2 - 6, py + 34, 12, ph - 46);
+      ctx.fillRect(px + pw / 2 - 14, py + 32, 28, 10);
+    }
+  }
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * Wide overhead "HUMAN DEVELOPMENT TRAINING CENTER — PT SAGA HIKARI TEKNINDO SEJATI" colorful wall banner (Photo 1 upper right!).
+ */
+export function getTcHdTrainingBannerTexture(): THREE.CanvasTexture {
+  const key = 'tc-hd-training-banner-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 1024;
+  const H = 280;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
+
+  // Colorful geometric mosaic squares on left & right wings (matching Photo 1 & earlier panoramic background!)
+  const mosaicCols = ['#3b82f6', '#22c55e', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
+  for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = mosaicCols[i % mosaicCols.length];
+    ctx.globalAlpha = 0.78;
+    ctx.fillRect(16 + (i % 4) * 44, 24 + Math.floor(i / 4) * 54, 38, 44);
+    ctx.fillRect(W - 196 + (i % 4) * 44, 24 + Math.floor(i / 4) * 54, 38, 44);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1e3a8a';
+  ctx.font = '900 32px "Inter", sans-serif';
+  ctx.fillText('HUMAN DEVELOPMENT TRAINING CENTER', W / 2, 76);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '800 22px "Inter", sans-serif';
+  ctx.fillText('With "SAGA WISH KEY" We Trust — Building Better People', W / 2, 134);
+
+  ctx.fillStyle = '#1e40af';
+  ctx.fillRect(210, 184, W - 420, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 24px "Inter", sans-serif';
+  ctx.fillText('PT. SAGA HIKARI TEKNINDO SEJATI', W / 2, 212);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

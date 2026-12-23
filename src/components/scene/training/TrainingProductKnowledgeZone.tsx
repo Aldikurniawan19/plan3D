@@ -223,12 +223,11 @@ export const TrainingProductKnowledgeZone = memo(function TrainingProductKnowled
 
   const mats = useMemo(
     () => ({
-      blueEpoxyFloor: new THREE.MeshPhysicalMaterial({
+      blueEpoxyFloor: new THREE.MeshStandardMaterial({
         color: 0x1e6bb8,
-        roughness: 0.2,
-        metalness: 0.05,
-        clearcoat: 0.78,
-        clearcoatRoughness: 0.16,
+        roughness: 0.66,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       royalBlue: new THREE.MeshPhysicalMaterial({
         color: 0x1d4ed8,

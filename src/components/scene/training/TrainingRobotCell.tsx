@@ -417,11 +417,11 @@ export const TrainingRobotCell = memo(function TrainingRobotCell() {
         metalness: 0.24,
         clearcoat: 0.35,
       }),
-      greenFloor: new THREE.MeshPhysicalMaterial({
+      greenFloor: new THREE.MeshStandardMaterial({
         color: 0x0f7c54,
-        roughness: 0.28,
-        metalness: 0.04,
-        clearcoat: 0.58,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.3,
       }),
       royalBlue: new THREE.MeshPhysicalMaterial({
         color: 0x1d4ed8,

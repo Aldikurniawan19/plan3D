@@ -12,15 +12,15 @@ import {
   getTcWhiteboardNotesTexture,
 } from '../../../three/textures';
 
-// Office Room sits immediately North of Class Room (sharing wall Z = -11.45) and flush with the West outer wall (-21.85),
-// stopping cleanly before the North corner bracket / wall (Z = -21.65, leaving ~4.35 m clear space to North wall -26)
-const OF_MIN_X = -21.85;
-const OF_MAX_X = -11.65; // 10.2 m wide (aligned flush with Class Room!)
+// Office Room sits immediately North of Class Room (sharing wall Z = -11.45) and flush with West wall (-17.85),
+// with East glass facade aligned at X = -6.75 right across the 3.30 m green corridor from Basic Skill Zone (Photo 2!)
+const OF_MIN_X = -17.85;
+const OF_MAX_X = -6.75; // 11.1 m wide (aligned flush with Class Room!)
 const OF_MIN_Z = -21.65;
 const OF_MAX_Z = -11.45; // 10.2 m long (shared partition wall with Class Room at -11.45)
 const OF_W = OF_MAX_X - OF_MIN_X;
 const OF_D = OF_MAX_Z - OF_MIN_Z;
-const OF_CX = (OF_MIN_X + OF_MAX_X) / 2; // -16.75
+const OF_CX = (OF_MIN_X + OF_MAX_X) / 2; // -12.3
 const OF_CZ = (OF_MIN_Z + OF_MAX_Z) / 2; // -16.55
 const OF_H = TRAINING_CENTER.wallH; // 7.6 m full height matching Class Room & outer walls
 const INT_CEIL_Y = 3.45;
@@ -37,9 +37,9 @@ const WIN_Z_END = -21.3; // 7.66 m wide 3-bay aluminum glass window strip (match
 const WIN_BOT_Y = 0.88;
 const WIN_TOP_Y = 2.58;
 
-// North wall also features a 4-bay glass viewing strip (seen on the right side of the Office photo)
-const NWIN_X_START = -20.8;
-const NWIN_X_END = -12.4;
+// North wall also features a wide 4-bay glass viewing strip alongside the North-West Gallery green corridor
+const NWIN_X_START = -16.8;
+const NWIN_X_END = -7.8;
 
 const _lookVec = new THREE.Vector3();
 
@@ -148,9 +148,10 @@ function getOfficeGeos(): OfficeGeos {
   const staffSkin: GeometryPart[] = [];
   const accentColors: GeometryPart[] = [];
 
-  // 1. LEFT ZONE (South-West): Light-wood Meeting Table + 6 Royal-Blue Chairs + 2 Seated Staff + Laptop/Papers
-  const mtX = -16.8;
-  const mtZ = -14.15;
+  // 1. EAST VIEWING ZONE (right inside East glass windows, visible from Basic Skill Zone like Photo 2!):
+  // Light-wood Meeting Table + 6 Royal-Blue Chairs + 2 Seated Staff + Laptop/Papers
+  const mtX = -10.15;
+  const mtZ = -14.4;
   lightWood.push({ geo: getRoundedBox(2.7, 0.05, 1.24, 0.015, 2), pos: [mtX, 0.74, mtZ] });
   // T-frame metallic grey table legs
   silverFrames.push(
@@ -177,15 +178,15 @@ function getOfficeGeos(): OfficeGeos {
   pushBlueMeetingChair(blueChair, chromeParts, mtX - 0.72, mtZ + 0.74, Math.PI);
   pushBlueMeetingChair(blueChair, chromeParts, mtX + 0.08, mtZ + 0.74, Math.PI);
   pushBlueMeetingChair(blueChair, chromeParts, mtX + 0.84, mtZ + 0.74, Math.PI);
-  pushBlueMeetingChair(blueChair, chromeParts, -19.5, -15.9, Math.PI * 0.5);
+  pushBlueMeetingChair(blueChair, chromeParts, -12.4, -16.2, Math.PI * 0.5);
 
-  // 2 Seated Office Staff (matching photo: one facing South/TV, one leaning toward laptop)
+  // 2 Seated Office Staff (matching photo: visible right through East glass windows!)
   pushSeatedStaff(staffShirt, staffSkin, darkSteel, mtX - 0.72, mtZ - 0.72, 0.35, 0.05);
   pushSeatedStaff(staffShirt, staffSkin, darkSteel, mtX - 0.12, mtZ + 0.72, Math.PI + 0.2, 0.22);
 
-  // 2. Stand-Mounted Presentation TV & Rolling Whiteboard (West wall behind meeting table)
-  const tvX = -20.55;
-  const tvZ = -14.3;
+  // 2. Stand-Mounted Presentation TV & Rolling Whiteboard (behind meeting table facing East windows — Photo 2!)
+  const tvX = -13.15;
+  const tvZ = -14.45;
   darkSteel.push(
     // TV black bezel & pedestal stand
     { geo: getRoundedBox(0.06, 0.76, 1.28, 0.015, 2), pos: [tvX, 1.54, tvZ] },
@@ -193,9 +194,9 @@ function getOfficeGeos(): OfficeGeos {
     { geo: getRoundedBox(0.56, 0.04, 0.76, 0.01, 1), pos: [tvX - 0.04, 0.04, tvZ] }
   );
 
-  // Rolling Whiteboard slightly behind/North of TV along West wall
-  const wbX = -21.2;
-  const wbZ = -15.75;
+  // Rolling Whiteboard slightly behind/North of TV
+  const wbX = -14.05;
+  const wbZ = -16.1;
   const wbW = 2.1;
   const wbH = 1.22;
   whiteParts.push({ geo: getRoundedBox(0.04, wbH, wbW, 0.008, 1), pos: [wbX, 1.56, wbZ] });
@@ -208,9 +209,9 @@ function getOfficeGeos(): OfficeGeos {
     { geo: getRoundedBox(0.54, 0.05, 0.05, 0.01, 1), pos: [wbX, 0.06, wbZ + wbW / 2 - 0.08] }
   );
 
-  // 3. RIGHT ZONE (North-West): Double Dark-Body / Wood-Top Office Desks + Swivel Chairs + Credenza + Awards
-  const wsX = -16.85;
-  const wsZ = -18.5;
+  // 3. WEST WORKSTATION ZONE: Double Dark-Body / Wood-Top Office Desks + Swivel Chairs + Credenza + Awards
+  const wsX = -15.2;
+  const wsZ = -18.35;
   // Back-to-back workstation desks (dark pedestals + warm wood desktops)
   warmWood.push(
     { geo: getRoundedBox(1.45, 0.048, 0.74, 0.014, 2), pos: [wsX - 0.74, 0.74, wsZ] },
@@ -286,19 +287,19 @@ function getOfficeGeos(): OfficeGeos {
   darkSteel.push(
     { geo: getRoundedBox(0.03, 0.06, 0.92, 0.01, 1), pos: [OF_MIN_X + 0.34, 2.64, -17.6] },
     // Round black-rimmed wall clock on South wall
-    { geo: new THREE.CylinderGeometry(0.18, 0.18, 0.045, 20), pos: [-16.6, 2.48, OF_MAX_Z - 0.11], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.18, 0.18, 0.045, 20), pos: [-11.8, 2.48, OF_MAX_Z - 0.11], rot: [Math.PI / 2, 0, 0] },
     // 2 dark wood painting frames on South wall (left of photo)
-    { geo: getRoundedBox(0.68, 0.52, 0.04, 0.008, 1), pos: [-14.2, 1.98, OF_MAX_Z - 0.11] },
-    { geo: getRoundedBox(0.56, 0.44, 0.04, 0.008, 1), pos: [-18.4, 2.02, OF_MAX_Z - 0.11] }
+    { geo: getRoundedBox(0.68, 0.52, 0.04, 0.008, 1), pos: [-9.4, 1.98, OF_MAX_Z - 0.11] },
+    { geo: getRoundedBox(0.56, 0.44, 0.04, 0.008, 1), pos: [-14.2, 2.02, OF_MAX_Z - 0.11] }
   );
   whiteParts.push({
     geo: new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20),
-    pos: [-16.6, 2.48, OF_MAX_Z - 0.118],
+    pos: [-11.8, 2.48, OF_MAX_Z - 0.118],
     rot: [Math.PI / 2, 0, 0],
   });
   accentColors.push(
-    { geo: getRoundedBox(0.58, 0.42, 0.045, 0.004, 1), pos: [-14.2, 1.98, OF_MAX_Z - 0.115] },
-    { geo: getRoundedBox(0.46, 0.34, 0.045, 0.004, 1), pos: [-18.4, 2.02, OF_MAX_Z - 0.115] }
+    { geo: getRoundedBox(0.58, 0.42, 0.045, 0.004, 1), pos: [-9.4, 1.98, OF_MAX_Z - 0.115] },
+    { geo: getRoundedBox(0.46, 0.34, 0.045, 0.004, 1), pos: [-14.2, 2.02, OF_MAX_Z - 0.115] }
   );
 
   // 5. East 3-Bay Silver-Aluminum Viewing Windows (Z: -11.82 .. -19.55)
@@ -362,12 +363,12 @@ function getOfficeGeos(): OfficeGeos {
 }
 
 const OFFICE_LED_COORDS: [number, number][] = [
-  [-19.2, -13.6],
-  [-19.2, -16.6],
-  [-19.2, -19.6],
-  [-14.3, -13.6],
-  [-14.3, -16.6],
-  [-14.3, -19.6],
+  [-15.0, -13.6],
+  [-15.0, -16.6],
+  [-15.0, -19.6],
+  [-9.6, -13.6],
+  [-9.6, -16.6],
+  [-9.6, -19.6],
 ];
 
 /**
@@ -393,12 +394,11 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
 
   const mats = useMemo(
     () => ({
-      yellowFloor: new THREE.MeshPhysicalMaterial({
+      yellowFloor: new THREE.MeshStandardMaterial({
         color: 0xdab846,
-        roughness: 0.24,
-        metalness: 0.04,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.18,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       wallWhite: new THREE.MeshStandardMaterial({
         color: 0xf4f6f9,
@@ -449,7 +449,7 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
       ledTube: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xeef6ff),
-        emissiveIntensity: 2.8,
+        emissiveIntensity: 1.65,
         roughness: 0.15,
         toneMapped: false,
       }),
@@ -480,7 +480,7 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
       ceilingGroupRef.current.visible = showCeiling;
     }
 
-    mats.ledTube.emissiveIntensity = lightsOn ? 2.8 : 0.05;
+    mats.ledTube.emissiveIntensity = lightsOn ? 1.65 : 0.05;
   });
 
   const eWinLen = WIN_Z_START - WIN_Z_END;
@@ -566,8 +566,8 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
         </group>
       ))}
 
-      {/* Glowing Presentation TV Screen inside Office */}
-      <mesh position={[-20.515, 1.54, -14.3]} rotation={[0, Math.PI / 2, 0]}>
+      {/* Glowing Presentation TV Screen inside Office (visible through East windows like Photo 2!) */}
+      <mesh position={[-13.115, 1.54, -14.45]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[1.2, 0.68]} />
         <meshStandardMaterial
           map={tvTex}
@@ -579,7 +579,7 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
       </mesh>
 
       {/* Handwritten Notes Graphic on Rolling Whiteboard */}
-      <mesh position={[-21.175, 1.56, -15.75]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[-14.025, 1.56, -16.1]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[2.04, 1.16]} />
         <meshStandardMaterial map={wbNotesTex} roughness={0.36} />
       </mesh>

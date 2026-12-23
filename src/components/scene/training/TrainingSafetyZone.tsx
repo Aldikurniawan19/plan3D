@@ -416,12 +416,11 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
 
   const mats = useMemo(
     () => ({
-      blueEpoxyFloor: new THREE.MeshPhysicalMaterial({
+      blueEpoxyFloor: new THREE.MeshStandardMaterial({
         color: 0x1e6bb8,
-        roughness: 0.2,
-        metalness: 0.05,
-        clearcoat: 0.78,
-        clearcoatRoughness: 0.16,
+        roughness: 0.66,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       forestGreen: new THREE.MeshPhysicalMaterial({
         color: 0x0c6838,
@@ -429,11 +428,11 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
         metalness: 0.06,
         clearcoat: 0.35,
       }),
-      greenTrack: new THREE.MeshPhysicalMaterial({
+      greenTrack: new THREE.MeshStandardMaterial({
         color: 0x0d7a46,
-        roughness: 0.24,
-        metalness: 0.04,
-        clearcoat: 0.65,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.3,
       }),
       royalBlue: new THREE.MeshPhysicalMaterial({
         color: 0x1d4ed8,

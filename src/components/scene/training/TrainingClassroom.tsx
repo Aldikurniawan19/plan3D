@@ -11,10 +11,11 @@ import {
   getTcScheduleBoardTexture,
 } from '../../../three/textures';
 
-// Classroom footprint joined flush to the West outer wall (-21.85) inside the South-West corner
-// of Ruang Tes & Kelas, leaving ~half of the left wing (~9.85 m) open in front of the class before the walkway
-const CR_MIN_X = -21.85;
-const CR_MAX_X = -11.65; // 10.2 m wide (West outer wall -> East glass facade)
+// Classroom footprint joined flush to the West outer wall (-17.85) inside the South-West corner
+// of Ruang Tes & Kelas, with East glass facade at X = -6.75 creating a true-to-photo 3.30 m green corridor
+// directly beside the compact Blue Basic Skill / Game Zone island (X = -3.45 .. -0.35)
+const CR_MIN_X = -17.85;
+const CR_MAX_X = -6.75; // 11.1 m wide (West outer wall -> East glass facade)
 const CR_MIN_Z = -11.45;
 const CR_MAX_Z = -0.22; // 11.23 m long (North -> South)
 const CR_W = CR_MAX_X - CR_MIN_X;
@@ -133,7 +134,7 @@ function getClassroomGeos(): ClassroomGeos {
   const windowFrames: GeometryPart[] = [];
 
   // 1. 18 Student Desks & Chairs: 3 paired columns (6 across) x 3 rows facing North (-Z) toward front whiteboard
-  const pairCenterXs = [-19.45, -16.75, -14.05];
+  const pairCenterXs = [-15.65, -12.35, -9.05];
   const rowZs = [-7.55, -5.45, -3.35];
   for (const rz of rowZs) {
     for (const pcx of pairCenterXs) {
@@ -143,7 +144,7 @@ function getClassroomGeos(): ClassroomGeos {
   }
 
   // 2. Front Instructor Desk (warm wood, North-West, oriented sideways facing East +X like Photo 3) + Black Swivel Chair
-  const instX = -20.25;
+  const instX = -16.25;
   const instZ = -9.95;
   woodDesk.push(
     { geo: getRoundedBox(0.76, 0.05, 1.52, 0.015, 2), pos: [instX, 0.74, instZ] },
@@ -165,7 +166,7 @@ function getClassroomGeos(): ClassroomGeos {
   );
 
   // 3. Large Rolling Whiteboard (North-East front wall, matching Photos 2 & 3)
-  const wbX = -14.35;
+  const wbX = -10.5;
   const wbZ = -10.85;
   const wbW = 2.55;
   const wbH = 1.24;
@@ -203,7 +204,7 @@ function getClassroomGeos(): ClassroomGeos {
 
   // 5. Rear South Wall Waiting Row (3 dark-blue padded chairs + water dispenser + rolling cart, seen in Photo 1)
   for (let i = 0; i < 3; i++) {
-    const wx = -13.15 - i * 0.56;
+    const wx = -8.45 - i * 0.56;
     const wz = CR_MAX_Z - 0.44;
     navyWaiting.push(
       { geo: getRoundedBox(0.46, 0.06, 0.44, 0.02, 2), pos: [wx, 0.44, wz] },
@@ -217,14 +218,14 @@ function getClassroomGeos(): ClassroomGeos {
     );
   }
   // White Gallon Water Dispenser beside waiting chairs
-  const dispX = -15.45;
+  const dispX = -10.8;
   const dispZ = CR_MAX_Z - 0.46;
   whiteFixtures.push({ geo: getRoundedBox(0.36, 0.96, 0.36, 0.03, 2), pos: [dispX, 0.48, dispZ] });
   darkParts.push({ geo: getRoundedBox(0.28, 0.22, 0.06, 0.01, 1), pos: [dispX, 0.68, dispZ - 0.16] });
   gallonBlue.push({ geo: new THREE.CylinderGeometry(0.14, 0.14, 0.42, 16), pos: [dispX, 1.17, dispZ] });
 
   // Small 2-tier white rolling utility cart (Photo 1)
-  const cartX = -16.35;
+  const cartX = -11.75;
   const cartZ = CR_MAX_Z - 0.54;
   whiteFixtures.push(
     { geo: getRoundedBox(0.62, 0.04, 0.42, 0.01, 1), pos: [cartX, 0.78, cartZ] },
@@ -294,12 +295,12 @@ function getClassroomGeos(): ClassroomGeos {
 }
 
 const LED_TUBE_COORDS: [number, number][] = [
-  [-19.2, -3.2],
-  [-19.2, -6.2],
-  [-19.2, -9.2],
-  [-14.3, -3.2],
-  [-14.3, -6.2],
-  [-14.3, -9.2],
+  [-15.0, -3.2],
+  [-15.0, -6.2],
+  [-15.0, -9.2],
+  [-9.6, -3.2],
+  [-9.6, -6.2],
+  [-9.6, -9.2],
 ];
 
 /**
@@ -326,12 +327,11 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
 
   const mats = useMemo(
     () => ({
-      yellowFloor: new THREE.MeshPhysicalMaterial({
+      yellowFloor: new THREE.MeshStandardMaterial({
         color: 0xdab846,
-        roughness: 0.24,
-        metalness: 0.04,
-        clearcoat: 0.72,
-        clearcoatRoughness: 0.18,
+        roughness: 0.68,
+        metalness: 0.02,
+        envMapIntensity: 0.32,
       }),
       wallWhite: new THREE.MeshStandardMaterial({
         color: 0xf4f6f9,
@@ -371,7 +371,7 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
       ledTube: new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: new THREE.Color(0xeef6ff),
-        emissiveIntensity: 2.8,
+        emissiveIntensity: 1.65,
         roughness: 0.15,
         toneMapped: false,
       }),
@@ -411,7 +411,7 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
       ceilingGroupRef.current.visible = showCeiling;
     }
 
-    mats.ledTube.emissiveIntensity = lightsOn ? 2.8 : 0.05;
+    mats.ledTube.emissiveIntensity = lightsOn ? 1.65 : 0.05;
   });
 
   const pierZ = (DOOR_Z_END + PIER_Z_END) / 2; // -2.58
@@ -577,7 +577,7 @@ export const TrainingClassroom = memo(function TrainingClassroom() {
         ))}
 
         {/* Ceiling-Mounted White Projector hanging on black drop pole aimed North toward front wall */}
-        <group position={[-16.75, INT_CEIL_Y - 0.42, -7.8]}>
+        <group position={[CR_CX, INT_CEIL_Y - 0.42, -7.8]}>
           <mesh position={[0, 0.22, 0]} material={MATS.darkSteel}>
             <cylinderGeometry args={[0.025, 0.025, 0.44, 10]} />
           </mesh>

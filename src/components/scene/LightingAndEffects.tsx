@@ -27,18 +27,18 @@ export function LightingAndEffects() {
     const lvl = Math.abs(target - next) < 0.002 ? target : next;
     lightLevelRef.current = lvl;
 
-    if (ambientRef.current) ambientRef.current.intensity = THREE.MathUtils.lerp(0.07, 0.3, lvl);
-    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(0.14, 0.42, lvl);
-    if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, 0.55, lvl);
-    if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, 0.48, lvl);
-
     const isTraining = usePlantStore.getState().activeRoom === 'training';
+    if (ambientRef.current) ambientRef.current.intensity = THREE.MathUtils.lerp(0.07, isTraining ? 0.2 : 0.3, lvl);
+    if (hemiRef.current) hemiRef.current.intensity = THREE.MathUtils.lerp(0.14, isTraining ? 0.29 : 0.42, lvl);
+    if (keyDirRef.current) keyDirRef.current.intensity = THREE.MathUtils.lerp(0.22, isTraining ? 0.4 : 0.55, lvl);
+    if (fillDirRef.current) fillDirRef.current.intensity = THREE.MathUtils.lerp(0.12, isTraining ? 0.32 : 0.48, lvl);
+
     for (let i = 0; i < aisleLightsRef.current.length; i++) {
       const pl = aisleLightsRef.current[i];
-      if (pl) pl.intensity = (isTraining ? 68 : 55) * lvl;
+      if (pl) pl.intensity = (isTraining ? 40 : 55) * lvl;
     }
 
-    state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, 1.0, lvl);
+    state.scene.environmentIntensity = THREE.MathUtils.lerp(0.24, isTraining ? 0.72 : 1.0, lvl);
   });
 
   return (
@@ -123,9 +123,9 @@ export function LightingAndEffects() {
           ref={(el) => {
             aisleLightsRef.current[idx] = el;
           }}
-          position={[activeRoom === 'training' ? -4 : 0, activeRoom === 'training' ? 6.4 : 7.4, lz]}
-          intensity={activeRoom === 'training' ? 68 : 55}
-          distance={activeRoom === 'training' ? 38 : 32}
+          position={[activeRoom === 'training' ? -2 : 0, activeRoom === 'training' ? 6.8 : 7.4, lz]}
+          intensity={activeRoom === 'training' ? 40 : 55}
+          distance={activeRoom === 'training' ? 36 : 32}
           decay={1.5}
           color="#FFE7B8"
         />

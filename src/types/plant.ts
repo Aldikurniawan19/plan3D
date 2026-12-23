@@ -11,6 +11,7 @@ export type TrainingCamPresetKey =
   | 'tcRobotCell'
   | 'tcWarehouseSim'
   | 'tcHeatTreat'
+  | 'tcWestPacking'
   | 'tcGreenMachines'
   | 'tcTestRoom'
   | 'tcClassroom'
