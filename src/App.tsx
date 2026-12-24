@@ -7,6 +7,7 @@ import { LeftMapPanel } from './components/hud/LeftMapPanel';
 import { LiquidGlassFilter } from './components/hud/LiquidGlassFilter';
 import { RightInspectorDrawer } from './components/hud/RightInspectorDrawer';
 import { SafetyApdModal } from './components/hud/SafetyApdModal';
+import { PoweredByLoader } from './components/hud/PoweredByLoader';
 import { SagaLogoLoader } from './components/hud/SagaLogoLoader';
 import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
@@ -104,6 +105,10 @@ export function App() {
       <BottomDock />
       <SplashCurtain />
 
+      <div className="copyright-badge liquid-glass pill" aria-label="Hak Cipta">
+        &copy; {new Date().getFullYear()} Aldi Kurniawan
+      </div>
+
       {/* Smooth branded fade veil with custom line-drawing Saga logo animation */}
       <div
         className={`room-transition-veil ${roomTransitioning ? 'active' : ''}`}
@@ -112,15 +117,18 @@ export function App() {
         aria-hidden={!roomTransitioning}
       >
         {roomTransitionKey > 0 && (
-          <div className="room-transition-center">
-            <SagaLogoLoader key={roomTransitionKey} phase={roomTransitionPhase} />
-            <div className="room-transition-caption">
-              <span className="room-transition-dest">
-                {roomTransitionTarget === 'training' ? 'Training Center' : 'Plan 2'}
-              </span>
-              <span className="room-transition-sub">PT Saga Hikari Tekindo Sejati</span>
+          <>
+            <div className="room-transition-center">
+              <SagaLogoLoader key={roomTransitionKey} phase={roomTransitionPhase} />
+              <div className="room-transition-caption">
+                <span className="room-transition-dest">
+                  {roomTransitionTarget === 'training' ? 'Training Center' : 'Plan 2'}
+                </span>
+                <span className="room-transition-sub">PT Saga Hikari Tekindo Sejati</span>
+              </div>
             </div>
-          </div>
+            <PoweredByLoader key={`pby-${roomTransitionKey}`} />
+          </>
         )}
       </div>
 

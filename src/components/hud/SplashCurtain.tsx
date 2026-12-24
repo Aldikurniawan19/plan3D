@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { usePlantStore } from '../../store/usePlantStore';
+import { PoweredByLoader } from './PoweredByLoader';
 import { SagaLogoLoader } from './SagaLogoLoader';
 
 type SplashPhase = 'closed' | 'opening' | 'done';
@@ -171,6 +172,9 @@ export function SplashCurtain() {
           </div>
         </div>
       </div>
+
+      {/* Animated Powered By Credit starting ahead of Saga Logo line-drawing */}
+      <PoweredByLoader className="splash-powered-by" />
     </div>
   );
 }
