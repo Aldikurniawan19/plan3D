@@ -158,18 +158,19 @@ export const TRAINING_WALK_COLLIDERS: readonly WalkColliderBox[] = [
   { minX: 2.04, maxX: 2.38, minZ: -4.9, maxZ: -0.15, label: 'safety-front-wall-south' },
   // North partition wall + APD mirror
   { minX: 2.15, maxX: 14.0, minZ: -10.8, maxZ: -10.42, label: 'safety-north-partition' },
-  // 2-step handrail practice stairs (North & South handrails solid; center steps walkable West <-> East!)
-  { minX: 5.5, maxX: 7.2, minZ: -9.18, maxZ: -9.06, label: 'safety-stairs-rail-north' },
-  { minX: 5.5, maxX: 7.2, minZ: -8.04, maxZ: -7.92, label: 'safety-stairs-rail-south' },
+  // 2-step handrail practice stairs flush against North partition wall (Z = -9.84, 1.18m width aligned with GREEN walkway & IN door!)
+  { minX: 5.5, maxX: 7.2, minZ: -10.48, maxZ: -10.38, label: 'safety-stairs-rail-north' },
+  { minX: 5.5, maxX: 7.2, minZ: -9.3, maxZ: -9.2, label: 'safety-stairs-rail-south' },
   // 3 color-coded pedal waste bins lined West-to-East in individual blue bays
-  { minX: 6.28, maxX: 8.76, minZ: -7.14, maxZ: -6.42, label: 'safety-waste-bins' },
+  { minX: 6.28, maxX: 8.76, minZ: -7.32, maxZ: -6.6, label: 'safety-waste-bins' },
   // Simulator 5R enclosed royal-blue booth (X: 10.45 .. 13.75, Z: -10.45 .. -5.45)
-  // Individual walls so player can enter via West-North PVC doorway (Z: -10.30 .. -8.38)
-  // and exit via South-West PVC doorway (X: 10.56 .. 12.20)!
+  // Individual walls with compact stair-width PVC doorways:
+  // - Entrance IN on West-North face (Z: -10.32 .. -9.25)
+  // - Exit OUT on South-West face (X: 10.56 .. 11.65)
   { minX: 13.6, maxX: 13.85, minZ: -10.52, maxZ: -5.38, label: 'sim5r-wall-east' },
   { minX: 10.36, maxX: 13.85, minZ: -10.52, maxZ: -10.3, label: 'sim5r-wall-north' },
-  { minX: 12.2, maxX: 13.85, minZ: -5.58, maxZ: -5.38, label: 'sim5r-wall-south-east' },
-  { minX: 10.36, maxX: 10.56, minZ: -8.38, maxZ: -5.38, label: 'sim5r-wall-west-south' },
+  { minX: 11.65, maxX: 13.85, minZ: -5.58, maxZ: -5.38, label: 'sim5r-wall-south-east' },
+  { minX: 10.36, maxX: 10.56, minZ: -9.25, maxZ: -5.38, label: 'sim5r-wall-west-south' },
   // Interior North-East corner PC workstation & South-East 3-tier parts bin + shadow board rack inside Simulator 5R
   { minX: 13.06, maxX: 13.68, minZ: -10.38, maxZ: -9.54, label: 'sim5r-corner-pc-desk' },
   { minX: 13.08, maxX: 13.68, minZ: -7.3, maxZ: -5.54, label: 'sim5r-tool-bin-rack' },
@@ -415,8 +416,8 @@ export function isTrainingWalkPositionClear(x: number, z: number, radius = WALK_
  * Supports smoothly climbing up and down the 2-step Safety Practice Stairs (center X = 6.35, Z = -8.55).
  */
 export function getTrainingWalkFloorHeight(x: number, z: number): number {
-  // Safety Practice Stairs (X: 5.52 .. 7.18, Z: -9.12 .. -7.98)
-  if (z >= -9.12 && z <= -7.98) {
+  // Safety Practice Stairs flush against North partition wall (X: 5.52 .. 7.18, Z: -10.43 .. -9.25)
+  if (z >= -10.43 && z <= -9.25) {
     if (x >= 5.94 && x <= 6.76) return 0.53; // Top center platform
     if ((x >= 5.52 && x < 5.94) || (x > 6.76 && x <= 7.18)) return 0.28; // Step 1 (West) & Step 2 (East)
   }

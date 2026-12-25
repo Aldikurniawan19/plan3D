@@ -109,70 +109,82 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
     }
   };
 
-  // Connected Emerald-Green Glossy Safety Walkways (y = 0.015)
-  // A. North corridor: Zebra Crossing #1 -> Practice Stairs -> Simulator 5R "IN" PVC doorway
+  // Connected Emerald-Green Glossy Safety Walkways (y = 0.015):
+  // ONLY the GREEN walkway (Z: -10.45 .. -9.23) aligns with the Simulator 5R "IN" doorway (Z: -10.45 .. -9.23);
+  // the cobalt-blue non-walkway strip sits cleanly SOUTH of the doorway (Z: -9.23 .. -8.62) against the solid blue wall!
   greenTrack.push(
-    { geo: getRoundedBox(7.98, 0.018, 2.25, 0.003, 1), pos: [6.37, 0.015, -8.525] }, // X: 2.38 .. 10.36, Z: -9.65 .. -7.40
-    // B. West Archway entry corridor (from green archway gate passing West of Polybox island)
-    { geo: getRoundedBox(3.42, 0.018, 2.45, 0.003, 1), pos: [4.09, 0.015, -6.175] }, // X: 2.38 .. 5.80, Z: -7.40 .. -4.95
-    // C. Center walkway in front of the 3 waste bins linking West corridor -> East corridor
-    { geo: getRoundedBox(3.04, 0.018, 1.12, 0.003, 1), pos: [7.32, 0.015, -5.74] }, // X: 5.80 .. 8.84, Z: -6.30 .. -5.18
+    // A. West Archway entry corridor straight North to Zebra Crossing #1 (X: 2.38 .. 3.80, Z: -10.45 .. -4.95)
+    { geo: getRoundedBox(1.42, 0.018, 5.5, 0.003, 1), pos: [3.09, 0.015, -7.7] },
+    // B. Full-width North entry corridor (Z: -10.45 .. -9.23, 1.22 m wide) running DEAD-STRAIGHT from Zebra #1
+    //    -> Practice Stairs -> entire Simulator 5R "IN" doorway (zero blue in front of the door!)
+    { geo: getRoundedBox(6.56, 0.018, 1.22, 0.003, 1), pos: [7.08, 0.015, -9.84] },
+    // C. Complete Emerald-Green Loop surrounding ALL 4 sides of the 3 waste bins (Z: -8.62 .. -5.18,
+    //    leaving the crisp cobalt-blue strip Z: -9.23 .. -8.62 strictly South of the IN doorway!):
+    //    - West leg of bin loop (X: 5.20 .. 6.24, Z: -8.62 .. -5.18)
+    { geo: getRoundedBox(1.04, 0.018, 3.44, 0.003, 1), pos: [5.72, 0.015, -6.9] },
+    //    - North (back) leg behind the 3 waste bins (X: 6.24 .. 8.84, Z: -8.62 .. -7.44)
+    { geo: getRoundedBox(2.6, 0.018, 1.18, 0.003, 1), pos: [7.54, 0.015, -8.03] },
+    //    - South (front) leg in front of the 3 waste bins (X: 6.24 .. 8.84, Z: -6.48 .. -5.18)
+    { geo: getRoundedBox(2.6, 0.018, 1.3, 0.003, 1), pos: [7.54, 0.015, -5.83] },
+    //    - East leg along Simulator 5R West solid wall + full-width 1.22m walkway under Simulator 5R "OUT" PVC doorway (Z: -8.62 .. -4.23)
+    { geo: getRoundedBox(1.52, 0.018, 4.39, 0.003, 1), pos: [9.6, 0.015, -6.425] },
+    { geo: getRoundedBox(1.36, 0.018, 1.22, 0.003, 1), pos: [11.04, 0.015, -4.84] }, // X: 10.36 .. 11.72, Z: -5.45 .. -4.23 (1.22m matching other paths!)
     // D. Center vertical crossing approach straight down to Zebra Crossing #2 (with STOP/YOSHI stencil!)
-    { geo: getRoundedBox(1.48, 0.018, 1.05, 0.003, 1), pos: [8.1, 0.015, -4.66] }, // X: 7.36 .. 8.84, Z: -5.18 .. -4.14
-    // E. East corridor along Simulator 5R West wall + wrapping right under Simulator 5R "OUT" PVC doorway!
-    { geo: getRoundedBox(1.52, 0.018, 2.75, 0.003, 1), pos: [9.6, 0.015, -6.025] }, // X: 8.84 .. 10.36, Z: -7.40 .. -4.65
-    { geo: getRoundedBox(2.34, 0.018, 0.8, 0.003, 1), pos: [11.53, 0.015, -5.05] } // X: 10.36 .. 12.70, Z: -5.45 .. -4.65
+    { geo: getRoundedBox(1.48, 0.018, 1.46, 0.003, 1), pos: [8.1, 0.015, -4.45] } // X: 7.36 .. 8.84, Z: -5.18 .. -3.72
   );
 
-  // Crisp White Perimeter Lines framing the Emerald-Green Walkways (matching Photo!)
-  pushWhiteLine(2.38, -9.65, 10.36, -9.65); // North outer edge
-  pushWhiteLine(2.38, -4.95, 5.8, -4.95); // South edge of West entry corridor
-  pushWhiteLine(5.8, -6.3, 5.8, -4.95); // West edge of Polybox blue island
-  pushWhiteLine(5.8, -5.18, 7.36, -5.18); // North edge of Polybox blue island
-  pushWhiteLine(7.36, -5.18, 7.36, -4.14); // West edge of center crossing approach
-  pushWhiteLine(8.84, -6.3, 8.84, -4.14); // East edge of center crossing approach (straight continuous white line in Photo!)
-  pushWhiteLine(8.84, -4.65, 12.7, -4.65); // South edge of Simulator 5R OUT green walkway
-  pushWhiteLine(12.7, -5.45, 12.7, -4.65); // East end cap of Simulator 5R OUT green walkway
-  pushWhiteLine(10.36, -7.4, 10.36, -5.45); // Along Simulator 5R West wall base
+  // Crisp White Perimeter Lines framing every Green-to-Blue boundary cleanly
+  pushWhiteLine(2.38, -10.45, 10.36, -10.45); // North edge flush with blue partition wall & IN door North edge
+  pushWhiteLine(2.38, -4.95, 3.8, -4.95); // South edge of West entry strip
+  pushWhiteLine(3.8, -9.23, 3.8, -4.95); // East edge of West entry strip
+  pushWhiteLine(3.8, -9.23, 10.36, -9.23); // Straight South edge of North green walkway straight to IN door South jamb!
+  pushWhiteLine(5.2, -8.62, 10.36, -8.62); // North edge of green bin loop (South of the cobalt-blue strip!)
+  pushWhiteLine(5.2, -8.62, 5.2, -5.18); // West outer edge of green bin loop
+  pushWhiteLine(5.2, -5.18, 7.36, -5.18); // South edge of bin loop above Polybox blue island
+  pushWhiteLine(7.36, -5.18, 7.36, -3.72); // West edge of center crossing approach
+  pushWhiteLine(8.84, -6.48, 8.84, -3.72); // East edge of center crossing approach
+  pushWhiteLine(8.84, -4.23, 11.72, -4.23); // South edge of full-width 1.22m Simulator 5R OUT green walkway
+  pushWhiteLine(11.72, -5.45, 11.72, -4.23); // East end cap of Simulator 5R OUT green walkway (aligned with OUT door jamb!)
+  pushWhiteLine(10.36, -8.62, 10.36, -5.45); // Along Simulator 5R West solid wall base
 
-  // 3 Individual White-Outlined Cobalt-Blue Square Bays holding the 3 Pedal Waste Bins (Red, Yellow, Green — Photo!)
-  const binRowZ = -6.78;
-  pushWhiteLine(6.24, -7.26, 8.8, -7.26); // North edge of bin bays
-  pushWhiteLine(6.24, -6.3, 8.8, -6.3); // South edge of bin bays
-  pushWhiteLine(6.24, -7.26, 6.24, -6.3); // West outer edge
-  pushWhiteLine(7.1, -7.26, 7.1, -6.3); // Divider between Red & Yellow bins
-  pushWhiteLine(7.94, -7.26, 7.94, -6.3); // Divider between Yellow & Green bins
-  pushWhiteLine(8.8, -7.26, 8.8, -6.3); // East outer edge
+  // 3 Individual White-Outlined Cobalt-Blue Square Bays holding the 3 Pedal Waste Bins (Red, Yellow, Green)
+  const binRowZ = -6.96;
+  pushWhiteLine(6.24, -7.44, 8.8, -7.44); // North edge of bin bays
+  pushWhiteLine(6.24, -6.48, 8.8, -6.48); // South edge of bin bays
+  pushWhiteLine(6.24, -7.44, 6.24, -6.48); // West outer edge
+  pushWhiteLine(7.1, -7.44, 7.1, -6.48); // Divider between Red & Yellow bins
+  pushWhiteLine(7.94, -7.44, 7.94, -6.48); // Divider between Yellow & Green bins
+  pushWhiteLine(8.8, -7.44, 8.8, -6.48); // East outer edge
 
-  // Zebra Crossing #1 (North-West inside gate leading East to Practice Stairs)
-  whiteFloorLines.push({ geo: getRoundedBox(1.36, 0.017, 1.32, 0.003, 1), pos: [4.48, 0.017, -8.55] });
+  // Zebra Crossing #1 (Flush against North wall, aligned cleanly with 1.22 m green walkway & IN door!)
+  whiteFloorLines.push({ geo: getRoundedBox(1.36, 0.017, 1.2, 0.003, 1), pos: [4.48, 0.017, -9.84] });
   for (let i = 0; i < 3; i++) {
     darkSteel.push({
-      geo: getRoundedBox(0.22, 0.019, 1.24, 0.002, 1),
-      pos: [4.08 + i * 0.4, 0.0185, -8.55],
+      geo: getRoundedBox(0.22, 0.019, 1.12, 0.002, 1),
+      pos: [4.08 + i * 0.4, 0.0185, -9.84],
     });
   }
 
-  // FOREGROUND RED DANGER ZONES + CENTER WHITE-AND-BLACK ZEBRA CROSSING #2 (Exact match to Photo foreground!)
-  // West Glossy Red Danger Zone (X: 4.10 .. 7.36, Z: -4.14 .. -2.42)
-  redParts.push({ geo: getRoundedBox(3.26, 0.016, 1.72, 0.003, 1), pos: [5.73, 0.0145, -3.28] });
-  // East Glossy Red Danger Zone (X: 8.84 .. 13.45, Z: -4.14 .. -2.42)
-  redParts.push({ geo: getRoundedBox(4.61, 0.016, 1.72, 0.003, 1), pos: [11.145, 0.0145, -3.28] });
+  // FOREGROUND RED DANGER ZONES + CENTER WHITE-AND-BLACK ZEBRA CROSSING #2 (shifted slightly South to Z: -3.72 .. -2.12!)
+  // West Glossy Red Danger Zone (X: 4.10 .. 7.36, Z: -3.72 .. -2.12)
+  redParts.push({ geo: getRoundedBox(3.26, 0.016, 1.6, 0.003, 1), pos: [5.73, 0.0145, -2.92] });
+  // East Glossy Red Danger Zone (X: 8.84 .. 13.45, Z: -3.72 .. -2.12)
+  redParts.push({ geo: getRoundedBox(4.61, 0.016, 1.6, 0.003, 1), pos: [11.145, 0.0145, -2.92] });
 
-  // Center White-and-Black Zebra Crossing #2 (X: 7.36 .. 8.84, Z: -4.14 .. -2.42) with 2 bold horizontal black bars!
-  whiteFloorLines.push({ geo: getRoundedBox(1.48, 0.017, 1.72, 0.003, 1), pos: [8.1, 0.016, -3.28] });
+  // Center White-and-Black Zebra Crossing #2 (X: 7.36 .. 8.84, Z: -3.72 .. -2.12) with 2 bold horizontal black bars!
+  whiteFloorLines.push({ geo: getRoundedBox(1.48, 0.017, 1.6, 0.003, 1), pos: [8.1, 0.016, -2.92] });
   darkSteel.push(
-    { geo: getRoundedBox(1.4, 0.019, 0.34, 0.002, 1), pos: [8.1, 0.0185, -3.54] },
-    { geo: getRoundedBox(1.4, 0.019, 0.34, 0.002, 1), pos: [8.1, 0.0185, -2.92] }
+    { geo: getRoundedBox(1.4, 0.019, 0.32, 0.002, 1), pos: [8.1, 0.0185, -3.18] },
+    { geo: getRoundedBox(1.4, 0.019, 0.32, 0.002, 1), pos: [8.1, 0.0185, -2.6] }
   );
 
   // Crisp White Borders framing both Red Danger Zones & Zebra Crossing #2
-  pushWhiteLine(4.1, -4.14, 13.45, -4.14); // North border of Red Zones + Zebra #2
-  pushWhiteLine(4.1, -2.42, 13.45, -2.42); // South border of Red Zones + Zebra #2
-  pushWhiteLine(4.1, -4.14, 4.1, -2.42); // West border of West Red Zone
-  pushWhiteLine(7.36, -4.14, 7.36, -2.42); // Left edge of Zebra #2
-  pushWhiteLine(8.84, -4.14, 8.84, -2.42); // Right edge of Zebra #2
-  pushWhiteLine(13.45, -4.14, 13.45, -2.42); // East border of East Red Zone
+  pushWhiteLine(4.1, -3.72, 13.45, -3.72); // North border of Red Zones + Zebra #2
+  pushWhiteLine(4.1, -2.12, 13.45, -2.12); // South border of Red Zones + Zebra #2
+  pushWhiteLine(4.1, -3.72, 4.1, -2.12); // West border of West Red Zone
+  pushWhiteLine(7.36, -3.72, 7.36, -2.12); // Left edge of Zebra #2
+  pushWhiteLine(8.84, -3.72, 8.84, -2.12); // Right edge of Zebra #2
+  pushWhiteLine(13.45, -3.72, 13.45, -2.12); // East border of East Red Zone
 
   // 2. WEST FRONT FACADE (X = 2.18, facing West -X toward Center Green Walkway — Photo 1)
   // Left Low Wall (Z: -10.6 .. -7.5, H = 1.42 m)
@@ -217,10 +229,10 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
   darkSteel.push({ geo: getRoundedBox(0.62, 1.98, 0.05, 0.01, 1), pos: [3.28, 1.18, -10.45] });
   mirrorGlass.push({ geo: getRoundedBox(0.56, 1.92, 0.02, 0.005, 1), pos: [3.28, 1.18, -10.42] });
 
-  // 4. 2-STEP HANDRAIL PRACTICE STAIRS (Tangga Simulasi — crisp trapezoid pipe handrails & full support frame)
+  // 4. 2-STEP HANDRAIL PRACTICE STAIRS (1.18 m wide, centered at Z = -9.84 — 100% aligned with GREEN walkway & IN door!)
   const stX = 6.35;
-  const stZ = -8.55;
-  const stHalfD = 0.57;
+  const stZ = -9.84;
+  const stHalfD = 0.59;
   // Ascending Step 1 (West), Top Platform (Center), Descending Step 2 (East)
   const addStairTread = (tx: number, ty: number, tw: number, td: number) => {
     whiteTrim.push({ geo: getRoundedBox(tw + 0.04, 0.055, td + 0.04, 0.01, 1), pos: [tx, ty, stZ] });
@@ -232,9 +244,9 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
       yellowAccent.push({ geo: getRoundedBox(0.08, 0.07, 0.024, 0.001, 1), pos: [tx, ty + 0.009, stZ + laneZ] });
     }
   };
-  addStairTread(stX - 0.62, 0.25, 0.42, 1.1);
-  addStairTread(stX, 0.5, 0.82, 1.1);
-  addStairTread(stX + 0.62, 0.25, 0.42, 1.1);
+  addStairTread(stX - 0.62, 0.25, 0.42, 1.12);
+  addStairTread(stX, 0.5, 0.82, 1.12);
+  addStairTread(stX + 0.62, 0.25, 0.42, 1.12);
 
   // Exact trapezoid handrail geometry: outer posts (stX ± 0.83, h=1.06) -> inner posts (stX ± 0.41, h=1.38)
   const outerH = 1.06;
@@ -308,45 +320,52 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
   const bCx = (bMinX + bMaxX) / 2;
   const bCz = (bMinZ + bMaxZ) / 2;
 
-  // Solid back, North, split South (with West PVC Exit Doorway X: 10.45 .. 12.25), roof panels + West South-half front wall
-  const exitDoorMaxX = 12.25;
-  const southSolidW = bMaxX - exitDoorMaxX; // 1.50 m (East solid section beside 3-tier bin rack)
-  const exitDoorW = exitDoorMaxX - bMinX; // 1.80 m
-  const exitDoorCx = (bMinX + exitDoorMaxX) / 2; // 11.35
+  // Solid back, North, split South (with West PVC Exit Doorway X: 10.45 .. 11.67, 1.22m matching stair width!),
+  // roof panels + West South-half front wall (with North PVC Entrance Doorway Z: -10.45 .. -9.23, 1.22m matching stair width!)
+  const inDoorEndZ = -9.23; // 1.22 m wide entrance straight in line with Practice Stairs (Z: -10.52 .. -9.38)
+  const inDoorW = inDoorEndZ - bMinZ; // 1.22 m
+  const inDoorCz = (bMinZ + inDoorEndZ) / 2; // -9.84
+  const westSolidD = bMaxZ - inDoorEndZ; // 3.78 m
+  const westSolidCz = (inDoorEndZ + bMaxZ) / 2; // -7.34
+
+  const exitDoorMaxX = 11.67; // 1.22 m wide exit matching entrance & stair width
+  const southSolidW = bMaxX - exitDoorMaxX; // 2.08 m (East solid section beside 3-tier bin rack)
+  const exitDoorW = exitDoorMaxX - bMinX; // 1.22 m
+  const exitDoorCx = (bMinX + exitDoorMaxX) / 2; // 11.06
 
   royalBlue.push(
     { geo: getRoundedBox(0.12, bH, bD, 0.01, 1), pos: [bMaxX - 0.06, bH / 2, bCz] },
     { geo: getRoundedBox(bW, bH, 0.12, 0.01, 1), pos: [bCx, bH / 2, bMinZ + 0.06] },
-    // South wall split: solid East panel (X: 12.25 .. 13.75) + transom above West PVC Exit Doorway (X: 10.45 .. 12.25)
+    // South wall split: solid East panel (X: 11.67 .. 13.75) + transom above West PVC Exit Doorway (X: 10.45 .. 11.67)
     { geo: getRoundedBox(southSolidW, bH, 0.12, 0.01, 1), pos: [exitDoorMaxX + southSolidW / 2, bH / 2, bMaxZ - 0.06] },
     { geo: getRoundedBox(exitDoorW, 0.48, 0.12, 0.01, 1), pos: [exitDoorCx, bH - 0.24, bMaxZ - 0.06] },
     { geo: getRoundedBox(bW, 0.12, bD, 0.01, 1), pos: [bCx, bH - 0.06, bCz] },
-    // West front wall: solid South panel (Z: -8.35 .. -5.45) + transom above North PVC doorway
-    { geo: getRoundedBox(0.12, bH, 2.9, 0.01, 1), pos: [bMinX, bH / 2, -6.9] },
-    { geo: getRoundedBox(0.12, 0.48, 2.1, 0.01, 1), pos: [bMinX, bH - 0.24, -9.4] }
+    // West front wall: solid South panel (Z: -9.23 .. -5.45) + transom above North PVC Entrance Doorway (Z: -10.45 .. -9.23)
+    { geo: getRoundedBox(0.12, bH, westSolidD, 0.01, 1), pos: [bMinX, bH / 2, westSolidCz] },
+    { geo: getRoundedBox(0.12, 0.48, inDoorW, 0.01, 1), pos: [bMinX, bH - 0.24, inDoorCz] }
   );
-  // Cream-white corner frame posts around Simulator 5R booth & both PVC doorways
+  // Cream-white corner frame posts around Simulator 5R booth & both compact stair-width PVC doorways
   whiteTrim.push(
     { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMinZ] },
     { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMaxZ] },
-    { geo: getRoundedBox(0.16, bH + 0.04, 0.14, 0.01, 1), pos: [bMinX, bH / 2, -8.35] },
+    { geo: getRoundedBox(0.16, bH + 0.04, 0.14, 0.01, 1), pos: [bMinX, bH / 2, inDoorEndZ] },
     { geo: getRoundedBox(0.14, bH + 0.04, 0.16, 0.01, 1), pos: [exitDoorMaxX, bH / 2, bMaxZ] },
     { geo: getRoundedBox(0.16, 0.08, bD + 0.04, 0.01, 1), pos: [bMinX, bH + 0.02, bCz] },
     { geo: getRoundedBox(bW + 0.04, 0.08, 0.16, 0.01, 1), pos: [bCx, bH + 0.02, bMaxZ] }
   );
 
-  // Translucent PVC Strip Curtain hanging in Simulator 5R West Entrance doorway (6 overlapping strips)
-  for (let s = 0; s < 6; s++) {
+  // Translucent PVC Strip Curtain hanging in Simulator 5R West Entrance doorway (4 overlapping strips, 1.22m wide!)
+  for (let s = 0; s < 4; s++) {
     clearPvc.push({
       geo: getRoundedBox(0.015, 2.34, 0.3, 0.003, 1),
-      pos: [bMinX + (s % 2 === 0 ? -0.012 : 0.012), 1.2, -10.22 + s * 0.34],
+      pos: [bMinX + (s % 2 === 0 ? -0.012 : 0.012), 1.2, bMinZ + 0.21 + s * 0.27],
     });
   }
-  // Translucent PVC Strip Curtain hanging in Simulator 5R South Exit doorway (5 overlapping strips, matching entrance!)
-  for (let s = 0; s < 5; s++) {
+  // Translucent PVC Strip Curtain hanging in Simulator 5R South Exit doorway (4 overlapping strips, 1.22m wide!)
+  for (let s = 0; s < 4; s++) {
     clearPvc.push({
-      geo: getRoundedBox(0.32, 2.34, 0.015, 0.003, 1),
-      pos: [bMinX + 0.24 + s * 0.33, 1.2, bMaxZ - 0.06 + (s % 2 === 0 ? -0.012 : 0.012)],
+      geo: getRoundedBox(0.3, 2.34, 0.015, 0.003, 1),
+      pos: [bMinX + 0.21 + s * 0.27, 1.2, bMaxZ - 0.06 + (s % 2 === 0 ? -0.012 : 0.012)],
     });
   }
 
@@ -459,10 +478,10 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
     { geo: new THREE.CylinderGeometry(0.016, 0.016, 1.66, 8), pos: [pcWallX - 0.02, 0.83, rkMinZ + 0.02] },
     { geo: new THREE.CylinderGeometry(0.016, 0.016, 2.65, 8), pos: [pcWallX - 0.02, 1.34, rkMaxZ - 0.02] },
     { geo: new THREE.CylinderGeometry(0.016, 0.016, 1.04, 8), pos: [rkMinX + 0.02, 0.52, rkMaxZ - 0.02] },
-    // Interior South wall horizontal silver pipe rails (strictly on solid East panel X: 12.28 .. 13.60, keeping Exit Doorway clear!)
-    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, 0.08, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
-    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, shelfY, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
-    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, 1.66, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    // Interior South wall horizontal silver pipe rails (strictly on solid East panel X: 11.72 .. 13.60, keeping Exit Doorway clear!)
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.88, 8), pos: [12.66, 0.08, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.88, 8), pos: [12.66, shelfY, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.88, 8), pos: [12.66, 1.66, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
     { geo: new THREE.CylinderGeometry(0.015, 0.015, 0.96, 8), pos: [12.35, 0.56, rkMaxZ - 0.02] }
   );
 
@@ -843,11 +862,11 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
       ))}
 
       {/* INTERIOR FLOOR FOOTPRINT STENCILS AT ZEBRA CROSSINGS */}
-      <mesh position={[3.5, 0.027, -8.55]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
-        <planeGeometry args={[0.85, 0.72]} />
+      <mesh position={[3.35, 0.027, -9.84]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
+        <planeGeometry args={[0.84, 0.72]} />
         <meshStandardMaterial map={tex.footprint} roughness={0.35} />
       </mesh>
-      <mesh position={[8.1, 0.027, -4.18]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[8.1, 0.027, -3.76]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[0.76, 0.68]} />
         <meshStandardMaterial map={tex.footprint} roughness={0.35} />
       </mesh>
@@ -881,16 +900,16 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
       </mesh>
 
       {/* "SIMULATOR 5R" BOOTH FRONT & EXIT GRAPHICS */}
-      <mesh position={[10.38, 2.68, -9.4]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[10.38, 2.68, -9.84]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.42, 0.2]} />
         <meshStandardMaterial map={tex.signIn} roughness={0.3} />
       </mesh>
       {/* Matching "OUT" signs above South PVC Exit Doorway (both inside & outside faces) */}
-      <mesh position={[11.35, 2.68, -5.58]} rotation={[0, Math.PI, 0]}>
+      <mesh position={[11.06, 2.68, -5.58]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[0.46, 0.2]} />
         <meshStandardMaterial map={tex.signOut} roughness={0.3} />
       </mesh>
-      <mesh position={[11.35, 2.68, -5.38]}>
+      <mesh position={[11.06, 2.68, -5.38]}>
         <planeGeometry args={[0.46, 0.2]} />
         <meshStandardMaterial map={tex.signOut} roughness={0.3} />
       </mesh>
