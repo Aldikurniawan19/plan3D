@@ -125,7 +125,7 @@ export function App() {
       <SplashCurtain />
 
       <div className="copyright-badge liquid-glass pill" aria-label="Hak Cipta">
-        &copy; {new Date().getFullYear()} Aldi Kurniawan
+        &copy; {new Date().getFullYear()} Aldi Kurniawan X Nanda Indra S
       </div>
 
       {/* Smooth branded fade veil with custom line-drawing Saga logo animation */}
