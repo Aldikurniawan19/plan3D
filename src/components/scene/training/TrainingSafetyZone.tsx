@@ -18,6 +18,7 @@ import {
   getTcSim5rRapihkanSignTexture,
 } from '../../../three/textures';
 import { TrainingSafetyMannequin } from './TrainingSafetyMannequin';
+import { TrainingSafetyWalker } from './TrainingSafetyWalker';
 
 // Safety Dojo / Safety Zone occupies strictly the South portion of the Right wing of Ruang Tes & Kelas
 // (X: +2.05 .. +13.85, Z: -10.8 .. -0.22), leaving the North portion (Z: -10.8 .. -32) open for future stations
@@ -812,6 +813,9 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
 
       {/* INTERACTIVE FULL-HEIGHT PPE SAFETY MANNEQUIN (Click to focus & customize APD gear!) */}
       <TrainingSafetyMannequin />
+
+      {/* ANIMATED SAFETY TRAINEE WALKING THE GREEN SAFETY COURSE & PERFORMING YOSHI POINTING */}
+      <TrainingSafetyWalker />
 
       {/* Rotating/Pulsing Red Safety Beacon Lamp at top-right corner of green archway */}
       <mesh position={[2.12, 3.16, -4.46]}>

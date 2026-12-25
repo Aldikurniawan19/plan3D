@@ -9,7 +9,7 @@ import { mergeTransformedGeometries } from '../../../three/geometryUtils';
 import { MATS } from '../../../three/materials';
 import { getHazardStripeTexture, getTcSmallLabelTexture } from '../../../three/textures';
 
-const MODEL_URL = `${import.meta.env.BASE_URL}models/safety-human.glb`;
+const MODEL_URL = `${import.meta.env.BASE_URL}models/human-pointing-yoshi.glb`;
 const MANNEQUIN_WORLD_POS = new THREE.Vector3(3.55, 1.25, -0.76);
 
 const LED_GREEN = new THREE.Color(0x22c55e);
@@ -335,7 +335,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
   auraRingRef: React.RefObject<THREE.Mesh | null>;
   auraMatRef: React.RefObject<THREE.MeshStandardMaterial | null>;
 }) {
-  const gltf = useGLTF(MODEL_URL, false, true);
+  const gltf = useGLTF(MODEL_URL);
   const rawApdGeos = useMemo(() => getHumanCharacterGeos(), []);
   const apdGeos = useMemo(() => getMergedApdGeos(), []);
 
@@ -395,67 +395,80 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
           sm.material = sm.material.clone();
         }
         const mat = sm.material as THREE.MeshStandardMaterial;
+        const smLower = sm.name.toLowerCase();
+        const needsPrune = (keep: readonly string[]) =>
+          (sm.geometry.morphAttributes.position?.length ?? 0) > keep.length;
 
-        if (mat.name === 'Human.body') {
+        if (mat.name === 'Human.body' || smLower.includes('body_base')) {
           bodyMat = mat;
           mat.roughness = 0.52;
           mat.metalness = 0.01;
           mat.emissive.copy(SKIN_WARM_EMISSIVE);
           mat.emissiveIntensity = 0;
           sm.receiveShadow = true;
-          const pruned = pruneGeometryMorphs(sm, BODY_MORPHS, false);
-          if (pruned) {
-            pruned.computeBoundingSphere();
-            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
-            clonedGeos.push(pruned);
+          if (needsPrune(BODY_MORPHS)) {
+            const pruned = pruneGeometryMorphs(sm, BODY_MORPHS, false);
+            if (pruned) {
+              pruned.computeBoundingSphere();
+              if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+              clonedGeos.push(pruned);
+            }
           }
-          morphMeshes.push(sm);
-        } else if (mat.name === 'Human.high-poly') {
+          if (sm.morphTargetDictionary && sm.morphTargetInfluences) morphMeshes.push(sm);
+        } else if (mat.name === 'Human.high-poly' || smLower.includes('eyes_cornea')) {
           mat.roughness = 0.06;
           mat.metalness = 0.05;
-          const pruned = pruneGeometryMorphs(sm, EYE_MORPHS, true);
-          if (pruned) {
-            pruned.computeBoundingSphere();
-            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
-            clonedGeos.push(pruned);
+          if (needsPrune(EYE_MORPHS)) {
+            const pruned = pruneGeometryMorphs(sm, EYE_MORPHS, true);
+            if (pruned) {
+              pruned.computeBoundingSphere();
+              if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+              clonedGeos.push(pruned);
+            }
           }
-          morphMeshes.push(sm);
-        } else if (mat.name === 'Human.mindfront_eyebrows_02') {
-          browsMesh = sm;
-          const pruned = pruneGeometryMorphs(sm, BROW_MORPHS, true);
-          if (pruned) {
-            pruned.computeBoundingSphere();
-            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
-            clonedGeos.push(pruned);
-          }
-          morphMeshes.push(sm);
-        } else if (mat.name === 'Human.mindfront_eyelashes_02') {
+          if (sm.morphTargetDictionary && sm.morphTargetInfluences) morphMeshes.push(sm);
+        } else if (mat.name === 'Human.mindfront_eyelashes_02' || smLower.includes('eyelash')) {
           lashesMesh = sm;
           sm.visible = false; // Micro-LOD: only rendered in close-up (< 2.6 m / Fokus Wajah)!
-          const pruned = pruneGeometryMorphs(sm, LASH_MORPHS, true);
-          if (pruned) {
-            pruned.computeBoundingSphere();
-            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
-            clonedGeos.push(pruned);
+          if (needsPrune(LASH_MORPHS)) {
+            const pruned = pruneGeometryMorphs(sm, LASH_MORPHS, true);
+            if (pruned) {
+              pruned.computeBoundingSphere();
+              if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+              clonedGeos.push(pruned);
+            }
           }
-          morphMeshes.push(sm);
-        } else if (mat.name === 'Human.teeth_base') {
+          if (sm.morphTargetDictionary && sm.morphTargetInfluences) morphMeshes.push(sm);
+        } else if (mat.name === 'Human.mindfront_eyebrows_02' || smLower.includes('eyebrow')) {
+          browsMesh = sm;
+          if (needsPrune(BROW_MORPHS)) {
+            const pruned = pruneGeometryMorphs(sm, BROW_MORPHS, true);
+            if (pruned) {
+              pruned.computeBoundingSphere();
+              if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+              clonedGeos.push(pruned);
+            }
+          }
+          if (sm.morphTargetDictionary && sm.morphTargetInfluences) morphMeshes.push(sm);
+        } else if (mat.name === 'Human.teeth_base' || smLower.includes('teeth')) {
           teethMesh = sm;
           sm.visible = false; // Micro-LOD: enabled only when focused & mouth smiling open!
-          const pruned = pruneGeometryMorphs(sm, TEETH_MORPHS, true);
-          if (pruned) {
-            pruned.computeBoundingSphere();
-            if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
-            clonedGeos.push(pruned);
+          if (needsPrune(TEETH_MORPHS)) {
+            const pruned = pruneGeometryMorphs(sm, TEETH_MORPHS, true);
+            if (pruned) {
+              pruned.computeBoundingSphere();
+              if (pruned.boundingSphere) pruned.boundingSphere.radius += 0.65;
+              clonedGeos.push(pruned);
+            }
           }
-          morphMeshes.push(sm);
-        } else if (mat.name === 'Human.tongue01') {
+          if (sm.morphTargetDictionary && sm.morphTargetInfluences) morphMeshes.push(sm);
+        } else if (mat.name === 'Human.tongue01' || smLower.includes('tongue')) {
           sm.visible = false; // Hidden permanently (zero draw call & zero morph overhead)
-        } else if (mat.name === 'Human.female_casualsuit01') {
-          mat.roughness = 0.72;
+        } else if (mat.name === 'Human.female_casualsuit01' || smLower.includes('outfit')) {
+          mat.roughness = 0.74;
           mat.metalness = 0.02;
           sm.receiveShadow = true;
-        } else if (mat.name === 'Human.ponytail01') {
+        } else if (mat.name === 'Human.ponytail01' || smLower.includes('ponytail')) {
           mat.roughness = 0.45;
           mat.alphaTest = 0.35;
           mat.side = THREE.DoubleSide;
@@ -744,7 +757,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
     };
 
     setScaleVis(helmetRef, vHelmet, 0.88, 0.9, 0.92);
-    setScaleVis(vestRef, vVest, 0.85, 0.88, 0.95);
+    setScaleVis(vestRef, vVest, 0.91, 0.89, 1.02);
     setScaleVis(rBootRef, vBoots, 0.92, 0.92, 0.95);
     setScaleVis(lBootRef, vBoots, 0.92, 0.92, 0.95);
     setScaleVis(rGloveRef, vGloves, 1, 1, 1);
@@ -1153,7 +1166,7 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
   const lHandBone = rig.bones.get('LeftHand');
 
   return (
-    <group ref={avatarRootRef} position={[0, 0.14, 0]} rotation={[0, Math.PI, 0]} scale={1.04}>
+    <group ref={avatarRootRef} position={[0, 0.14, 0]} rotation={[0, Math.PI, 0]} scale={1.053}>
       <primitive object={rig.scene} />
 
       {/* BONE-MOUNTED APD #1 & #4: MERGED HARD HAT + CURVED MASK & SAFETY GLASSES */}
@@ -1179,11 +1192,11 @@ const RealisticHumanActor = memo(function RealisticHumanActor({
           headBone.bone
         )}
 
-      {/* BONE-MOUNTED APD #2: MERGED TAILORED HI-VIS SAFETY VEST (3 draw calls total!) */}
+      {/* BONE-MOUNTED APD #2: MERGED TAILORED HI-VIS SAFETY VEST (fitted cleanly over Saga Hikari uniform) */}
       {spine2Bone &&
         createPortal(
           <group quaternion={spine2Bone.qBoneWInv}>
-            <group ref={vestRef} position={[0, -0.303, 0.063]} rotation={[0, Math.PI, 0]} scale={[0.85, 0.88, 0.95]}>
+            <group ref={vestRef} position={[0, -0.303, 0.065]} rotation={[0, Math.PI, 0]} scale={[0.91, 0.89, 1.02]}>
               <mesh geometry={apdGeos.vestLime} material={apdMats.hiVisVest} receiveShadow />
               <mesh geometry={apdGeos.vestOrange} material={apdMats.vestAccentRed} />
               <mesh geometry={apdGeos.vestSilver} material={apdMats.vestReflective} />
