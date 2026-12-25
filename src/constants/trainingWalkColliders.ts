@@ -161,8 +161,8 @@ export const TRAINING_WALK_COLLIDERS: readonly WalkColliderBox[] = [
   // 2-step handrail practice stairs (North & South handrails solid; center steps walkable West <-> East!)
   { minX: 5.5, maxX: 7.2, minZ: -9.18, maxZ: -9.06, label: 'safety-stairs-rail-north' },
   { minX: 5.5, maxX: 7.2, minZ: -8.04, maxZ: -7.92, label: 'safety-stairs-rail-south' },
-  // 3 color-coded pedal waste bins island
-  boxCenter(7.45, -5.95, 0.62, 2.02, 'safety-waste-bins'),
+  // 3 color-coded pedal waste bins lined West-to-East in individual blue bays
+  { minX: 6.28, maxX: 8.76, minZ: -7.14, maxZ: -6.42, label: 'safety-waste-bins' },
   // Simulator 5R enclosed royal-blue booth (X: 10.45 .. 13.75, Z: -10.45 .. -5.45)
   // Individual walls so player can enter via West-North PVC doorway (Z: -10.30 .. -8.38)
   // and exit via South-West PVC doorway (X: 10.56 .. 12.20)!
@@ -176,9 +176,8 @@ export const TRAINING_WALK_COLLIDERS: readonly WalkColliderBox[] = [
   // PPE Safety Mannequin & Distracted-Walking Standee
   boxCenter(3.55, -0.76, 0.68, 0.68, 'safety-mannequin'),
   boxCenter(4.55, -2.65, 0.68, 0.68, 'safety-distracted-standee'),
-  // Blue polybox stack + pedestal sign stand
-  boxCenter(6.25, -3.65, 0.74, 0.62, 'safety-polybox-stack'),
-  boxCenter(6.55, -2.85, 0.56, 0.44, 'safety-polybox-sign'),
+  // Blue polybox stack + pedestal sign stand on blue island left of Zebra #2
+  { minX: 5.9, maxX: 6.72, minZ: -5.02, maxZ: -4.18, label: 'safety-polybox-stack' },
   // Heading safety simulator bench + drop-cage + gravity chute simulator
   boxCenter(5.65, -1.02, 2.16, 0.96, 'safety-heading-bench'),
   { minX: 7.56, maxX: 10.18, minZ: -1.9, maxZ: -1.0, label: 'safety-dropcage-chute' },
