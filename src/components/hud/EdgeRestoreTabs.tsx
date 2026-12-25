@@ -3,6 +3,7 @@ import { usePlantStore } from '../../store/usePlantStore';
 
 export function EdgeRestoreTabs() {
   const activeRoom = usePlantStore((s) => s.activeRoom);
+  const walkMode = usePlantStore((s) => s.walkMode);
   const cleanMode = usePlantStore((s) => s.cleanMode);
   const panels = usePlantStore((s) => s.panels);
   const selectedId = usePlantStore((s) => s.selectedId);
@@ -62,7 +63,7 @@ export function EdgeRestoreTabs() {
 
       <button
         id="tab-bottom"
-        className={`edge-tab ${!cleanMode && panels.bottomHidden ? 'visible' : ''}`}
+        className={`edge-tab ${!cleanMode && panels.bottomHidden && !(activeRoom === 'training' && walkMode) ? 'visible' : ''}`}
         type="button"
         title="Tampilkan Navigasi Kamera & Zoom"
         onClick={() => setPanelHidden('bottomHidden', false)}

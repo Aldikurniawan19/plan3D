@@ -8467,3 +8467,40 @@ export function getTcHdTrainingBannerTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Blue-and-white interior sign inside Simulator 5R booth: "RAPIHKAN BENDA KERJA SETELAH PEMAKAIAN".
+ */
+export function getTcSim5rRapihkanSignTexture(): THREE.CanvasTexture {
+  const key = 'tc-sim5r-rapihkan-sign-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 360;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  // White outer frame + royal-blue inner field matching factory photo
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1e50b5';
+  ctx.fillRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 44px "Inter", sans-serif';
+  ctx.fillText('RAPIHKAN BENDA', W / 2, 108);
+  ctx.fillText('KERJA SETELAH', W / 2, 180);
+  ctx.fillText('PEMAKAIAN', W / 2, 252);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

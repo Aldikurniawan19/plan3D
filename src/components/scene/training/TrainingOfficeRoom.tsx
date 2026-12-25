@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TRAINING_CENTER } from '../../../constants/trainingCenterConfig';
-import { usePlantStore } from '../../../store/usePlantStore';
+import { simRuntime, usePlantStore } from '../../../store/usePlantStore';
 import { GeometryPart, mergeTransformedGeometries } from '../../../three/geometryUtils';
 import { MATS, getRoundedBox } from '../../../three/materials';
 import {
@@ -461,10 +461,14 @@ export const TrainingOfficeRoom = memo(function TrainingOfficeRoom() {
     const dt = Math.min(rawDelta, 0.05);
     const { roofMode, lightsOn } = usePlantStore.getState();
 
-    const target = doorOpen ? 1 : 0;
+    const doorMidZ = (DOOR_Z_START + DOOR_Z_END) / 2;
+    const walkNearDoor =
+      simRuntime.walk.active &&
+      Math.hypot(simRuntime.walk.x - OF_MAX_X, simRuntime.walk.z - doorMidZ) < 2.35;
+    const target = doorOpen || walkNearDoor ? 1 : 0;
     doorSlideRef.current += (target - doorSlideRef.current) * Math.min(1, dt * 6.5);
     if (doorLeafRef.current) {
-      doorLeafRef.current.position.z = (DOOR_Z_START + DOOR_Z_END) / 2 - doorSlideRef.current * 1.1;
+      doorLeafRef.current.position.z = doorMidZ - doorSlideRef.current * 1.1;
     }
 
     // Sync office ceiling & LED tubes with Ruang Tes & Kelas plafon:

@@ -5,6 +5,16 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { CAM_PRESETS, PLANT, PRODUCTION_FLOW_STEPS } from '../../constants/plantConfig';
 import { TRAINING_CENTER } from '../../constants/trainingCenterConfig';
+import {
+  getTrainingWalkFloorHeight,
+  getTrainingWalkZoneLabel,
+  isTrainingWalkPositionClear,
+  moveTrainingWalkPlayer,
+  resolveTrainingWalkCollision,
+  WALK_DEFAULT_SPAWN,
+  WALK_EYE_HEIGHT,
+  WALK_INTERIOR_BOUNDS,
+} from '../../constants/trainingWalkColliders';
 import { simRuntime, usePlantStore } from '../../store/usePlantStore';
 
 const _tmpOffset = new THREE.Vector3();
@@ -18,6 +28,12 @@ const _cinPosA = new THREE.Vector3();
 const _cinPosB = new THREE.Vector3();
 const _cinTgtA = new THREE.Vector3();
 const _cinTgtB = new THREE.Vector3();
+const _walkEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+const WALK_SPEED = 3.45;
+const WALK_SPRINT_SPEED = 5.9;
+const WALK_PITCH_LIMIT = 1.22; // ~70 deg up/down
+const WALK_LOOK_SENSITIVITY_DRAG = 0.0038;
 
 // Safe interior wall clearance margins dynamically selected from the active room
 const WALL_PAD = 1.15;
@@ -155,11 +171,19 @@ function zoomPctToDist(pct: number): number {
 
 export function CameraRig() {
   const activeRoom = usePlantStore((s) => s.activeRoom);
+  const walkMode = usePlantStore((s) => s.walkMode);
+  const isWalkActive = activeRoom === 'training' && walkMode;
   const activeBounds = activeRoom === 'training' ? TRAINING_CENTER : PLANT;
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const tourAngleRef = useRef(0);
   const pressedKeysRef = useRef<Set<string>>(new Set());
-  const { camera } = useThree();
+  const dragLookRef = useRef<{ active: boolean; pointerId: number; lastX: number; lastY: number }>({
+    active: false,
+    pointerId: -1,
+    lastX: 0,
+    lastY: 0,
+  });
+  const { camera, gl } = useThree();
 
   const syncZoomFromCamera = () => {
     const ctrl = controlsRef.current;
@@ -268,6 +292,7 @@ export function CameraRig() {
     };
 
     simRuntime.cameraControlBridge.focusPoint = (pt, dist = 6.2) => {
+      if (simRuntime.walk.active) return;
       const ctrl = controlsRef.current;
       if (!ctrl) return;
       // Preserve current horizontal viewing azimuth while gliding smoothly to close-up height
@@ -287,6 +312,95 @@ export function CameraRig() {
       );
     };
 
+    simRuntime.cameraControlBridge.enterWalkMode = () => {
+      const ctrl = controlsRef.current;
+      simRuntime.camLerp.active = false;
+
+      // Determine smart spawn position: stay at current camera XZ if standing cleanly inside,
+      // otherwise fall back to orbit target XZ if walkable, or default center aisle.
+      let spawnX: number = WALK_DEFAULT_SPAWN.x;
+      let spawnZ: number = WALK_DEFAULT_SPAWN.z;
+      let spawnYaw: number = WALK_DEFAULT_SPAWN.yaw;
+      let spawnPitch: number = WALK_DEFAULT_SPAWN.pitch;
+
+      camera.getWorldDirection(_tmpForward);
+      const camHorizontalDist = Math.hypot(_tmpForward.x, _tmpForward.z);
+      const curYaw = camHorizontalDist > 0.05 ? Math.atan2(-_tmpForward.x, -_tmpForward.z) : 0;
+
+      if (camera.position.y < 6.8 && isTrainingWalkPositionClear(camera.position.x, camera.position.z)) {
+        spawnX = camera.position.x;
+        spawnZ = camera.position.z;
+        spawnYaw = curYaw;
+        spawnPitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(_tmpForward.y, -0.5, 0.35)), -0.32, 0.22);
+      } else if (ctrl && isTrainingWalkPositionClear(ctrl.target.x, ctrl.target.z)) {
+        spawnX = ctrl.target.x;
+        spawnZ = ctrl.target.z;
+        spawnYaw = curYaw;
+        spawnPitch = -0.05;
+      } else {
+        const clamped = resolveTrainingWalkCollision(WALK_DEFAULT_SPAWN.x, WALK_DEFAULT_SPAWN.z);
+        spawnX = clamped.x;
+        spawnZ = clamped.z;
+      }
+
+      const w = simRuntime.walk;
+      w.active = true;
+      w.x = spawnX;
+      w.z = spawnZ;
+      w.floorY = getTrainingWalkFloorHeight(spawnX, spawnZ);
+      w.yaw = spawnYaw;
+      w.pitch = spawnPitch;
+      w.vx = 0;
+      w.vz = 0;
+      w.bobPhase = 0;
+      w.bobAmp = 0;
+      w.sprinting = false;
+      w.virtualFwd = 0;
+      w.virtualStrafe = 0;
+
+      camera.position.set(spawnX, w.floorY + WALK_EYE_HEIGHT, spawnZ);
+      _walkEuler.set(spawnPitch, spawnYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(_walkEuler);
+      dragLookRef.current.active = false;
+      dragLookRef.current.pointerId = -1;
+      usePlantStore.getState().setWalkZoneLabel(getTrainingWalkZoneLabel(spawnX, spawnZ));
+    };
+
+    simRuntime.cameraControlBridge.exitWalkMode = () => {
+      const ctrl = controlsRef.current;
+      const w = simRuntime.walk;
+      w.active = false;
+      w.vx = 0;
+      w.vz = 0;
+      w.bobAmp = 0;
+      w.virtualFwd = 0;
+      w.virtualStrafe = 0;
+
+      if (ctrl) {
+        // Place OrbitControls target 5.2m straight ahead so transitioning back to orbit has zero jump
+        const lookDist = 5.2;
+        const fx = -Math.sin(w.yaw);
+        const fz = -Math.cos(w.yaw);
+        const tx = THREE.MathUtils.clamp(w.x + fx * lookDist, WALK_INTERIOR_BOUNDS.minX, WALK_INTERIOR_BOUNDS.maxX);
+        const tz = THREE.MathUtils.clamp(w.z + fz * lookDist, WALK_INTERIOR_BOUNDS.minZ, WALK_INTERIOR_BOUNDS.maxZ);
+        camera.position.set(w.x, Math.max(WALK_EYE_HEIGHT, 1.85), w.z);
+        ctrl.target.set(tx, 1.32, tz);
+        ctrl.update();
+        syncZoomFromCamera();
+      }
+    };
+
+    simRuntime.cameraControlBridge.requestWalkPointerLock = () => {
+      const dom = gl.domElement;
+      if (dom && typeof dom.requestPointerLock === 'function' && document.pointerLockElement !== dom) {
+        try {
+          dom.requestPointerLock();
+        } catch {
+          // Ignore browsers that reject pointer lock without direct gesture
+        }
+      }
+    };
+
     // Initial sync
     syncZoomFromCamera();
 
@@ -296,15 +410,168 @@ export function CameraRig() {
       simRuntime.cameraControlBridge.moveTo = null;
       simRuntime.cameraControlBridge.snapTo = null;
       simRuntime.cameraControlBridge.focusPoint = null;
+      simRuntime.cameraControlBridge.enterWalkMode = null;
+      simRuntime.cameraControlBridge.exitWalkMode = null;
+      simRuntime.cameraControlBridge.requestWalkPointerLock = null;
     };
-  }, [camera]);
+  }, [camera, gl]);
+
+  // First-Person Walk Mode look: press/click & drag on canvas (mouse, touchpad & touchscreen)
+  useEffect(() => {
+    const dom = gl.domElement;
+    if (!dom) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!simRuntime.walk.active) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target !== dom) return;
+      dragLookRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        lastX: e.clientX,
+        lastY: e.clientY,
+      };
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!simRuntime.walk.active || !dragLookRef.current.active) return;
+      if (dragLookRef.current.pointerId !== -1 && e.pointerId !== dragLookRef.current.pointerId) return;
+      const dx = e.clientX - dragLookRef.current.lastX;
+      const dy = e.clientY - dragLookRef.current.lastY;
+      dragLookRef.current.lastX = e.clientX;
+      dragLookRef.current.lastY = e.clientY;
+      simRuntime.walk.yaw -= dx * WALK_LOOK_SENSITIVITY_DRAG;
+      simRuntime.walk.pitch = THREE.MathUtils.clamp(
+        simRuntime.walk.pitch - dy * WALK_LOOK_SENSITIVITY_DRAG,
+        -WALK_PITCH_LIMIT,
+        WALK_PITCH_LIMIT
+      );
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (dragLookRef.current.pointerId === -1 || e.pointerId === dragLookRef.current.pointerId) {
+        dragLookRef.current.active = false;
+        dragLookRef.current.pointerId = -1;
+      }
+    };
+
+    const onBlur = () => {
+      dragLookRef.current.active = false;
+      dragLookRef.current.pointerId = -1;
+    };
+
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onBlur);
+
+    return () => {
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [gl]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const store = usePlantStore.getState();
+
+    // =========================================================================
+    // FIRST-PERSON WALK MODE (Training Center Game-Style Camera with Wall Collision)
+    // =========================================================================
+    if (store.activeRoom === 'training' && store.walkMode && simRuntime.walk.active) {
+      const w = simRuntime.walk;
+      const keys = pressedKeysRef.current;
+
+      // Optional Q / E keyboard turn for one-handed or trackpad play
+      const turnIn = (keys.has('q') ? 1 : 0) - (keys.has('e') ? 1 : 0);
+      if (turnIn !== 0) {
+        w.yaw += turnIn * 1.95 * dt;
+      }
+
+      const fwdRaw =
+        (keys.has('w') || keys.has('arrowup') ? 1 : 0) -
+        (keys.has('s') || keys.has('arrowdown') ? 1 : 0) +
+        w.virtualFwd;
+      const strafeRaw =
+        (keys.has('d') || keys.has('arrowright') ? 1 : 0) -
+        (keys.has('a') || keys.has('arrowleft') ? 1 : 0) +
+        w.virtualStrafe;
+
+      const fwd = THREE.MathUtils.clamp(fwdRaw, -1, 1);
+      const strafe = THREE.MathUtils.clamp(strafeRaw, -1, 1);
+      const sprinting = keys.has('shift');
+      w.sprinting = sprinting;
+
+      // Horizontal forward (-sin(yaw), -cos(yaw)) and right (cos(yaw), -sin(yaw))
+      const sinY = Math.sin(w.yaw);
+      const cosY = Math.cos(w.yaw);
+      let wishX = -sinY * fwd + cosY * strafe;
+      let wishZ = -cosY * fwd - sinY * strafe;
+      const wishLen = Math.hypot(wishX, wishZ);
+      const maxSpeed = sprinting ? WALK_SPRINT_SPEED : WALK_SPEED;
+
+      if (wishLen > 1e-4) {
+        wishX = (wishX / wishLen) * maxSpeed;
+        wishZ = (wishZ / wishLen) * maxSpeed;
+      } else {
+        wishX = 0;
+        wishZ = 0;
+      }
+
+      // Crisp game-feel acceleration & deceleration damping
+      const accel = wishLen > 1e-4 ? 14.0 : 16.5;
+      const blend = 1 - Math.exp(-accel * dt);
+      w.vx += (wishX - w.vx) * blend;
+      w.vz += (wishZ - w.vz) * blend;
+      if (Math.hypot(w.vx, w.vz) < 0.01 && wishLen < 1e-4) {
+        w.vx = 0;
+        w.vz = 0;
+      }
+
+      // Swept circle-vs-AABB collision with smooth wall-sliding
+      const prevX = w.x;
+      const prevZ = w.z;
+      const moved = moveTrainingWalkPlayer(w.x, w.z, w.x + w.vx * dt, w.z + w.vz * dt);
+      w.x = moved.x;
+      w.z = moved.z;
+
+      // Actual horizontal speed (zeroed when pushed dead against a wall so head-bob stops naturally)
+      const actualSpeed = dt > 1e-4 ? Math.hypot(w.x - prevX, w.z - prevZ) / dt : 0;
+      const moveRatio = THREE.MathUtils.clamp(actualSpeed / WALK_SPEED, 0, 1.4);
+
+      if (actualSpeed > 0.25) {
+        w.bobPhase += dt * (sprinting ? 11.4 : 8.2);
+        w.bobAmp += (Math.min(1, moveRatio) - w.bobAmp) * Math.min(1, dt * 10);
+      } else {
+        w.bobAmp += (0 - w.bobAmp) * Math.min(1, dt * 10);
+      }
+
+      const targetFloorY = getTrainingWalkFloorHeight(w.x, w.z);
+      w.floorY += (targetFloorY - w.floorY) * (1 - Math.exp(-14 * dt));
+
+      const bobY = Math.sin(w.bobPhase) * 0.026 * w.bobAmp;
+      const bobSide = Math.cos(w.bobPhase * 0.5) * 0.012 * w.bobAmp;
+      const sideX = cosY * bobSide;
+      const sideZ = -sinY * bobSide;
+
+      camera.position.set(w.x + sideX, w.floorY + WALK_EYE_HEIGHT + bobY, w.z + sideZ);
+      _walkEuler.set(w.pitch, w.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(_walkEuler);
+
+      // Update live zone name in HUD only when crossing into a new zone
+      const zone = getTrainingWalkZoneLabel(w.x, w.z);
+      if (zone !== store.walkZoneLabel) {
+        store.setWalkZoneLabel(zone);
+      }
+      return;
+    }
+
     const ctrl = controlsRef.current;
     if (!ctrl) return;
-
-    const store = usePlantStore.getState();
 
     // Smooth WASD / Arrow-Key / Q-E free-glide navigation across the plant
     const keys = pressedKeysRef.current;
@@ -495,6 +762,7 @@ export function CameraRig() {
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={!isWalkActive}
       enableDamping
       dampingFactor={0.07}
       minDistance={activeBounds.zoomMinDist}

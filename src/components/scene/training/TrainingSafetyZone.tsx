@@ -14,6 +14,7 @@ import {
   getTcSafetyMiniCardTexture,
   getTcSafetyPillarTexture,
   getTcSafetyPosterTexture,
+  getTcSim5rRapihkanSignTexture,
 } from '../../../three/textures';
 import { TrainingSafetyMannequin } from './TrainingSafetyMannequin';
 
@@ -282,6 +283,90 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
     { geo: getRoundedBox(0.03, 0.07, 0.22, 0.004, 1), pos: [bMinX - 0.22, 1.84, -6.18] }
   );
 
+  // 6B. SIMULATOR 5R INTERIOR: NORTH-EAST CORNER SILVER-PIPE PC WORKSTATION FACING WEST (-X) TOWARD PVC DOORWAY (Photo!)
+  const pcWallX = bMaxX - 0.14; // 13.61 (inner East blue wall face)
+  const pcWallZ = bMinZ + 0.14; // -10.31 (inner North blue wall face)
+  const shelfY = 1.04;
+  const shelfMinX = 13.1;
+  const shelfMaxX = pcWallX; // 0.51 m deep
+  const shelfMinZ = pcWallZ;
+  const shelfMaxZ = -9.56; // 0.75 m wide
+  const shelfCx = (shelfMinX + shelfMaxX) / 2; // 13.355
+  const shelfCz = (shelfMinZ + shelfMaxZ) / 2; // -9.935
+  const shelfW = shelfMaxX - shelfMinX;
+  const shelfD = shelfMaxZ - shelfMinZ;
+
+  // Interior silver aluminum pipe wall framing rails + vertical corner posts inside Simulator 5R
+  silverPipe.push(
+    // Vertical corner pipe & front-South desk support leg + mid-wall East vertical post
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 2.65, 8), pos: [pcWallX - 0.02, 1.34, pcWallZ + 0.02] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, shelfY, 8), pos: [shelfMinX + 0.03, shelfY / 2, shelfMaxZ - 0.03] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, shelfY, 8), pos: [pcWallX - 0.02, shelfY / 2, shelfMaxZ - 0.03] },
+    // Angled diagonal knee-brace under South-West corner of PC shelf (Photo!)
+    {
+      geo: new THREE.CylinderGeometry(0.014, 0.014, 0.28, 8),
+      pos: [shelfMinX + 0.06, shelfY - 0.12, shelfMaxZ - 0.03],
+      rot: [0, 0, -0.52],
+    },
+    // Horizontal silver pipe rails along East inner wall (bottom, desk level & upper rail)
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bD - 0.34, 8), pos: [pcWallX - 0.02, 0.08, bCz], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bD - 0.34, 8), pos: [pcWallX - 0.02, shelfY, bCz], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bD - 0.34, 8), pos: [pcWallX - 0.02, 1.66, bCz], rot: [Math.PI / 2, 0, 0] },
+    // Horizontal silver pipe rails along North inner wall (bottom, mid, desk level & upper rail)
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bW - 0.34, 8), pos: [bCx, 0.08, pcWallZ + 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bW - 0.34, 8), pos: [bCx, 0.56, pcWallZ + 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bW - 0.34, 8), pos: [bCx, shelfY, pcWallZ + 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, bW - 0.34, 8), pos: [bCx, 1.66, pcWallZ + 0.02], rot: [0, 0, Math.PI / 2] },
+    // Perimeter edge pipes framing the PC shelf tabletop
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, shelfD, 8), pos: [shelfMinX + 0.02, shelfY, shelfCz], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, shelfW, 8), pos: [shelfCx, shelfY, shelfMaxZ - 0.02], rot: [0, 0, Math.PI / 2] }
+  );
+  // Signature cream/white pipe mounting clamps at joints (Photo!)
+  for (const [cx, cy, cz] of [
+    [pcWallX - 0.02, 1.66, pcWallZ + 0.04],
+    [pcWallX - 0.02, 1.66, -9.58],
+    [pcWallX - 0.02, 1.18, pcWallZ + 0.04],
+    [shelfMinX + 0.03, 0.58, shelfMaxZ - 0.03],
+    [shelfMinX + 0.02, shelfY, shelfCz],
+    [pcWallX - 0.02, 0.09, -9.85],
+  ] as const) {
+    whiteTrim.push({ geo: getRoundedBox(0.055, 0.065, 0.065, 0.008, 1), pos: [cx, cy, cz] });
+  }
+
+  // Grey metallic laminated PC shelf tabletop
+  darkSteel.push({ geo: getRoundedBox(shelfW - 0.03, 0.026, shelfD - 0.03, 0.008, 1), pos: [shelfCx, shelfY + 0.012, shelfCz] });
+
+  // Black LG Flatron Widescreen LCD Monitor facing West (-X) straight toward the PVC curtain entrance!
+  const monX = 13.48;
+  const monZ = -9.96;
+  darkSteel.push(
+    // Monitor oval pedestal base & vertical stand neck
+    { geo: new THREE.CylinderGeometry(0.095, 0.105, 0.022, 14), pos: [monX - 0.01, shelfY + 0.032, monZ] },
+    { geo: getRoundedBox(0.045, 0.1, 0.065, 0.008, 1), pos: [monX + 0.01, shelfY + 0.085, monZ] },
+    // Widescreen black LCD monitor bezel & rear housing
+    { geo: getRoundedBox(0.042, 0.34, 0.54, 0.012, 2), pos: [monX, shelfY + 0.295, monZ] },
+    // Full-size black keyboard & black optical mouse resting in front of monitor
+    { geo: getRoundedBox(0.145, 0.022, 0.44, 0.006, 1), pos: [13.24, shelfY + 0.036, -9.99], rot: [0, 0, -0.06] },
+    { geo: getRoundedBox(0.095, 0.032, 0.062, 0.018, 2), pos: [13.26, shelfY + 0.038, -9.69] }
+  );
+  // Subtle white bezel corner sticker on monitor (Photo!)
+  whiteTrim.push({ geo: getRoundedBox(0.008, 0.08, 0.016, 0.002, 1), pos: [monX - 0.022, shelfY + 0.36, monZ + 0.255] });
+
+  // Black Desktop PC Tower (Simbadda / SIM-X style) standing on cobalt-blue floor directly under shelf (Photo!)
+  const pcX = 13.38;
+  const pcZ = -10.08;
+  darkSteel.push(
+    { geo: getRoundedBox(0.42, 0.44, 0.19, 0.012, 2), pos: [pcX, 0.23, pcZ] },
+    // Front DVD-ROM drive bezel detail facing West (-X)
+    { geo: getRoundedBox(0.018, 0.055, 0.15, 0.003, 1), pos: [pcX - 0.212, 0.35, pcZ] }
+  );
+  // Signature thin red accent bar near bottom of PC tower front & small white asset sticker at top (Photo!)
+  redParts.push({ geo: getRoundedBox(0.014, 0.016, 0.16, 0.002, 1), pos: [pcX - 0.214, 0.11, pcZ] });
+  whiteTrim.push({ geo: getRoundedBox(0.012, 0.024, 0.045, 0.002, 1), pos: [pcX - 0.214, 0.41, pcZ + 0.01] });
+
+  // Crisp yellow 5S floor tape stripe running right beside the PC tower along the cobalt-blue floor (Photo!)
+  yellowAccent.push({ geo: getRoundedBox(2.96, 0.018, 0.075, 0.003, 1), pos: [12.12, 0.014, -9.82] });
+
   // 7. (PPE Safety Mannequin rendered as a dedicated detailed angled group at [3.55, 0, -0.76], close beside the Heading simulator table)
 
   // 8. (Distracted-Walking Standee rendered as a dedicated angled diagonal group at [4.55, 0, -2.65])
@@ -410,6 +495,7 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
       signSim5r: getTcBasicSkillSignTexture('SIMULATOR 5R'),
       signP3k: getTcBasicSkillSignTexture('KOTAK P3K'),
       signIn: getTcBasicSkillSignTexture('IN'),
+      signRapihkan: getTcSim5rRapihkanSignTexture(),
     }),
     []
   );
@@ -591,6 +677,17 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
       <mesh position={[10.38, 2.52, -6.18]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.68, 0.24]} />
         <meshStandardMaterial map={tex.signP3k} roughness={0.3} />
+      </mesh>
+
+      {/* "SIMULATOR 5R" INTERIOR WALL SIGN ("RAPIHKAN BENDA KERJA SETELAH PEMAKAIAN") & OVERHEAD LED TUBE */}
+      <mesh position={[13.61, 1.98, -9.66]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.56, 0.4]} />
+        <meshStandardMaterial map={tex.signRapihkan} roughness={0.3} />
+      </mesh>
+      {/* Slim white interior ceiling LED tube inside Simulator 5R booth */}
+      <mesh position={[12.1, 2.79, -7.95]}>
+        <boxGeometry args={[0.09, 0.04, 1.35]} />
+        <meshStandardMaterial color="#ffffff" emissive="#eef6ff" emissiveIntensity={1.1} roughness={0.2} toneMapped={false} />
       </mesh>
 
       {/* SOUTH SIDE GRAPHICS: Angled Diagonal Distracted-Walking Standee, Box Stacking Plaque & Abnormal Safety Board */}

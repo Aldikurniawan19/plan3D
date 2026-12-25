@@ -12,6 +12,7 @@ import { SagaLogoLoader } from './components/hud/SagaLogoLoader';
 import { ShadowBoardModal } from './components/hud/ShadowBoardModal';
 import { SplashCurtain } from './components/hud/SplashCurtain';
 import { TopBar } from './components/hud/TopBar';
+import { WalkModeHud } from './components/hud/WalkModeHud';
 import { WasteBinModal } from './components/hud/WasteBinModal';
 import { PlantCanvas } from './components/scene/PlantCanvas';
 import { CAM_PRESET_LIST, INITIAL_MACHINES } from './constants/plantConfig';
@@ -37,25 +38,46 @@ export function App() {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
+      const st = usePlantStore.getState();
+
+      if (e.key === 'Escape') {
+        if (st.walkMode) {
+          st.exitWalkMode(true);
+          return;
+        }
+        if (st.cinematicActive) st.stopCinematicFlow();
+        else if (st.safetyMannequinOpen) st.closeSafetyMannequin();
+        else if (st.wasteBinSelection) st.closeWasteBin();
+        else if (st.fmdsBoardId) st.closeFmdsBoard();
+        else if (st.shadowBoardId) st.closeShadowBoard();
+        else st.selectMachine(null);
+        return;
+      }
+
+      if (st.walkMode) {
+        // Keep keyboard focused on walking (WASD / Shift / Q / E / L for lights) while in FPS Walk Mode
+        if (e.key === 'l' || e.key === 'L') {
+          st.toggleLights();
+        }
+        return;
+      }
+
       if (e.key === 'h' || e.key === 'H') {
-        usePlantStore.getState().toggleCleanMode();
+        st.toggleCleanMode();
       } else if (e.key === 'l' || e.key === 'L') {
-        usePlantStore.getState().toggleLights();
-      } else if (e.key === ' ' && usePlantStore.getState().cinematicActive) {
+        st.toggleLights();
+      } else if (e.key === ' ' && st.cinematicActive) {
         e.preventDefault();
-        usePlantStore.getState().toggleCinematicPause();
+        st.toggleCinematicPause();
       } else if (e.key === '[') {
-        const st = usePlantStore.getState();
         if (st.activeRoom === 'training') st.stepTrainingPreset(-1);
         else if (st.cinematicActive) st.stepCinematic(-1);
         else st.stepCamPreset(-1);
       } else if (e.key === ']') {
-        const st = usePlantStore.getState();
         if (st.activeRoom === 'training') st.stepTrainingPreset(1);
         else if (st.cinematicActive) st.stepCinematic(1);
         else st.stepCamPreset(1);
       } else if (e.key >= '1' && e.key <= '9') {
-        const st = usePlantStore.getState();
         const num = Number(e.key) - 1;
         if (st.activeRoom === 'training') {
           const tPreset = TRAINING_CAM_PRESET_LIST[num];
@@ -70,14 +92,6 @@ export function App() {
         simRuntime.cameraControlBridge.stepZoomPct?.(6);
       } else if (e.key === '-' || e.key === '_') {
         simRuntime.cameraControlBridge.stepZoomPct?.(-6);
-      } else if (e.key === 'Escape') {
-        const st = usePlantStore.getState();
-        if (st.cinematicActive) st.stopCinematicFlow();
-        else if (st.safetyMannequinOpen) st.closeSafetyMannequin();
-        else if (st.wasteBinSelection) st.closeWasteBin();
-        else if (st.fmdsBoardId) st.closeFmdsBoard();
-        else if (st.shadowBoardId) st.closeShadowBoard();
-        else st.selectMachine(null);
       }
     };
 
@@ -101,7 +115,12 @@ export function App() {
           <CinematicFlowOverlay />
         </>
       )}
-      {activeRoom === 'training' && <SafetyApdModal />}
+      {activeRoom === 'training' && (
+        <>
+          <SafetyApdModal />
+          <WalkModeHud />
+        </>
+      )}
       <BottomDock />
       <SplashCurtain />
 

@@ -616,15 +616,23 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
     mats.lightPool.opacity = 0.06 * lvl;
     if (poolsInstRef.current) poolsInstRef.current.visible = lvl > 0.01;
 
-    // Smoothly slide double glass doors open/closed when clicked
-    const targetSlide = midDoorOpen ? 1 : 0;
+    // Smoothly slide double glass doors open/closed when clicked OR automatically when walking up in FPS Walk Mode
+    const walkNearMidDoor =
+      simRuntime.walk.active &&
+      Math.abs(simRuntime.walk.x) < 2.25 &&
+      Math.abs(simRuntime.walk.z) < 2.65;
+    const targetSlide = midDoorOpen || walkNearMidDoor ? 1 : 0;
     slideProgressRef.current += (targetSlide - slideProgressRef.current) * Math.min(1, dt * 6.5);
     const slideOffset = slideProgressRef.current * 1.18;
     if (leftSlideLeafRef.current) leftSlideLeafRef.current.position.x = -0.82 - slideOffset;
     if (rightSlideLeafRef.current) rightSlideLeafRef.current.position.x = 0.82 + slideOffset;
 
-    // Smoothly slide West side glass door open/closed when clicked
-    const targetSideSlide = sideDoorOpen ? 1 : 0;
+    // Smoothly slide West side glass door open/closed when clicked OR on walk proximity
+    const walkNearSideDoor =
+      simRuntime.walk.active &&
+      simRuntime.walk.x < TRAINING_CENTER.minX + 2.4 &&
+      Math.abs(simRuntime.walk.z - 1.8) < 2.2;
+    const targetSideSlide = sideDoorOpen || walkNearSideDoor ? 1 : 0;
     sideSlideProgressRef.current += (targetSideSlide - sideSlideProgressRef.current) * Math.min(1, dt * 6.5);
     if (sideDoorLeafRef.current) sideDoorLeafRef.current.position.z = -0.05 + sideSlideProgressRef.current * 1.18;
   });
@@ -633,6 +641,7 @@ export const TrainingCenterScene = memo(function TrainingCenterScene() {
   const dividerUpperY = TRAINING_CENTER.dividerDoorH + dividerUpperH / 2;
 
   const handleFloorDoubleClick = (e: ThreeEvent<MouseEvent>) => {
+    if (simRuntime.walk.active) return;
     e.stopPropagation();
     simRuntime.cameraControlBridge.focusPoint?.([e.point.x, 0, e.point.z]);
   };

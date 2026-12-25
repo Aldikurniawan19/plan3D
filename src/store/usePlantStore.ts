@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import * as THREE from 'three';
 import { CAM_PRESETS, CAM_PRESET_LIST, INITIAL_MACHINES, PLANT, PRODUCTION_FLOW_STEPS } from '../constants/plantConfig';
 import { TRAINING_CAM_PRESETS, TRAINING_CAM_PRESET_LIST } from '../constants/trainingCenterConfig';
+import { getTrainingWalkZoneLabel, WALK_DEFAULT_SPAWN } from '../constants/trainingWalkColliders';
 import type {
   ActiveRoomId,
   CamPresetKey,
@@ -81,6 +82,24 @@ export const simRuntime = {
     moveTo: null as ((pos: [number, number, number], target: [number, number, number], dur?: number) => void) | null,
     snapTo: null as ((pos: [number, number, number], target: [number, number, number]) => void) | null,
     focusPoint: null as ((pt: [number, number, number], dist?: number) => void) | null,
+    enterWalkMode: null as (() => void) | null,
+    exitWalkMode: null as (() => void) | null,
+    requestWalkPointerLock: null as (() => void) | null,
+  },
+  walk: {
+    active: false,
+    x: WALK_DEFAULT_SPAWN.x as number,
+    z: WALK_DEFAULT_SPAWN.z as number,
+    floorY: 0,
+    yaw: WALK_DEFAULT_SPAWN.yaw as number,
+    pitch: WALK_DEFAULT_SPAWN.pitch as number,
+    vx: 0,
+    vz: 0,
+    bobPhase: 0,
+    bobAmp: 0,
+    sprinting: false,
+    virtualFwd: 0 as -1 | 0 | 1,
+    virtualStrafe: 0 as -1 | 0 | 1,
   },
   zoomHoldDir: 0 as -1 | 0 | 1,
   isSliderDragging: false,
@@ -125,6 +144,9 @@ interface PlantUIState {
   safetyMannequinOpen: boolean;
   safetyMannequinView: 'body' | 'face';
   safetyApd: SafetyApdState;
+  walkMode: boolean;
+  walkPointerLocked: boolean;
+  walkZoneLabel: string;
   wallMode: WallMode;
   roofMode: RoofMode;
   labelsVisible: boolean;
@@ -178,6 +200,11 @@ interface PlantUIState {
   setSafetyMannequinView: (view: 'body' | 'face') => void;
   toggleSafetyApdItem: (item: keyof SafetyApdState) => void;
   setSafetyApdPreset: (preset: SafetyApdPreset) => void;
+  enterWalkMode: () => void;
+  exitWalkMode: (toAisle?: boolean) => void;
+  toggleWalkMode: () => void;
+  setWalkPointerLocked: (locked: boolean) => void;
+  setWalkZoneLabel: (label: string) => void;
   toggleProcessSlowMo: () => void;
   toggleMachineOil: (id: string) => void;
   cycleWallMode: () => void;
@@ -267,6 +294,9 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   safetyMannequinOpen: false,
   safetyMannequinView: 'body',
   safetyApd: { ...FULL_SAFETY_APD },
+  walkMode: false,
+  walkPointerLocked: false,
+  walkZoneLabel: getTrainingWalkZoneLabel(WALK_DEFAULT_SPAWN.x, WALK_DEFAULT_SPAWN.z),
   wallMode: 'auto',
   roofMode: 'auto',
   labelsVisible: true,
@@ -306,6 +336,10 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
     if (cur.activeRoom === room || cur.roomTransitioning) return;
 
     simRuntime.camLerp.active = false;
+    simRuntime.walk.active = false;
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
     set((s) => ({
       roomTransitioning: true,
       roomTransitionPhase: 'entering',
@@ -321,6 +355,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       wasteBinSelection: null,
       safetyMannequinOpen: false,
       safetyApd: { ...FULL_SAFETY_APD },
+      walkMode: false,
+      walkPointerLocked: false,
       followCrane: false,
       tourActive: false,
       cinematicActive: false,
@@ -369,6 +405,9 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   },
 
   activateTrainingPreset: (preset) => {
+    if (get().walkMode) {
+      get().exitWalkMode(false);
+    }
     if (preset === 'tcSafetyMannequin') {
       get().openSafetyMannequin();
       return;
@@ -378,6 +417,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       activeTrainingPreset: preset,
       safetyMannequinOpen: false,
       safetyApd: { ...FULL_SAFETY_APD },
+      walkMode: false,
+      walkPointerLocked: false,
       tourActive: false,
       followCrane: false,
       cinematicActive: false,
@@ -560,6 +601,9 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
   closeWasteBin: () => set({ wasteBinSelection: null }),
 
   openSafetyMannequin: () => {
+    if (get().walkMode) {
+      get().exitWalkMode(false);
+    }
     const cfg = TRAINING_CAM_PRESETS.tcSafetyMannequin;
     const wasOpen = get().safetyMannequinOpen;
     set((s) => ({
@@ -568,6 +612,8 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       // When entering interactive mannequin view from normal browsing, start bare (no APD) so user can equip gear
       safetyApd: wasOpen ? s.safetyApd : { ...EMPTY_SAFETY_APD },
       activeTrainingPreset: 'tcSafetyMannequin',
+      walkMode: false,
+      walkPointerLocked: false,
       tourActive: false,
       followCrane: false,
       cinematicActive: false,
@@ -611,6 +657,59 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
       full: { helmet: true, vest: true, boots: true, gloves: true, mask: true },
     };
     set({ safetyApd: map[preset] });
+  },
+
+  enterWalkMode: () => {
+    const st = get();
+    if (st.activeRoom !== 'training') return;
+    simRuntime.camLerp.active = false;
+    set({
+      walkMode: true,
+      walkPointerLocked: false,
+      tourActive: false,
+      followCrane: false,
+      cinematicActive: false,
+      safetyMannequinOpen: false,
+      safetyMannequinView: 'body',
+      safetyApd: { ...FULL_SAFETY_APD },
+    });
+    simRuntime.cameraControlBridge.enterWalkMode?.();
+  },
+
+  exitWalkMode: (toAisle = true) => {
+    if (typeof document !== 'undefined' && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+    simRuntime.walk.active = false;
+    simRuntime.walk.virtualFwd = 0;
+    simRuntime.walk.virtualStrafe = 0;
+    set({
+      walkMode: false,
+      walkPointerLocked: false,
+      ...(toAisle ? { activeTrainingPreset: 'tcAisle' } : {}),
+    });
+    simRuntime.cameraControlBridge.exitWalkMode?.();
+    if (toAisle && get().activeRoom === 'training') {
+      const aisle = TRAINING_CAM_PRESETS.tcAisle;
+      simRuntime.cameraControlBridge.moveTo?.(aisle.pos, aisle.target, 0.78);
+    }
+  },
+
+  toggleWalkMode: () => {
+    if (get().walkMode) get().exitWalkMode(true);
+    else get().enterWalkMode();
+  },
+
+  setWalkPointerLocked: (walkPointerLocked) => {
+    if (get().walkPointerLocked !== walkPointerLocked) {
+      set({ walkPointerLocked });
+    }
+  },
+
+  setWalkZoneLabel: (walkZoneLabel) => {
+    if (get().walkZoneLabel !== walkZoneLabel) {
+      set({ walkZoneLabel });
+    }
   },
 
   toggleProcessSlowMo: () => set((s) => ({ processSlowMo: !s.processSlowMo })),
@@ -770,11 +869,14 @@ export const usePlantStore = create<PlantUIState>((set, get) => ({
 
   toggleTour: () => {
     const next = !get().tourActive;
+    if (next && get().walkMode) {
+      get().exitWalkMode(false);
+    }
     set({
       tourActive: next,
       followCrane: false,
       cinematicActive: false,
-      ...(next ? { safetyMannequinOpen: false, safetyApd: { ...FULL_SAFETY_APD } } : {}),
+      ...(next ? { safetyMannequinOpen: false, safetyApd: { ...FULL_SAFETY_APD }, walkMode: false, walkPointerLocked: false } : {}),
       activeCamPreset: next ? 'tour' : 'aisle',
     });
   },

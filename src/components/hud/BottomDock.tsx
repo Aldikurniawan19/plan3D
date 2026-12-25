@@ -9,6 +9,7 @@ import {
   DoorOpen,
   Eye,
   Film,
+  Footprints,
   GraduationCap,
   LayoutGrid,
   Map as MapIcon,
@@ -112,6 +113,7 @@ const PRESET_INDEX_MAP = new Map(CAM_PRESET_LIST.map((item, idx) => [item.key, i
 export function BottomDock() {
   const activeRoom = usePlantStore((s) => s.activeRoom);
   const activeTrainingPreset = usePlantStore((s) => s.activeTrainingPreset);
+  const walkMode = usePlantStore((s) => s.walkMode);
   const tourActive = usePlantStore((s) => s.tourActive);
   const cleanMode = usePlantStore((s) => s.cleanMode);
   const bottomHidden = usePlantStore((s) => s.panels.bottomHidden);
@@ -123,6 +125,7 @@ export function BottomDock() {
   const stepCamPreset = usePlantStore((s) => s.stepCamPreset);
   const activateTrainingPreset = usePlantStore((s) => s.activateTrainingPreset);
   const stepTrainingPreset = usePlantStore((s) => s.stepTrainingPreset);
+  const toggleWalkMode = usePlantStore((s) => s.toggleWalkMode);
   const toggleFollowCrane = usePlantStore((s) => s.toggleFollowCrane);
   const toggleTour = usePlantStore((s) => s.toggleTour);
   const startCinematicFlow = usePlantStore((s) => s.startCinematicFlow);
@@ -132,7 +135,7 @@ export function BottomDock() {
   const dockRef = useRef<HTMLElement>(null);
 
   const isTraining = activeRoom === 'training';
-  const collapsed = cleanMode || bottomHidden || (!isTraining && cinematicActive);
+  const collapsed = cleanMode || bottomHidden || (!isTraining && cinematicActive) || (isTraining && walkMode);
 
   useEffect(() => {
     if (collapsed && menuOpen) setMenuOpen(false);
@@ -465,6 +468,19 @@ export function BottomDock() {
           >
             <Compass className="icon" />
             <span>Jelajah Area</span>
+          </button>
+
+          <button
+            className="btn btn-active-amber"
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              toggleWalkMode();
+            }}
+            title="Masuk Kamera Perspektif Orang Pertama (WASD + Mouse, tidak tembus tembok)"
+          >
+            <Footprints className="icon" />
+            <span>Mode Jalan</span>
           </button>
 
           <div className="v-sep" />
