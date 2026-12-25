@@ -164,13 +164,15 @@ export const TRAINING_WALK_COLLIDERS: readonly WalkColliderBox[] = [
   // 3 color-coded pedal waste bins island
   boxCenter(7.45, -5.95, 0.62, 2.02, 'safety-waste-bins'),
   // Simulator 5R enclosed royal-blue booth (X: 10.45 .. 13.75, Z: -10.45 .. -5.45)
-  // Individual walls so player can walk right through the West-North PVC strip curtain doorway (Z: -10.30 .. -8.38)!
+  // Individual walls so player can enter via West-North PVC doorway (Z: -10.30 .. -8.38)
+  // and exit via South-West PVC doorway (X: 10.56 .. 12.20)!
   { minX: 13.6, maxX: 13.85, minZ: -10.52, maxZ: -5.38, label: 'sim5r-wall-east' },
   { minX: 10.36, maxX: 13.85, minZ: -10.52, maxZ: -10.3, label: 'sim5r-wall-north' },
-  { minX: 10.36, maxX: 13.85, minZ: -5.58, maxZ: -5.38, label: 'sim5r-wall-south' },
+  { minX: 12.2, maxX: 13.85, minZ: -5.58, maxZ: -5.38, label: 'sim5r-wall-south-east' },
   { minX: 10.36, maxX: 10.56, minZ: -8.38, maxZ: -5.38, label: 'sim5r-wall-west-south' },
-  // Interior North-East corner PC workstation & tower inside Simulator 5R
+  // Interior North-East corner PC workstation & South-East 3-tier parts bin + shadow board rack inside Simulator 5R
   { minX: 13.06, maxX: 13.68, minZ: -10.38, maxZ: -9.54, label: 'sim5r-corner-pc-desk' },
+  { minX: 13.08, maxX: 13.68, minZ: -7.3, maxZ: -5.54, label: 'sim5r-tool-bin-rack' },
   // PPE Safety Mannequin & Distracted-Walking Standee
   boxCenter(3.55, -0.76, 0.68, 0.68, 'safety-mannequin'),
   boxCenter(4.55, -2.65, 0.68, 0.68, 'safety-distracted-standee'),

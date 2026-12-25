@@ -8504,3 +8504,55 @@ export function getTcSim5rRapihkanSignTexture(): THREE.CanvasTexture {
   textureCache.set(key, tex);
   return tex;
 }
+
+/**
+ * Blue-and-white interior sign inside Simulator 5R booth: "MATIKAN LISTRIK JIKA SUDAH TIDAK DIGUNAKAN" with yellow lightning bolts.
+ */
+export function getTcSim5rMatikanListrikSignTexture(): THREE.CanvasTexture {
+  const key = 'tc-sim5r-matikan-listrik-sign-v1';
+  const existing = textureCache.get(key);
+  if (existing) return existing;
+
+  const W = 512;
+  const H = 360;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1e50b5';
+  ctx.fillRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = '#93c5fd';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 42px "Inter", sans-serif';
+  ctx.fillText('MATIKAN LISTRIK', W / 2, 106);
+  ctx.fillText('JIKA SUDAH TIDAK', W / 2, 178);
+  ctx.fillText('DIGUNAKAN', W / 2, 250);
+
+  // Two bright yellow lightning bolts flanking "DIGUNAKAN" (matching factory photo!)
+  const drawBolt = (bx: number, by: number) => {
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(bx + 6, by - 30);
+    ctx.lineTo(bx - 14, by + 2);
+    ctx.lineTo(bx - 1, by + 2);
+    ctx.lineTo(bx - 10, by + 32);
+    ctx.lineTo(bx + 15, by - 4);
+    ctx.lineTo(bx + 2, by - 4);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawBolt(88, 248);
+  drawBolt(W - 88, 248);
+
+  const tex = finalizeTexture(c, 1, 1, true);
+  textureCache.set(key, tex);
+  return tex;
+}

@@ -14,6 +14,7 @@ import {
   getTcSafetyMiniCardTexture,
   getTcSafetyPillarTexture,
   getTcSafetyPosterTexture,
+  getTcSim5rMatikanListrikSignTexture,
   getTcSim5rRapihkanSignTexture,
 } from '../../../three/textures';
 import { TrainingSafetyMannequin } from './TrainingSafetyMannequin';
@@ -249,29 +250,45 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
   const bCx = (bMinX + bMaxX) / 2;
   const bCz = (bMinZ + bMaxZ) / 2;
 
-  // Solid back, North, South, roof panels + West South-half front wall (leaving North doorway open for PVC curtain)
+  // Solid back, North, split South (with West PVC Exit Doorway X: 10.45 .. 12.25), roof panels + West South-half front wall
+  const exitDoorMaxX = 12.25;
+  const southSolidW = bMaxX - exitDoorMaxX; // 1.50 m (East solid section beside 3-tier bin rack)
+  const exitDoorW = exitDoorMaxX - bMinX; // 1.80 m
+  const exitDoorCx = (bMinX + exitDoorMaxX) / 2; // 11.35
+
   royalBlue.push(
     { geo: getRoundedBox(0.12, bH, bD, 0.01, 1), pos: [bMaxX - 0.06, bH / 2, bCz] },
     { geo: getRoundedBox(bW, bH, 0.12, 0.01, 1), pos: [bCx, bH / 2, bMinZ + 0.06] },
-    { geo: getRoundedBox(bW, bH, 0.12, 0.01, 1), pos: [bCx, bH / 2, bMaxZ - 0.06] },
+    // South wall split: solid East panel (X: 12.25 .. 13.75) + transom above West PVC Exit Doorway (X: 10.45 .. 12.25)
+    { geo: getRoundedBox(southSolidW, bH, 0.12, 0.01, 1), pos: [exitDoorMaxX + southSolidW / 2, bH / 2, bMaxZ - 0.06] },
+    { geo: getRoundedBox(exitDoorW, 0.48, 0.12, 0.01, 1), pos: [exitDoorCx, bH - 0.24, bMaxZ - 0.06] },
     { geo: getRoundedBox(bW, 0.12, bD, 0.01, 1), pos: [bCx, bH - 0.06, bCz] },
     // West front wall: solid South panel (Z: -8.35 .. -5.45) + transom above North PVC doorway
     { geo: getRoundedBox(0.12, bH, 2.9, 0.01, 1), pos: [bMinX, bH / 2, -6.9] },
     { geo: getRoundedBox(0.12, 0.48, 2.1, 0.01, 1), pos: [bMinX, bH - 0.24, -9.4] }
   );
-  // Cream-white corner frame posts around Simulator 5R booth
+  // Cream-white corner frame posts around Simulator 5R booth & both PVC doorways
   whiteTrim.push(
     { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMinZ] },
     { geo: getRoundedBox(0.16, bH + 0.04, 0.16, 0.01, 1), pos: [bMinX, bH / 2, bMaxZ] },
     { geo: getRoundedBox(0.16, bH + 0.04, 0.14, 0.01, 1), pos: [bMinX, bH / 2, -8.35] },
-    { geo: getRoundedBox(0.16, 0.08, bD + 0.04, 0.01, 1), pos: [bMinX, bH + 0.02, bCz] }
+    { geo: getRoundedBox(0.14, bH + 0.04, 0.16, 0.01, 1), pos: [exitDoorMaxX, bH / 2, bMaxZ] },
+    { geo: getRoundedBox(0.16, 0.08, bD + 0.04, 0.01, 1), pos: [bMinX, bH + 0.02, bCz] },
+    { geo: getRoundedBox(bW + 0.04, 0.08, 0.16, 0.01, 1), pos: [bCx, bH + 0.02, bMaxZ] }
   );
 
-  // Translucent PVC Strip Curtain hanging in Simulator 5R doorway (6 overlapping strips)
+  // Translucent PVC Strip Curtain hanging in Simulator 5R West Entrance doorway (6 overlapping strips)
   for (let s = 0; s < 6; s++) {
     clearPvc.push({
       geo: getRoundedBox(0.015, 2.34, 0.3, 0.003, 1),
       pos: [bMinX + (s % 2 === 0 ? -0.012 : 0.012), 1.2, -10.22 + s * 0.34],
+    });
+  }
+  // Translucent PVC Strip Curtain hanging in Simulator 5R South Exit doorway (5 overlapping strips, matching entrance!)
+  for (let s = 0; s < 5; s++) {
+    clearPvc.push({
+      geo: getRoundedBox(0.32, 2.34, 0.015, 0.003, 1),
+      pos: [bMinX + 0.24 + s * 0.33, 1.2, bMaxZ - 0.06 + (s % 2 === 0 ? -0.012 : 0.012)],
     });
   }
 
@@ -366,6 +383,148 @@ function getSafetyZoneGeos(): SafetyZoneGeos {
 
   // Crisp yellow 5S floor tape stripe running right beside the PC tower along the cobalt-blue floor (Photo!)
   yellowAccent.push({ geo: getRoundedBox(2.96, 0.018, 0.075, 0.003, 1), pos: [12.12, 0.014, -9.82] });
+
+  // 6C. SIMULATOR 5R INTERIOR (SOUTH-EAST CORNER, SPACED FROM PC DESK):
+  //     3-TIER SILVER-PIPE PARTS BIN RACK + TILTED BLACK TOOL SHADOW BOARD + CHECKLIST (Photo!)
+  const rkMinX = 13.15;
+  const rkMaxX = pcWallX; // 13.61 (0.46 m deep)
+  const rkMinZ = -7.24;
+  const rkMaxZ = bMaxZ - 0.14; // -5.59 (1.65 m wide, flush into South-East corner!)
+  const rkCx = (rkMinX + rkMaxX) / 2; // 13.38
+  const rkCz = (rkMinZ + rkMaxZ) / 2; // -6.415
+  const rkW = rkMaxX - rkMinX;
+  const rkD = rkMaxZ - rkMinZ;
+
+  // Vertical silver pipe rack posts + South wall interior pipe rails & mid-post
+  silverPipe.push(
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 1.66, 8), pos: [rkMinX + 0.02, 0.83, rkMinZ + 0.02] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 1.66, 8), pos: [pcWallX - 0.02, 0.83, rkMinZ + 0.02] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 2.65, 8), pos: [pcWallX - 0.02, 1.34, rkMaxZ - 0.02] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 1.04, 8), pos: [rkMinX + 0.02, 0.52, rkMaxZ - 0.02] },
+    // Interior South wall horizontal silver pipe rails (strictly on solid East panel X: 12.28 .. 13.60, keeping Exit Doorway clear!)
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, 0.08, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, shelfY, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 1.32, 8), pos: [12.94, 1.66, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 0.96, 8), pos: [12.35, 0.56, rkMaxZ - 0.02] }
+  );
+
+  // 3 Shelf Decks (Top Work Shelf y = 1.04, Middle Small-Bins Shelf y = 0.68, Lower Large-Bins Shelf y = 0.34)
+  for (const sy of [0.34, 0.68, shelfY]) {
+    silverPipe.push(
+      { geo: new THREE.CylinderGeometry(0.015, 0.015, rkD, 8), pos: [rkMinX + 0.02, sy, rkCz], rot: [Math.PI / 2, 0, 0] },
+      { geo: new THREE.CylinderGeometry(0.015, 0.015, rkW, 8), pos: [rkCx, sy, rkMinZ + 0.02], rot: [0, 0, Math.PI / 2] },
+      { geo: new THREE.CylinderGeometry(0.015, 0.015, rkW, 8), pos: [rkCx, sy, rkMaxZ - 0.02], rot: [0, 0, Math.PI / 2] }
+    );
+    darkSteel.push({
+      geo: getRoundedBox(rkW - 0.04, 0.024, rkD - 0.04, 0.006, 1),
+      pos: [rkCx, sy + 0.01, rkCz],
+    });
+  }
+
+  // Cream/white pipe joint clamps along the rack & South wall (Photo!)
+  for (const [cx, cy, cz] of [
+    [pcWallX - 0.02, 2.38, rkMaxZ - 0.02],
+    [pcWallX - 0.02, 2.02, rkMaxZ - 0.02],
+    [12.35, 0.56, rkMaxZ - 0.02],
+    [12.6, 1.66, rkMaxZ - 0.02],
+    [13.42, shelfY + 0.04, -6.58],
+  ] as const) {
+    whiteTrim.push({ geo: getRoundedBox(0.055, 0.065, 0.065, 0.008, 1), pos: [cx, cy, cz] });
+  }
+
+  // Top Shelf Left/North: White 5R Checklist Paper Sheet + Black/Blue Marker Pen (Photo!)
+  whiteTrim.push({ geo: getRoundedBox(0.28, 0.008, 0.38, 0.002, 1), pos: [13.34, shelfY + 0.028, -6.88] });
+  darkSteel.push({ geo: getRoundedBox(0.18, 0.02, 0.05, 0.005, 1), pos: [13.36, shelfY + 0.036, -6.62] });
+
+  // Under-rail slim white LED light strip + small black power plug under y=1.66 rail (Photo top-left!)
+  whiteTrim.push({ geo: getRoundedBox(0.035, 0.025, 0.34, 0.004, 1), pos: [pcWallX - 0.04, 1.6, -6.92] });
+  darkSteel.push({ geo: getRoundedBox(0.055, 0.085, 0.045, 0.008, 1), pos: [pcWallX - 0.06, 1.52, -6.72], rot: [0.22, 0, 0] });
+
+  // Top Shelf Right/South: TILTED BLACK FOAM TOOL SHADOW BOARD ON SILVER PIPE FRAME (Photo!)
+  const sbX = 13.4;
+  const sbY = 1.36;
+  const sbZ = -6.0;
+  const sbTilt = 0.2; // leaning slightly back against East wall, facing West (-X)
+  // Pipe support frame holding the tilted shadow board
+  silverPipe.push(
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 0.66, 8), pos: [sbX - 0.02, sbY, sbZ - 0.35], rot: [0, 0, sbTilt] },
+    { geo: new THREE.CylinderGeometry(0.016, 0.016, 0.66, 8), pos: [sbX - 0.02, sbY, sbZ + 0.35], rot: [0, 0, sbTilt] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 0.72, 8), pos: [sbX - 0.08, 1.67, sbZ], rot: [Math.PI / 2, 0, 0] },
+    { geo: new THREE.CylinderGeometry(0.015, 0.015, 0.72, 8), pos: [sbX + 0.05, 1.06, sbZ], rot: [Math.PI / 2, 0, 0] }
+  );
+  // Black matte foam shadow board panel
+  darkSteel.push({
+    geo: getRoundedBox(0.045, 0.64, 0.66, 0.01, 1),
+    pos: [sbX, sbY, sbZ],
+    rot: [0, 0, sbTilt],
+  });
+  // 5 Stepped Chrome Open-End Wrenches (diagonal row on left/North side of shadow board) + Yellow Size Tags!
+  for (let w = 0; w < 5; w++) {
+    const wy = 1.54 - w * 0.068;
+    const wz = -6.18 + w * 0.052;
+    const wLen = 0.21 - w * 0.018;
+    const wx = sbX - 0.028 - (wy - sbY) * Math.sin(sbTilt);
+    silverPipe.push({
+      geo: getRoundedBox(0.012, 0.022, wLen, 0.004, 1),
+      pos: [wx, wy, wz],
+      rot: [0.68, 0, sbTilt],
+    });
+    yellowAccent.push({
+      geo: getRoundedBox(0.006, 0.016, 0.052, 0.001, 1),
+      pos: [wx + 0.003, wy + 0.036, wz - 0.025],
+      rot: [0.68, 0, sbTilt],
+    });
+  }
+  // 2 Long Vertical Chrome Ring Wrenches hanging on right/South side of shadow board (Photo!)
+  for (const dz of [0.16, 0.23]) {
+    silverPipe.push({
+      geo: getRoundedBox(0.012, 0.34, 0.024, 0.004, 1),
+      pos: [sbX - 0.034, sbY + 0.05, sbZ + dz],
+      rot: [0, 0, sbTilt],
+    });
+  }
+  // 1 Horizontal Screwdriver clipped along the bottom of the shadow board (Photo!)
+  silverPipe.push({
+    geo: new THREE.CylinderGeometry(0.008, 0.008, 0.22, 6),
+    pos: [sbX + 0.022, 1.11, sbZ + 0.06],
+    rot: [Math.PI / 2, 0, 0],
+  });
+  redParts.push({
+    geo: new THREE.CylinderGeometry(0.016, 0.014, 0.09, 8),
+    pos: [sbX + 0.022, 1.11, sbZ + 0.2],
+    rot: [Math.PI / 2, 0, 0],
+  });
+  whiteTrim.push({
+    geo: getRoundedBox(0.035, 0.06, 0.04, 0.005, 1),
+    pos: [sbX + 0.02, 1.12, sbZ + 0.12],
+  });
+
+  // MIDDLE SHELF (y = 0.68): 6 Royal-Blue Open-Front Small Parts Bins + White Front Label Tags (Photo!)
+  for (let i = 0; i < 6; i++) {
+    const bz = -7.08 + i * 0.265;
+    royalBlue.push(
+      { geo: getRoundedBox(0.32, 0.14, 0.22, 0.01, 1), pos: [13.38, 0.77, bz] },
+      { geo: getRoundedBox(0.04, 0.08, 0.22, 0.006, 1), pos: [13.21, 0.74, bz] }
+    );
+    // White front label tag ("Flange Nut", "Hex Nut", etc.) + tiny metallic nuts inside
+    whiteTrim.push({ geo: getRoundedBox(0.008, 0.038, 0.11, 0.002, 1), pos: [13.188, 0.735, bz] });
+    silverPipe.push({ geo: getRoundedBox(0.14, 0.03, 0.14, 0.005, 1), pos: [13.32, 0.74, bz] });
+  }
+
+  // LOWER SHELF (y = 0.34): 4 Larger Royal-Blue / Forest-Green-Lip Parts Bins + Pipe Fittings Inside (Photo!)
+  for (let i = 0; i < 4; i++) {
+    const bz = -6.98 + i * 0.38;
+    royalBlue.push({ geo: getRoundedBox(0.36, 0.18, 0.31, 0.012, 1), pos: [13.38, 0.45, bz] });
+    forestGreen.push({ geo: getRoundedBox(0.04, 0.09, 0.31, 0.006, 1), pos: [13.19, 0.405, bz] });
+    whiteTrim.push({ geo: getRoundedBox(0.008, 0.042, 0.14, 0.002, 1), pos: [13.168, 0.405, bz] });
+    // Metallic pipe elbow fittings resting inside the first bin
+    if (i === 0) {
+      silverPipe.push(
+        { geo: new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), pos: [13.28, 0.43, bz - 0.04], rot: [0, 0, Math.PI / 2] },
+        { geo: new THREE.CylinderGeometry(0.022, 0.022, 0.1, 8), pos: [13.32, 0.44, bz + 0.04], rot: [Math.PI / 2, 0, 0] }
+      );
+    }
+  }
 
   // 7. (PPE Safety Mannequin rendered as a dedicated detailed angled group at [3.55, 0, -0.76], close beside the Heading simulator table)
 
@@ -495,7 +654,9 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
       signSim5r: getTcBasicSkillSignTexture('SIMULATOR 5R'),
       signP3k: getTcBasicSkillSignTexture('KOTAK P3K'),
       signIn: getTcBasicSkillSignTexture('IN'),
+      signOut: getTcBasicSkillSignTexture('OUT'),
       signRapihkan: getTcSim5rRapihkanSignTexture(),
+      signMatikanListrik: getTcSim5rMatikanListrikSignTexture(),
     }),
     []
   );
@@ -661,10 +822,19 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
         <meshStandardMaterial map={tex.wheel5s} roughness={0.34} />
       </mesh>
 
-      {/* "SIMULATOR 5R" BOOTH FRONT GRAPHICS (facing West -X) */}
+      {/* "SIMULATOR 5R" BOOTH FRONT & EXIT GRAPHICS */}
       <mesh position={[10.38, 2.68, -9.4]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.42, 0.2]} />
         <meshStandardMaterial map={tex.signIn} roughness={0.3} />
+      </mesh>
+      {/* Matching "OUT" signs above South PVC Exit Doorway (both inside & outside faces) */}
+      <mesh position={[11.35, 2.68, -5.58]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[0.46, 0.2]} />
+        <meshStandardMaterial map={tex.signOut} roughness={0.3} />
+      </mesh>
+      <mesh position={[11.35, 2.68, -5.38]}>
+        <planeGeometry args={[0.46, 0.2]} />
+        <meshStandardMaterial map={tex.signOut} roughness={0.3} />
       </mesh>
       <mesh position={[10.38, 2.52, -7.45]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.88, 0.24]} />
@@ -679,10 +849,14 @@ export const TrainingSafetyZone = memo(function TrainingSafetyZone() {
         <meshStandardMaterial map={tex.signP3k} roughness={0.3} />
       </mesh>
 
-      {/* "SIMULATOR 5R" INTERIOR WALL SIGN ("RAPIHKAN BENDA KERJA SETELAH PEMAKAIAN") & OVERHEAD LED TUBE */}
+      {/* "SIMULATOR 5R" INTERIOR WALL SIGNS ("RAPIHKAN BENDA..." & "MATIKAN LISTRIK...") & OVERHEAD LED TUBE */}
       <mesh position={[13.61, 1.98, -9.66]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[0.56, 0.4]} />
         <meshStandardMaterial map={tex.signRapihkan} roughness={0.3} />
+      </mesh>
+      <mesh position={[13.61, 1.96, -6.88]} rotation={[0, -Math.PI / 2, 0]}>
+        <planeGeometry args={[0.58, 0.42]} />
+        <meshStandardMaterial map={tex.signMatikanListrik} roughness={0.3} />
       </mesh>
       {/* Slim white interior ceiling LED tube inside Simulator 5R booth */}
       <mesh position={[12.1, 2.79, -7.95]}>
